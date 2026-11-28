@@ -345,6 +345,13 @@
 
 /* ===== Home hero slideshow (Step 2b) ===== */
 .hero-slideshow { margin-top: 32px; }
+@media (min-width: 1200px) {
+  .hero-slideshow {
+    width: min(1200px, calc(100vw - 64px));
+    margin-left: 50%;
+    transform: translateX(-50%);
+  }
+}
 .hero-slideshow .slides { position: relative; }
 .hero-slideshow .slide { display: none; padding: 4px 0; }
 .hero-slideshow .slide.is-active { display: block; animation: slide-fade-in 300ms ease-out; }
@@ -374,14 +381,13 @@
 }
 .slide-terminal pre {
   margin: 0;
-  padding: 14px 16px;
-  max-height: 260px;
-  overflow: auto;
+  padding: 24px 28px;
+  overflow-x: auto;
   background: transparent;
   color: var(--term-fg, #d7dde3);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  font-size: 0.78rem;
-  line-height: 1.45;
+  font-size: 1rem;
+  line-height: 1.55;
   white-space: pre;
   tab-size: 2;
 }
@@ -440,5 +446,5 @@
 @media (max-width: 720px) {
   .slide-controls { flex-wrap: wrap; gap: 12px; }
   .hero-slideshow h3 { font-size: 1.15rem; }
-  .slide-terminal pre { font-size: 0.7rem; padding: 12px; max-height: 240px; }
+  .slide-terminal pre { font-size: 0.85rem; padding: 16px; line-height: 1.5; }
 }
