@@ -1000,5 +1000,44 @@ python -m pytest</pre></div>
   <script src="assets/js/main.5705a1b43b.js" defer></script>
   <script src="assets/js/slideshow.c877fab2aa.js" defer></script>
   <script src="assets/js/docs-nav.0fe8c8a76f.js" defer></script>
+    <!-- Router Script to fix tab switching -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      function switchTab() {
+        // 1. Get the current hash, or default to 'home'
+        var hash = window.location.hash.replace('#', '') || 'home';
+        
+        // 2. Hide all view panels
+        var panels = document.querySelectorAll('[data-view-panel]');
+        panels.forEach(function(panel) {
+          panel.hidden = true;
+          panel.classList.remove('is-active');
+        });
+        
+        // 3. Show the target panel
+        var targetPanel = document.querySelector('[data-view-panel="' + hash + '"]');
+        if (targetPanel) {
+          targetPanel.hidden = false;
+          targetPanel.classList.add('is-active');
+        }
+        
+        // 4. Update the active state on the navigation links
+        var navLinks = document.querySelectorAll('[data-view-link]');
+        navLinks.forEach(function(link) {
+          link.removeAttribute('aria-current');
+          if (link.getAttribute('data-view-link') === hash) {
+            link.setAttribute('aria-current', 'page');
+          }
+        });
+      }
+
+      // Run on page load (e.g. if someone goes directly to index.html#feature)
+      switchTab();
+
+      // Run whenever a link is clicked (when the URL hash changes)
+      window.addEventListener('hashchange', switchTab);
+    });
+  </script>
+</body>
 </body>
 </html>
