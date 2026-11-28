@@ -381,7 +381,10 @@
 }
 .slide-terminal pre {
   margin: 0;
-  padding: 24px 28px;
+  box-sizing: border-box;
+  height: 450px;
+  padding: 1.5rem;
+  overflow-y: auto;
   overflow-x: auto;
   background: transparent;
   color: var(--term-fg, #d7dde3);
@@ -390,7 +393,13 @@
   line-height: 1.55;
   white-space: pre;
   tab-size: 2;
+  scrollbar-width: thin;
+  scrollbar-color: #3a4656 transparent;
 }
+.slide-terminal pre::-webkit-scrollbar { width: 10px; height: 10px; }
+.slide-terminal pre::-webkit-scrollbar-track { background: transparent; }
+.slide-terminal pre::-webkit-scrollbar-thumb { background: #3a4656; border-radius: 5px; }
+.slide-terminal pre::-webkit-scrollbar-thumb:hover { background: #4a5a6e; }
 .slide-terminal code { font-family: inherit; color: inherit; }
 .slide-link {
   display: inline-block;
@@ -446,5 +455,5 @@
 @media (max-width: 720px) {
   .slide-controls { flex-wrap: wrap; gap: 12px; }
   .hero-slideshow h3 { font-size: 1.15rem; }
-  .slide-terminal pre { font-size: 0.85rem; padding: 16px; line-height: 1.5; }
+  .slide-terminal pre { font-size: 0.85rem; height: 55vh; min-height: 320px; padding: 1rem; line-height: 1.5; }
 }
