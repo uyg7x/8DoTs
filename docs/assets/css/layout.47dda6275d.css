@@ -47,8 +47,16 @@
     }
     .site-clock-label { color: #444; font: 8px/1.5 var(--mono); }
     .site-clock-time { color: #111; font: 9px/1.6 var(--pixel); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .brand { color: var(--orange); font: 18px/1.5 var(--pixel); text-decoration: none; }
-    .brand-eight { color: var(--green); }
+    .brand {
+      color: var(--orange);
+      font: 700 15px/1.05 var(--pixel);
+      text-decoration: none;
+      letter-spacing: 0.02em;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .brand-eight { color: var(--green); font-size: 14px; }
     .nav-links { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
     .nav-links a {
       min-height: 40px;
