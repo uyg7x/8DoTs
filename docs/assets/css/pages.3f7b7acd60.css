@@ -754,3 +754,75 @@
   .narrative-split { grid-template-columns: 1fr; gap: 24px; }
   .narrative-icon { justify-self: center; }
 }
+
+/* ===== Section 2: Why we built this ===== */
+.home-why { max-width: 800px; margin: 0 auto; padding: 64px 24px; text-align: center; }
+.home-why h2 { margin-top: 0; }
+.home-why p { text-align: left; }
+
+/* ===== Sections 3-4: developer / business cards ===== */
+.home-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+.home-card {
+  border: 1px solid var(--border, #d9d9d9);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 200ms ease, box-shadow 200ms ease;
+}
+.home-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.home-card h3 { margin: 0; font-size: 1.05rem; }
+.home-card p { margin: 0; flex: 1; }
+.home-card a { margin-top: 8px; font-weight: 700; text-decoration: none; }
+.home-card a:hover, .home-card a:focus-visible { text-decoration: underline; }
+
+/* ===== Section 5: Pick Your Engine redirect menu ===== */
+.engine-menu {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+.engine-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid var(--border, #d9d9d9);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  padding: 24px;
+  text-decoration: none;
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+.engine-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+  border-color: var(--orange);
+}
+.engine-card:hover .engine-go { transform: translateX(4px); color: var(--orange); }
+.engine-num {
+  font: 700 1.4rem/1 var(--mono);
+  color: var(--orange);
+  flex-shrink: 0;
+}
+.engine-card-body h3 { margin: 0 0 4px; font-size: 1.15rem; color: var(--orange); }
+.engine-card-body p { margin: 0; color: var(--text, #1a1a1a); }
+.engine-go {
+  margin-left: auto;
+  font-size: 1.5rem;
+  color: var(--text, #1a1a1a);
+  transition: transform 200ms ease, color 200ms ease;
+  flex-shrink: 0;
+}
+@media (max-width: 900px) {
+  .home-cards, .engine-menu { grid-template-columns: 1fr; }
+  .home-why { padding: 40px 0; }
+}

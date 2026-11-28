@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="assets/css/base.534393855f.css">
   <link rel="stylesheet" href="assets/css/layout.47dda6275d.css">
   <link rel="stylesheet" href="assets/css/components.dd7a502416.css">
-  <link rel="stylesheet" href="assets/css/pages.4a196c4994.css">
+  <link rel="stylesheet" href="assets/css/pages.3f7b7acd60.css">
 </head>
 <body>
   <div class="site-shell">
@@ -152,33 +152,91 @@ CO2: 0.002 g per SCI-aligned estimation</code></pre></div>
         </div>
       </section>
 
+      <section class="section-block home-why" aria-labelledby="why-title">
+        <p class="eyebrow">Why we built this</p>
+        <h2 id="why-title">Speed is not the same as efficiency</h2>
+        <p>For decades, software has been measured by a single metric: execution time. But two programs can finish in the same timeframe while one forces the CPU to work far harder — burning excess energy, generating heat, and triggering silent throttling. Faster code is not always greener code: a program can finish twice as fast while drawing several times the power.</p>
+        <p>You cannot optimize what you cannot measure. DoL8 makes the invisible visible by reading Intel and AMD RAPL counters and thermal sensors directly from the bare-metal Linux kernel, turning energy efficiency into a clear, measurable metric any developer can track and improve.</p>
+      </section>
+
+      <section class="section-block" aria-labelledby="dev-title">
+        <div class="section-intro">
+          <p class="eyebrow">For developers</p>
+          <h2 id="dev-title">How it helps developers</h2>
+        </div>
+        <div class="home-cards">
+          <article class="home-card">
+            <h3>Catch regressions in CI</h3>
+            <p>The GitHub Actions energy gate compares your PR against a recorded baseline and fails the check when energy use exceeds your threshold.</p>
+            <a href="#feature" data-view-link="feature" data-scroll-target="topic-03">Learn more &rarr;</a>
+          </article>
+          <article class="home-card">
+            <h3>A/B test refactors</h3>
+            <p>Compare two versions of a project in one command and get a statistical verdict on which one is measurably more energy-efficient.</p>
+            <a href="#feature" data-view-link="feature" data-scroll-target="topic-01">Learn more &rarr;</a>
+          </article>
+          <article class="home-card">
+            <h3>Audit the frontend</h3>
+            <p>Profile a URL in a headless browser and surface the energy leaks: DOM bloat, heavy images, and third-party scripts.</p>
+            <a href="#feature" data-view-link="feature" data-scroll-target="topic-02">Learn more &rarr;</a>
+          </article>
+        </div>
+      </section>
+
+      <section class="section-block" aria-labelledby="biz-title">
+        <div class="section-intro">
+          <p class="eyebrow">For businesses</p>
+          <h2 id="biz-title">How it helps businesses</h2>
+        </div>
+        <div class="home-cards">
+          <article class="home-card">
+            <h3>Lower cloud bills</h3>
+            <p>Every run reports its energy in joules and kWh with an estimated cost, so fleet-level savings become a number you can act on.</p>
+            <a href="#feature" data-view-link="feature" data-scroll-target="topic-03">Learn more &rarr;</a>
+          </article>
+          <article class="home-card">
+            <h3>Sustainability reporting</h3>
+            <p>Each measurement carries an SCI-aligned CO2 estimate derived from the measured energy, ready to feed carbon reporting.</p>
+            <a href="#feature" data-view-link="feature" data-scroll-target="topic-03">Learn more &rarr;</a>
+          </article>
+          <article class="home-card">
+            <h3>Green procurement &amp; ESG</h3>
+            <p>Export auditable energy reports (TXT, Markdown, PDF) to back efficiency claims in RFPs and ESG conversations.</p>
+            <a href="#feature" data-view-link="feature" data-scroll-target="topic-02">Learn more &rarr;</a>
+          </article>
+        </div>
+      </section>
+
       <section class="section-block" aria-labelledby="engines-title">
         <div class="section-intro">
           <p class="eyebrow">Three engines, one toolkit</p>
           <h2 id="engines-title">Pick your engine</h2>
         </div>
-        <div class="feature-grid">
-          <a class="feature" href="#feature" data-view-link="feature" data-scroll-target="topic-01" aria-label="Learn more about the Folder Comparison Engine">
-            <span class="feature-index">01 / A-B TESTING</span>
-            <h3>Folder Comparison Engine</h3>
-            <p>Energy-test entire project folders against each other and get a statistically valid delta between old and new code.</p>
-            <span class="small-note">Learn more &rarr;</span>
+        <div class="engine-menu">
+          <a class="engine-card" href="#feature" data-view-link="feature" data-scroll-target="topic-01" aria-label="Open the Folder Comparison Engine details">
+            <span class="engine-num">01</span>
+            <div class="engine-card-body">
+              <h3>Comparison Engine</h3>
+              <p>A/B test two project versions and see which one burns less energy — with a clear verdict.</p>
+            </div>
+            <span class="engine-go" aria-hidden="true">&rarr;</span>
           </a>
-          <a class="feature" href="#feature" data-view-link="feature" data-scroll-target="topic-02" aria-label="Learn more about the Automated Web Energy Profiler">
-            <span class="feature-index">02 / WEB</span>
-            <h3>Automated Web Energy Profiler</h3>
-            <p>Measures frontend energy in headless Chromium, scans the DOM for bloat, and turns findings into concrete fixes.</p>
-            <span class="small-note">Learn more &rarr;</span>
+          <a class="engine-card" href="#feature" data-view-link="feature" data-scroll-target="topic-02" aria-label="Open the Automated Profiling and Advisory Engine details">
+            <span class="engine-num">02</span>
+            <div class="engine-card-body">
+              <h3>Advisory Engine</h3>
+              <p>Run a URL in a headless browser, measure its energy, and get concrete fixes for DOM bloat, heavy images, and third-party scripts.</p>
+            </div>
+            <span class="engine-go" aria-hidden="true">&rarr;</span>
           </a>
-          <a class="feature" href="#feature" data-view-link="feature" data-scroll-target="topic-03" aria-label="Learn more about the Precision Linux Energy Profiler">
-            <span class="feature-index">03 / CLI</span>
-            <h3>Precision Linux Energy Profiler</h3>
-            <p>High-resolution CLI profiling of scripts and binaries straight from RAPL counters, with thermal and statistical context.</p>
-            <span class="small-note">Learn more &rarr;</span>
+          <a class="engine-card" href="#feature" data-view-link="feature" data-scroll-target="topic-03" aria-label="Open the Precision Linux Energy Profiler details">
+            <span class="engine-num">03</span>
+            <div class="engine-card-body">
+              <h3>Linux Profiler</h3>
+              <p>High-resolution RAPL profiling with baseline subtraction, thermal-aware cooldowns, and statistical confidence.</p>
+            </div>
+            <span class="engine-go" aria-hidden="true">&rarr;</span>
           </a>
-        </div>
-        <div class="hero-actions" style="margin-top: 24px;">
-          <a class="button" href="#install" data-view-link="install" data-scroll-target="install-steps">Quick start: install DoL8</a>
         </div>
       </section>
     </section>
