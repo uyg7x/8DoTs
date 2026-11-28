@@ -57,9 +57,6 @@
         <section class="hero-slideshow" role="region" aria-roledescription="carousel" aria-label="Engine showcase">
           <div class="slides" aria-live="polite">
             <article class="slide is-active" role="group" aria-roledescription="slide" aria-label="1 of 3">
-              <span class="slide-badge">Comparison Engine</span>
-              <h3>Folder Comparison Engine</h3>
-              <p class="slide-pitch">A/B test two project versions and see which one burns less energy — with a clear verdict.</p>
               <div class="slide-terminal"><pre><code>$ python CompareFolder/compareJ.py old_version/ new_version/ --entry main.py --runs 3
 [INFO] environment: Tier A (EXACT) source=rapl vm=False vendor=AuthenticAMD
 
@@ -71,12 +68,8 @@ combined_stddev = 0.1915  inconclusive=False
 confidence = EXACT  gate_action = pass
 reason: regression -4.49% within threshold 15.00%
 [PASSED] regression -4.49% within threshold 15.00%</code></pre></div>
-              <a class="slide-link" href="#feature" data-view-link="feature" data-scroll-target="topic-01">See full details &rarr;</a>
             </article>
             <article class="slide" role="group" aria-roledescription="slide" aria-label="2 of 3" hidden>
-              <span class="slide-badge">Advisory Engine</span>
-              <h3>Automated Profiling &amp; Advisory Engine</h3>
-              <p class="slide-pitch">Run a URL in a headless browser, measure its energy, and get concrete fixes for DOM bloat, heavy images, and third-party scripts.</p>
               <div class="slide-terminal"><pre><code>$ python ChcekUrl/URL_8DoTs.py https://example.com
 ==============================================================================================
    8DoTs AUTOMATED WEB ENERGY REPORT + INTELLIGENT ADVISOR
@@ -112,12 +105,8 @@ reason: regression -4.49% within threshold 15.00%
 [SUMMARY] OVERALL INSIGHTS:
    * Most energy-intensive : 'load https://example.com' (18.9042 J)
    * Slowest loading       : 'load https://example.com' (4.212 s)</code></pre></div>
-              <a class="slide-link" href="#feature" data-view-link="feature" data-scroll-target="topic-02">See full details &rarr;</a>
             </article>
             <article class="slide" role="group" aria-roledescription="slide" aria-label="3 of 3" hidden>
-              <span class="slide-badge">Linux Profiler</span>
-              <h3>Precision Linux Energy Profiler</h3>
-              <p class="slide-pitch">High-resolution RAPL profiling with baseline subtraction, thermal-aware cooldowns, and statistical confidence.</p>
               <div class="slide-terminal"><pre><code>$ dol8 run test_energy.py --runs 3
 
 ===== DoL8 REPORT (HIGH-RESOLUTION ESTIMATE) =====
@@ -132,7 +121,6 @@ THROTTLING: no
 CONFIDENCE: 3 runs, mean 12.292 J +- 0.167 J, CoV 1.36%, HIGH
 ECONOMICS: 0.00000041 per run, 0.0150 per year
 CO2: 0.002 g per SCI-aligned estimation</code></pre></div>
-              <a class="slide-link" href="#feature" data-view-link="feature" data-scroll-target="topic-03">See full details &rarr;</a>
             </article>
           </div>
           <div class="slide-controls">
