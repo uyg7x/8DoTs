@@ -7,6 +7,7 @@
       background: var(--page);
       box-shadow: 0 0 18px rgba(0, 0, 0, 0.12);
       overflow-x: hidden;
+      overflow-x: clip;
     }
     @media (max-width: 1150px) {
       .site-shell { border-inline: 0; box-shadow: none; }
