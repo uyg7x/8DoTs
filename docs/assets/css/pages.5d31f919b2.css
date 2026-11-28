@@ -769,3 +769,19 @@
     border-radius: 4px;
   }
 }
+
+/* ===== Footer: 3 links left - brand center - 3 links right (HOME-BUILD) ===== */
+.footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  text-align: left;
+}
+.footer-row .footer-links { display: flex; flex-wrap: wrap; gap: 9px 18px; margin: 0; justify-content: flex-start; }
+.footer-row .footer-brand { margin: 0; }
+.footer-row + .footer-note { margin-top: 10px; }
+@media (max-width: 720px) {
+  .footer-row { flex-direction: column; text-align: center; }
+}
