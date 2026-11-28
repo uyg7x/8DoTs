@@ -383,46 +383,6 @@
       color: var(--text);
     }
 
-    .sustainability-banner {
-      margin-top: 32px;
-      padding: 28px;
-      background: linear-gradient(135deg, rgba(16, 30, 58, 0.95), rgba(6, 13, 31, 0.98));
-      border: 1px solid #2B5242;
-      border-left: 4px solid var(--green);
-      border-radius: 6px;
-    }
-
-    .sustainability-banner p {
-      font-size: 15px;
-      color: var(--text);
-      line-height: 1.7;
-      margin: 0 0 16px;
-    }
-
-    .sustainability-banner p:last-child {
-      margin-bottom: 0;
-    }
-
-    .impact-badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 18px;
-    }
-
-    .impact-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 4px;
-      background: rgba(131, 217, 161, 0.1);
-      border: 1px solid rgba(131, 217, 161, 0.3);
-      color: var(--green);
-      font: 11px var(--mono);
-      letter-spacing: 0.05em;
-    }
-
     @media (max-width: 820px) {
       .domain-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -588,8 +548,7 @@
 
     #feature .spec-badge,
     #feature .role-tag,
-    #feature .usecase-tag,
-    #feature .impact-badge {
+    #feature .usecase-tag {
       background: #ffffff;
       border: 1px solid #888888;
     }
