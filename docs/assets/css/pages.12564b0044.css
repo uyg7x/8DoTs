@@ -785,3 +785,27 @@
 @media (max-width: 720px) {
   .footer-row { flex-direction: column; text-align: center; }
 }
+
+/* ===== Docs mobile section dropdown (HOME-BUILD, mobile only) ===== */
+.docs-mobile-nav { display: none; }
+@media (max-width: 900px) {
+  .docs-mobile-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 24px;
+  }
+  .docs-mobile-nav .small-note { flex-shrink: 0; }
+  .docs-sidebar .doc-nav { display: none; }
+  .docs-section-select {
+    flex: 1;
+    max-width: 320px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--section);
+    color: var(--text);
+    font: 14px var(--sans);
+  }
+  .docs-section-select:focus-visible { border-color: var(--orange); outline: 2px solid var(--orange); outline-offset: 1px; }
+}
