@@ -398,160 +398,6 @@
       }
     }
 
-    /* ==========================================================================
-       Feature Section: Theme Override (#d3d3d3 background & black text)
-       ========================================================================== */
-    #feature {
-      background-color: #d3d3d3;
-      padding: 40px 32px 64px;
-      border-radius: 8px;
-      margin-top: 20px;
-      margin-bottom: 40px;
-    }
-
-    #feature,
-    #feature * {
-      color: #000000 !important;
-    }
-
-    #feature .spec-card,
-    #feature .req-item,
-    #feature .usecase-card,
-    #feature .domain-card,
-    #feature .role-card,
-    #feature .recommendation-card,
-    #feature .callout,
-    #feature .warning {
-      background: #e4e4e4;
-      border: 1px solid #b2b2b2;
-      box-shadow: none;
-    }
-
-    #feature .spec-card:hover,
-    #feature .usecase-card:hover,
-    #feature .recommendation-card:hover {
-      border-color: #555555;
-    }
-
-    #feature .callout {
-      border-left: 4px solid #000000;
-    }
-
-    #feature .workflow-steps li {
-      background: #e4e4e4;
-      border: 1px solid #b2b2b2;
-      border-left: 3px solid #000000;
-    }
-
-    #feature .workflow-steps .step-num {
-      background: #ffffff;
-      border: 1px solid #000000;
-    }
-
-    #feature .recommendation-icon {
-      background: #ffffff;
-      border: 1px solid #000000;
-    }
-
-    #feature .hero-terminal {
-      background: #dedede;
-      border: 1px solid #a8a8a8;
-      box-shadow: none;
-    }
-
-    #feature .terminal-bar {
-      background: #cccccc;
-      border-bottom: 1px solid #a8a8a8;
-    }
-
-    #feature .terminal-dot {
-      background: #555555;
-    }
-
-    #feature .terminal-screen {
-      background: #eaeaea;
-    }
-
-    #feature .code-wrap pre.code-block {
-      background: #e0e0e0;
-      border: 1px solid #b2b2b2;
-    }
-
-    #feature code {
-      background: #e0e0e0;
-      border: 1px solid #b2b2b2;
-      border-radius: 3px;
-      padding: 2px 5px;
-    }
-
-    #feature .copy-button {
-      background: #d0d0d0;
-      border-color: #999999;
-    }
-
-    #feature .copy-button:hover {
-      background: #c0c0c0;
-      border-color: #000000;
-    }
-
-    #feature .table-wrap {
-      background: #f7f7f7 !important;
-      border: 1px solid #a8a8a8 !important;
-      border-radius: 6px;
-      overflow: hidden;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
-    }
-
-    #feature table {
-      background: #f7f7f7 !important;
-      border-collapse: collapse;
-      width: 100%;
-      border: 0;
-    }
-
-    #feature thead {
-      background: #c8c8c8 !important;
-    }
-
-    #feature th {
-      background: #c8c8c8 !important;
-      color: #000000 !important;
-      border: 1px solid #b0b0b0 !important;
-      border-bottom: 2px solid #888888 !important;
-      font-weight: 700 !important;
-      padding: 12px 16px;
-    }
-
-    #feature tr {
-      background: #f7f7f7 !important;
-    }
-
-    #feature tr:nth-child(even) td {
-      background: #ececec !important;
-    }
-
-    #feature td {
-      background: #f7f7f7 !important;
-      color: #000000 !important;
-      border: 1px solid #c0c0c0 !important;
-      padding: 12px 16px;
-    }
-
-    #feature td code {
-      background: #e2e2e2 !important;
-      color: #000000 !important;
-      border: 1px solid #999999 !important;
-      font-weight: 600 !important;
-      padding: 2px 6px;
-      border-radius: 3px;
-    }
-
-    #feature .spec-badge,
-    #feature .role-tag,
-    #feature .usecase-tag {
-      background: #ffffff;
-      border: 1px solid #888888;
-    }
 
     /* ==========================================================================
        Feature Showcase: High-Visibility Main Topics & Partition Dividers
@@ -649,12 +495,11 @@
     }
 
     #feature .main-topic-title-text {
-      color: #FFFFFF !important;
-      font-family: var(--sans) !important;
+      color: #FFA940 !important;
+      font-family: var(--pixel) !important;
       font-size: 18px !important;
-      font-weight: 800 !important;
+      font-weight: 400 !important;
       letter-spacing: 0.04em;
-      text-transform: uppercase;
     }
 
     #feature .main-topic-indicator {
@@ -706,6 +551,46 @@
     }
 
     @media (max-width: 650px) {
+    /* ==========================================================================
+       Feature tab dark fallbacks (theme aligned with Home — HOME-BUILD)
+       Elements without base styles: hero terminal + data tables.
+       ========================================================================== */
+    #feature .hero-terminal {
+      background: var(--code);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      box-shadow: none;
+      overflow: hidden;
+    }
+    #feature .terminal-bar {
+      background: var(--section);
+      border-bottom: 1px solid var(--border);
+    }
+    #feature .terminal-dot { background: var(--muted); }
+    #feature .terminal-screen { background: var(--code); color: var(--text); }
+    #feature .table-wrap {
+      background: var(--section);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    #feature table { background: var(--section); border-collapse: collapse; width: 100%; }
+    #feature thead { background: var(--section); }
+    #feature th {
+      background: var(--section);
+      color: var(--orange-light);
+      border: 1px solid var(--border);
+      border-bottom: 2px solid var(--orange);
+      font-weight: 700;
+      padding: 12px 16px;
+    }
+    #feature td {
+      background: var(--section);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    #feature td code { background: var(--code); border: 1px solid var(--border); border-radius: 3px; padding: 2px 6px; }
       #feature {
         padding: 24px 16px 40px;
       }
