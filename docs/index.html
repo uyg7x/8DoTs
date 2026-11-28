@@ -81,13 +81,6 @@ CO2: 0.002 g per SCI-aligned estimation</pre>
         <div>
           <p class="eyebrow">Measure the work, not just the runtime</p>
           <h1 id="home-title">Every program leaves a delta. Measure it.</h1>
-          <div class="hero-install">
-            <p class="eyebrow">Get DoL8 running</p>
-            <div class="code-wrap"><pre class="code-block">git clone https://github.com/uyg7x/DoL8.git &amp;&amp; cd DoL8
-python3 -m venv .venv &amp;&amp; source .venv/bin/activate
-pip install -e .
-python -m dol8.cli doctor</pre></div>
-          </div>
           <div class="hero-actions">
             <a class="button" href="#install" data-view-link="install" data-scroll-target="install-steps">Get Started</a>
             <a class="button" href="https://github.com/uyg7x/8DoTs" target="_blank" rel="noopener noreferrer">View on GitHub</a>
@@ -96,93 +89,36 @@ python -m dol8.cli doctor</pre></div>
             <span>Linux bare metal</span><span>Intel &amp; AMD</span><span>Python 3.9+</span><span>MIT License</span><span>v0.1.0</span>
           </div>
           <p class="lead lead-highlight">DoL8 reads Linux CPU energy counters before and after a workload, then reports a high-resolution estimate of energy, power, and thermal context.</p>
-          <p>Think of RAPL as an electricity meter inside the processor. DoL8 takes a starting reading, runs one target at a time, takes another reading, and calculates the counter delta in joules. Temperature and statistical variation add context to that number.</p>
         </div>
       </div>
 
-      <section class="section-block" aria-labelledby="walkthrough-title">
+      <section class="section-block" aria-labelledby="engines-title">
         <div class="section-intro">
-          <p class="eyebrow">Watch / walkthrough</p>
-          <h2 id="walkthrough-title">How to use DoL8</h2>
-          <p>Watch the walkthrough for a guide to using DoL8 and understanding how its measurements work.</p>
+          <p class="eyebrow">Three engines, one toolkit</p>
+          <h2 id="engines-title">Pick your engine</h2>
         </div>
-        <div class="video-frame">
-          <iframe loading="lazy"
-            src="https://www.youtube.com/embed/vVB6db1LIVQ?enablejsapi=1&amp;playsinline=1&amp;rel=0"
-            title="DoL8 walkthrough: how to use it and how it works"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowfullscreen
-            playsinline></iframe>
-        </div>
-        <div class="video-actions">
-          <a class="video-watch-btn" href="https://www.youtube.com/watch?v=vVB6db1LIVQ" target="_blank" rel="noopener noreferrer">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-            <span>Open in YouTube</span>
+        <div class="feature-grid">
+          <a class="feature" href="#feature" data-view-link="feature" data-scroll-target="topic-01" aria-label="Learn more about the Folder Comparison Engine">
+            <span class="feature-index">01 / A-B TESTING</span>
+            <h3>Folder Comparison Engine</h3>
+            <p>Energy-test entire project folders against each other and get a statistically valid delta between old and new code.</p>
+            <span class="small-note">Learn more &rarr;</span>
           </a>
-          <span class="small-note video-fallback-note">Tap above if your mobile browser blocks embedded player playback.</span>
+          <a class="feature" href="#feature" data-view-link="feature" data-scroll-target="topic-02" aria-label="Learn more about the Automated Web Energy Profiler">
+            <span class="feature-index">02 / WEB</span>
+            <h3>Automated Web Energy Profiler</h3>
+            <p>Measures frontend energy in headless Chromium, scans the DOM for bloat, and turns findings into concrete fixes.</p>
+            <span class="small-note">Learn more &rarr;</span>
+          </a>
+          <a class="feature" href="#feature" data-view-link="feature" data-scroll-target="topic-03" aria-label="Learn more about the Precision Linux Energy Profiler">
+            <span class="feature-index">03 / CLI</span>
+            <h3>Precision Linux Energy Profiler</h3>
+            <p>High-resolution CLI profiling of scripts and binaries straight from RAPL counters, with thermal and statistical context.</p>
+            <span class="small-note">Learn more &rarr;</span>
+          </a>
         </div>
-      </section>
-
-     <section class="section-block" aria-labelledby="features-title">
-       <div class="section-intro">
-         <p class="eyebrow">Features / Capabilities</p>
-         <h2 id="features-title">Core capabilities</h2>
-         <p>Explore the 6 core components and measurement features that power DoL8.</p>
-       </div>
-       <div class="feature-grid">
-         <a class="feature" href="features/rapl-counters/index.html" target="_blank" rel="noopener" aria-label="Read about Direct RAPL reads">
-           <span class="feature-index">01 / COUNTERS</span><h3>Direct RAPL reads</h3><p>Dynamically discovers powercap domains and handles counter wraps using each domain's reported range.</p>
-         </a>
-         <a class="feature" href="features/thermal-context/index.html" target="_blank" rel="noopener" aria-label="Read about Temperature context">
-           <span class="feature-index">02 / THERMAL</span><h3>Temperature context</h3><p>Samples available CPU thermal zones and reports throttling as unknown when frequency data is unavailable.</p>
-         </a>
-         <a class="feature" href="features/statistical-variation/index.html" target="_blank" rel="noopener" aria-label="Read about Statistical confidence">
-           <span class="feature-index">03 / VARIATION</span><h3>Statistical confidence</h3><p>Use an idle baseline, a discarded warm-up, and repeated samples to expose run-to-run variation.</p>
-         </a>
-         <a class="feature" href="features/sequential-execution/index.html" target="_blank" rel="noopener" aria-label="Read about Sequential target runs">
-           <span class="feature-index">04 / EXECUTION</span><h3>Sequential target runs</h3><p>Profile scripts and commands one at a time, with timeout handling and process-tree cleanup.</p>
-         </a>
-         <a class="feature" href="features/export-formats/index.html" target="_blank" rel="noopener" aria-label="Read about JSON and CSV">
-           <span class="feature-index">05 / EXPORT</span><h3>JSON and CSV</h3><p>Save structured metrics and sampled timelines for downstream analysis and reporting.</p>
-         </a>
-         <a class="feature" href="features/ci-energy-gates/index.html" target="_blank" rel="noopener" aria-label="Read about CI energy gates">
-           <span class="feature-index">06 / AUTOMATION</span><h3>CI energy gates</h3><p>Compare measured means with a saved baseline, with a noise guard before failing a gate.</p>
-         </a>
-       </div>
-     </section>
-      <section class="section-block intro-row" aria-labelledby="why-title">
-        <div><p class="eyebrow">Why it matters</p><h2 id="why-title">Energy should be visible during development.</h2></div>
-        <div><p>Runtime is only one dimension of software cost. Energy use affects heat, battery life, cloud spend, and the efficiency of systems under sustained load.</p><p>DoL8 gives developers a repeatable starting point for comparing workloads. Its output is an estimate with explicit limits, not a substitute for calibrated lab equipment or a whole-system power meter.</p>
-          <ul class="why-points">
-            <li><strong>Speed is not energy.</strong> Two programs with identical runtime can differ up to 30x in energy consumed. Time was always visible; energy never was.</li>
-            <li><strong>Silent throttling.</strong> An overheated CPU slows itself down with no error and no log, hiding a cause of mysterious performance loss.</li>
-            <li><strong>Heat shortens hardware life.</strong> Roughly every sustained +10 C can halve component lifetime. Software slowly consumes the machine it runs on.</li>
-            <li><strong>Waste is money.</strong> Cloud billing converts directly to compute time. Measured energy shows which workloads to optimize first.</li>
-          </ul>
-        </div>
-      </section>
-
-      <section class="section-block command-panel" aria-labelledby="quickstart-title">
-        <p class="eyebrow">Start on supported hardware</p><h2 id="quickstart-title">Linux first. One command next.</h2>
-        <p>Install on bare-metal Linux with readable RAPL powercap counters. Check readiness before profiling.</p>
-        <ul class="command-list">
-          <li><code>python -m dol8.cli doctor</code></li>
-          <li><code>dol8 run workload.py --runs 5</code></li>
-          <li><code>dol8 compare before.py after.py</code></li>
-          <li><code>dol8 boot-energy</code></li>
-        </ul>
-        <p class="quickstart-link"><a href="#install" data-view-link="install">Read Linux installation steps</a></p>
-      </section>
-      <div class="status-line" aria-label="Project validation status"><span class="status-chip">54 automated tests passed</span><span class="status-chip warn">Bare-metal Linux validation pending</span></div>
-      <section class="section-block" aria-labelledby="faq-title">
-        <div class="section-intro"><p class="eyebrow">FAQ</p><h2 id="faq-title">Questions, answered</h2></div>
-        <div class="faq-list">
-          <details><summary>Does it work on Windows or macOS?</summary><p>No. RAPL is exposed by the Linux kernel only. v1.0 targets Linux bare metal; other platforms are on the roadmap.</p></details>
-          <details><summary>Does it work in a VM or WSL2?</summary><p>No. Virtualized hardware hides RAPL. That is a physical limitation, not a bug.</p></details>
-          <details><summary>Is the measurement exact?</summary><p>No honest tool can claim that. RAPL counters are quantized. DoL8 reports high-resolution estimates with explicit margins.</p></details>
-          <details><summary>Can it isolate one process from everything else running?</summary><p>RAPL meters the whole CPU socket. DoL8 runs targets sequentially for clean attribution; watch mode reports an app share clearly labeled ESTIMATED.</p></details>
-          <details><summary>Does the tool itself distort measurements?</summary><p>DoL8 spends much of each run waiting on measurements, but overhead still exists. Measure it with a no-op workload; no bare-metal overhead number is published yet.</p></details>
-          <details><summary>Can it measure GPU energy?</summary><p>This build can sample NVIDIA GPUs when optional pynvml support is available. Other GPU vendors are not supported; broader GPU support matters most for gaming and ML workloads.</p></details>
+        <div class="hero-actions" style="margin-top: 24px;">
+          <a class="button" href="#install" data-view-link="install" data-scroll-target="install-steps">Quick start: install DoL8</a>
         </div>
       </section>
     </section>
