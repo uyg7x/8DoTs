@@ -1,0 +1,37 @@
+# Home Page Build — DoL8
+
+## Context
+The current Home page has a good header and a single large terminal output.
+We need to upgrade it into a full landing page with smooth animations.
+
+## Task 1 — Hero Slideshow (Replaces the single terminal)
+- [x] Move the current large terminal output into a 3-slide carousel.
+- [x] Slide 1: Folder Comparison Engine (use verified output from the repo).
+- [x] Slide 2: Automated Profiling & Advisory Engine (use verified output).
+- [x] Slide 3: Precision Linux Energy Profiler (use the exact output currently on the screen).
+- [x] Add smooth CSS animations (fade in / slide up) when switching between slides.
+- [x] Add auto-play (every 7 seconds) and manual dots/arrows.
+- [x] Keep the ASCII "Every program leaves a delta. Measure it." below the slideshow.
+
+## Task 2 — Narrative Sections (Below the hero)
+Build four clean, professional sections with plenty of whitespace:
+1. **What the tools do** (Short explanation of RAPL and energy tracking).
+2. **Why we built this** (The problem with time-based profiling).
+3. **How developers use it** (CI/CD gating, finding energy leaks).
+4. **How businesses use it** (Lower cloud costs, CO2 reporting).
+
+## Task 3 — "Pick Your Engine" Redirect Section
+- [ ] Add a section at the bottom with 3 large, clickable cards.
+- [ ] Card 1: Comparison Engine → links to `features.html#comparison`
+- [ ] Card 2: Advisory Engine → links to `features.html#advisory`
+- [ ] Card 3: Linux Profiler → links to `features.html#profiler`
+- [ ] Style them so they look like a clear "choose your path" menu.
+
+## Rules
+- No frameworks (vanilla JS/CSS only).
+- Verify all demo outputs in source code. If missing, mark UNVERIFIED.
+- Smooth animations must use CSS transitions (no heavy JS libraries).
+- Follow the previous rules: hashed filenames, no `_headers`, accessible (A11y).
+## PROGRESS LOG (HOME-BUILD)
+- Pre-fix: css hash refs repaired on index.html + 2 blog pages (commit a797a0f).
+- Task 1: hero 3-slide carousel replaces the single dol8/report terminal; H1 + CTAs now BELOW the slideshow. Carousel markup recovered verbatim from commit 3f789eb; slideshow.c877fab2aa.js re-attached (Home-only, defer; 7s autoplay, hover/focus pause, arrows + dots, reduced-motion disables auto+animation, 300ms fade/slide-up keyframe). JS-off: noscript stacks all slides, hides controls. Slide 3 output = exact screen output (owner-verified; matches dol8/report.py). Slide 1 output: UNVERIFIED (constructed from verified format in CompareFolder/compareJ.py:160-311 + dol8/stats.py:186-291; no saved sample exists in repo). Slide 2 output: UNVERIFIED (constructed from verified format in ChcekUrl/URL_8DoTs.py:195-258; report generated live via rich, no saved sample).
