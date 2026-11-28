@@ -186,6 +186,6 @@ Confirm each item with a ✅ / ❌:
 - [x] Task 2 — Refactor file structure. Split styles.css (1301 lines) losslessly into assets/css/{base,layout,components,pages}.css (verified byte-identical reassembly, balanced braces); script.js → assets/js/main.js; added assets/js/{blog,docs,lazy}.js stubs; updated all 8 pages (index + 6 features) to the new paths; deleted styles.css and script.js. assets/img/ created (empty — no bitmap images exist in the site yet).
 - [x] Task 3 — Content update: feature sections. Added 5 verified doc sections (#tiers, #rust-core, #dashboard, #calibration, #ci-gate) + doc-nav links. Sources: dol8/capabilities.py, rust_core/ (dol8_core v0.2.0, PyO3), dol8/dashboard.py, calibrate.py, .github/workflows/dol8-gate.yml.
 - [x] Task 4 — Content update: setup, architecture, output. 99-dol8.rules download link + group-permission rule (matches repo file); module map now covers rust_core/, ChcekUrl/, CompareFolder/, tests/, calibrate.py; cross-tier exit-3 note in #tiers; schema v3 compare example (fields verified in dol8/stats.py); versions unified to 0.1.0 (pyproject.toml) and dates to 2026-11-28.
-- [ ] Task 5 — Add blog tab
+- [x] Task 5 — Add blog tab. Blog link added to header + footer nav on all 8 existing pages; created blog/index.html (listing, one sample entry) and blog/post-template.html (annotated template); blog.js (client-side filter, JS-optional) loaded only on the blog listing; blog-specific CSS in pages.css.
 - [ ] Task 6 — Performance, caching, images
 - [ ] Task 7 — Final QA checklist

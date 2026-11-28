@@ -751,3 +751,20 @@
         padding: 24px 16px 40px;
       }
     }
+
+    /* ==========================================================================
+       Blog pages (loaded on /blog/ only)
+       ========================================================================== */
+    .blog-filter {
+      display: block;
+      width: min(360px, 100%);
+      margin: 4px 0 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--section);
+      color: var(--text);
+      font: inherit;
+    }
+    .blog-filter:focus-visible { border-color: var(--orange); outline: 2px solid var(--orange); outline-offset: 1px; }
+    #blog-list article[hidden] { display: none; }
