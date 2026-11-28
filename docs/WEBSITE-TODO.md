@@ -183,7 +183,7 @@ Confirm each item with a ✅ / ❌:
 
 ## PROGRESS LOG
 - [x] Task 1 — Audit: gap table produced and confirmed by owner. No files edited. (Done)
-- [ ] Task 2 — Refactor file structure
+- [x] Task 2 — Refactor file structure. Split styles.css (1301 lines) losslessly into assets/css/{base,layout,components,pages}.css (verified byte-identical reassembly, balanced braces); script.js → assets/js/main.js; added assets/js/{blog,docs,lazy}.js stubs; updated all 8 pages (index + 6 features) to the new paths; deleted styles.css and script.js. assets/img/ created (empty — no bitmap images exist in the site yet).
 - [ ] Task 3 — Content update: feature sections
 - [ ] Task 4 — Content update: setup, architecture, output
 - [ ] Task 5 — Add blog tab

@@ -1,0 +1,55 @@
+/* base.css — reset, design variables, typography (split from styles.css) */
+    :root {
+      color-scheme: dark;
+      --page: #0A1428;
+      --section: #101E3A;
+      --code: #060D1F;
+      --orange: #FF8C00;
+      --orange-light: #FFA940;
+      --text: #C7D2E3;
+      --muted: #8494AE;
+      --border: #1E3A5F;
+      --green: #83D9A1;
+      --red: #FF927B;
+      --content: 1150px;
+      --sans: "Space Grotesk", "Trebuchet MS", sans-serif;
+      --mono: "DM Mono", "Courier New", monospace;
+      --pixel: "Press Start 2P", "Courier New", monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      min-height: 100%;
+      background: #fff;
+      color-scheme: light;
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background: #fff;
+      color-scheme: dark;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.65;
+      overflow-x: hidden;
+      width: 100%;
+    }
+    a { color: var(--orange-light); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+    a:hover { color: var(--orange); }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { font: inherit; }
+    code, pre, kbd { font-family: var(--mono); }
+    code { color: var(--orange-light); word-break: break-word; }
+
+    .eyebrow { margin: 0 0 12px; color: var(--orange); font: 500 12px/1.4 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; word-break: break-word; }
+    h1, h2, h3 { margin-top: 0; color: var(--orange); font-family: var(--pixel); font-weight: 400; line-height: 1.55; word-break: break-word; overflow-wrap: break-word; }
+    h1 { max-width: 750px; margin-bottom: 18px; font-size: 28px; }
+    h2 { margin-bottom: 18px; font-size: 18px; }
+    h3 { margin-bottom: 10px; font-size: 12px; }
+    p { margin: 0 0 16px; word-break: break-word; overflow-wrap: break-word; }
+    .lead { max-width: 690px; color: var(--text); font-size: 18px; }
+    .lead-highlight { color: var(--green); }
+    .small-note { color: var(--muted); font-size: 13px; }

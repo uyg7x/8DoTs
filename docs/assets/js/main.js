@@ -1,3 +1,4 @@
+// main.js — shared behavior: clock, view switching, install dropdown, copy buttons
     (() => {
       const clock = document.getElementById("site-clock");
       if (clock) {
