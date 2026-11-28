@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="assets/css/base.534393855f.css">
   <link rel="stylesheet" href="assets/css/layout.47dda6275d.css">
   <link rel="stylesheet" href="assets/css/components.dd7a502416.css">
-  <link rel="stylesheet" href="assets/css/pages.3be746389a.css">
+  <link rel="stylesheet" href="assets/css/pages.a19973880c.css">
 </head>
 <body>
   <div class="site-shell">
@@ -694,9 +694,13 @@ Energy Delta:  <span class="good">-39.95% (-9.660 Joules)</span>
       <p class="eyebrow">Reference / modules / measurement contract</p>
       <h1 id="docs-title">Documentation</h1>
       <p class="lead">How DoL8 reads counters, runs targets, and reports estimates without overstating what the hardware can attribute.</p>
-      <nav class="doc-nav" aria-label="Documentation sections">
+      <div class="docs-layout">
+        <aside class="docs-sidebar">
+        <nav class="doc-nav" aria-label="Documentation sections">
         <a href="#concept">Concept</a><a href="#architecture">Architecture</a><a href="#measurements">Measurements</a><a href="#commands">CLI</a><a href="#json-schema">JSON</a><a href="#exit-codes">Exit codes</a><a href="#methodology">Methodology</a><a href="#constraints">Constraints</a><a href="#tiers">Tiers</a><a href="#rust-core">Rust core</a><a href="#dashboard">Dashboard</a><a href="#calibration">Calibration</a><a href="#ci-gate">CI gate</a><a href="#rapl-reader">RAPL reader</a><a href="#walkthrough">Walkthrough</a><a href="#faq">FAQ</a>
       </nav>
+        </aside>
+        <div class="docs-body">
 
       <section id="concept" class="doc-section"><p class="eyebrow">01 / Concept</p><h2>RAPL as a counter delta</h2><p>Linux powercap exposes cumulative energy counters in microjoules. DoL8 records a start value, runs one target, then records an end value. The energy delta is converted to joules; average power is energy divided by elapsed time.</p><p>If a counter rolls over, DoL8 uses that domain's <code>max_energy_range_uj</code> to correct one wrap. Package counters are preferred for total energy to avoid adding nested package, core, and DRAM domains together; individual domains remain available in reports.</p></section>
 
@@ -895,6 +899,8 @@ jobs:
       <section id="walkthrough" class="doc-section"><p class="eyebrow">15 / Walkthrough</p><h2>Video walkthrough</h2><p>A guide to using DoL8 and understanding how its measurements work.</p><div class="video-frame"><iframe loading="lazy" src="https://www.youtube.com/embed/vVB6db1LIVQ?enablejsapi=1&amp;playsinline=1&amp;rel=0" title="DoL8 walkthrough: how to use it and how it works" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen playsinline></iframe></div><div class="video-actions"><a class="video-watch-btn" href="https://www.youtube.com/watch?v=vVB6db1LIVQ" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span>Open in YouTube</span></a><span class="small-note video-fallback-note">Tap above if your mobile browser blocks embedded player playback.</span></div></section>
 
       <section id="faq" class="doc-section"><p class="eyebrow">16 / FAQ</p><h2>Questions, answered</h2><div class="faq-list"><details><summary>Does it work on Windows or macOS?</summary><p>No. RAPL is exposed by the Linux kernel only. Other platforms are on the roadmap.</p></details><details><summary>Does it work in a VM or WSL2?</summary><p>No. Virtualized hardware hides RAPL. That is a physical limitation, not a bug.</p></details><details><summary>Is the measurement exact?</summary><p>No honest tool can claim that. RAPL counters are quantized. DoL8 reports high-resolution estimates with explicit margins.</p></details><details><summary>Can it isolate one process from everything else running?</summary><p>RAPL meters the whole CPU socket. DoL8 runs targets sequentially for clean attribution; watch mode reports an app share clearly labeled ESTIMATED.</p></details><details><summary>Does the tool itself distort measurements?</summary><p>DoL8 spends much of each run waiting on measurements, but overhead still exists. Measure it with a no-op workload; no bare-metal overhead number is published yet.</p></details><details><summary>Can it measure GPU energy?</summary><p>This build can sample NVIDIA GPUs when optional pynvml support is available. Other GPU vendors are not supported; broader GPU support matters most for gaming and ML workloads.</p></details></div></section>
+        </div>
+      </div>
     </section>
 
     <section id="install" class="view" data-view-panel="install" aria-labelledby="install-title" hidden>
