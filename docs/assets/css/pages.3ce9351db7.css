@@ -785,22 +785,23 @@
 @media (max-width: 720px) {
   .footer-row { flex-direction: column; text-align: center; }
 }
-
-/* ===== Docs mobile section dropdown (HOME-BUILD, mobile only) ===== */
+/* ===== Docs header dropdown - Docs tab + mobile only (HOME-BUILD) ===== */
 .docs-mobile-nav { display: none; }
 @media (max-width: 900px) {
-  .docs-mobile-nav {
+  body.docs-view-active .docs-mobile-nav {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 0 0 24px;
+    margin: 0;
+    padding: 8px 0;
+    border-top: 1px solid var(--border);
   }
-  .docs-mobile-nav .small-note { flex-shrink: 0; }
-  .docs-sidebar .doc-nav { display: none; }
+  body.docs-view-active .docs-mobile-nav .small-note { flex-shrink: 0; }
+  body.docs-view-active .docs-sidebar .doc-nav { display: none; }
   .docs-section-select {
     flex: 1;
     max-width: 320px;
-    padding: 10px 12px;
+    padding: 8px 12px;
     border: 1px solid var(--border);
     border-radius: 4px;
     background: var(--section);
