@@ -1034,7 +1034,7 @@ dol8 doctor --output-dir ./results</pre>
       <h1 id="docs-title">Documentation</h1>
       <p class="lead">How DoL8 reads counters, runs targets, and reports estimates without overstating what the hardware can attribute.</p>
       <nav class="doc-nav" aria-label="Documentation sections">
-        <a href="#concept">Concept</a><a href="#architecture">Architecture</a><a href="#measurements">Measurements</a><a href="#commands">CLI</a><a href="#json-schema">JSON</a><a href="#exit-codes">Exit codes</a><a href="#methodology">Methodology</a><a href="#constraints">Constraints</a>
+        <a href="#concept">Concept</a><a href="#architecture">Architecture</a><a href="#measurements">Measurements</a><a href="#commands">CLI</a><a href="#json-schema">JSON</a><a href="#exit-codes">Exit codes</a><a href="#methodology">Methodology</a><a href="#constraints">Constraints</a><a href="#tiers">Tiers</a><a href="#rust-core">Rust core</a><a href="#dashboard">Dashboard</a><a href="#calibration">Calibration</a><a href="#ci-gate">CI gate</a>
       </nav>
 
       <section id="concept" class="doc-section"><p class="eyebrow">01 / Concept</p><h2>RAPL as a counter delta</h2><p>Linux powercap exposes cumulative energy counters in microjoules. DoL8 records a start value, runs one target, then records an end value. The energy delta is converted to joules; average power is energy divided by elapsed time.</p><p>If a counter rolls over, DoL8 uses that domain's <code>max_energy_range_uj</code> to correct one wrap. Package counters are preferred for total energy to avoid adding nested package, core, and DRAM domains together; individual domains remain available in reports.</p></section>
@@ -1116,6 +1116,75 @@ dol8 doctor --output-dir ./results</pre>
       <section id="methodology" class="doc-section"><p class="eyebrow">07 / Statistics</p><h2>Baseline, warm-up, repeats</h2><ol><li>For each target, measure an idle baseline (5 seconds in the CLI orchestration).</li><li>Run the configured warm-up and discard its measurements.</li><li>Run measured samples sequentially. Set <code>--runs 5</code> for a useful initial comparison.</li><li>Subtract estimated idle energy and floor results at zero.</li><li>Report arithmetic mean, sample standard deviation, and coefficient of variation. HIGH is below 5%, MEDIUM below 15%, otherwise LOW. A one-run sample is LOW because variation is unknown.</li><li>A/B differences are significant only when both groups have at least two samples and the mean delta exceeds twice the combined standard deviation; otherwise the verdict is INCONCLUSIVE.</li></ol></section>
 
       <section id="constraints" class="doc-section"><p class="eyebrow">08 / Honesty</p><h2>Constraints and attribution</h2><ul><li>Energy profiling requires Linux bare metal with readable RAPL counters under <code>/sys/class/powercap</code>. VMs and WSL2 are unsupported when they hide those counters.</li><li>Every reading is a high-resolution estimate, never an exact process-level energy measurement.</li><li>Targets execute one at a time; scan and compare do not run targets in parallel.</li><li>Watch mode measures machine energy. Its per-process share is CPU-time prorated and labeled ESTIMATED.</li><li>Temperature, battery, CPU frequency, DRAM domain, and GPU telemetry are optional and may be unavailable.</li><li>No bare-metal Linux validation values are published yet. See the project validation record before relying on hardware plausibility.</li></ul></section>
+      <section id="tiers" class="doc-section"><p class="eyebrow">09 / Tier detection</p><h2>Measurement tiers and confidence labels</h2><p>DoL8 detects the best energy source available on the current machine (<code>dol8/capabilities.py</code>) and tags every result with a confidence label so gates can refuse to block on weak data.</p><div class="table-wrap"><table><thead><tr><th>Tier</th><th>Source</th><th>Confidence</th><th>Where it runs</th></tr></thead><tbody><tr><td><code>A</code></td><td>RAPL via <code>/sys/class/powercap</code></td><td><code>EXACT</code></td><td>Bare-metal Linux</td></tr><tr><td><code>B</code></td><td>IPMI / Redfish (BMC)</td><td><code>HIGH_PROXY</code></td><td>Bare-metal cloud hosts</td></tr><tr><td><code>D</code></td><td>perf hardware counters (regression model)</td><td><code>MEDIUM_PROXY</code></td><td>CI runners, VMs</td></tr><tr><td><code>E</code></td><td>Wall-clock CPU time</td><td><code>LOW_PROXY</code></td><td>Last resort</td></tr></tbody></table></div><p><strong>Confidence labels:</strong> <code>EXACT</code> means real joules from hardware counters. <code>HIGH_PROXY</code> and <code>MEDIUM_PROXY</code> mean an estimated value derived from a physical proxy (BMC telemetry, or perf events fitted by calibration). <code>LOW_PROXY</code> means only CPU time was available; energy is a rough estimate. Use <code>python -m dol8.capabilities</code> to print the chosen tier and all available sources on your machine, and <code>--min-confidence MEDIUM</code> on comparisons to refuse gate decisions based on weaker tiers.</p></section>
+
+      <section id="rust-core" class="doc-section"><p class="eyebrow">10 / High-performance core</p><h2>Rust core engine (<code>rust_core/</code>)</h2><p>The hot path — reading RAPL counters and running folder comparisons — is implemented in Rust as the <code>dol8_core</code> crate and exposed to Python through <a href="https://github.com/PyO3/pyo3" target="_blank" rel="noopener noreferrer">PyO3</a> bindings. The reader performs the same powercap sysfs reads as the pure-Python path but with zero interpreter overhead per counter read, and the comparison engine (<code>run_comparison</code>) drives A/B folder measurements natively, including subprocess timeout handling.</p><p>The crate depends only on PyO3 and the Rust standard library — nothing else to download or audit. Release builds use <code>opt-level = 3</code>, LTO, and a single codegen unit. Build it with <a href="https://www.maturin.rs" target="_blank" rel="noopener noreferrer">maturin</a>:</p><div class="code-wrap"><pre class="code-block">pip install maturin
+maturin develop --release   # builds dol8_core into the active venv</pre></div><p>Python-side fallbacks keep every feature working when the extension is not built; the dashboard and CLI automatically use <code>dol8_core.RaplReader</code> when available.</p></section>
+
+      <section id="dashboard" class="doc-section"><p class="eyebrow">11 / Dashboard</p><h2>Built-in SQLite dashboard</h2><p><code>dol8/dashboard.py</code> ships a local web dashboard that samples the machine in real time, stores every run in a SQLite database (<code>dol8_history.db</code>), and visualizes power, cumulative energy, and CPU utilization in the browser.</p><div class="code-wrap"><pre class="code-block">pip install fastapi uvicorn psutil
+python -m dol8.dashboard    # opens http://127.0.0.1:8000</pre></div><p>How it works:</p><ul><li>A background loop samples every 100&nbsp;ms. On Tier&nbsp;A it reads real joules via <code>dol8_core.RaplReader</code>; without RAPL it falls back to a CPU-utilization power proxy and labels it as such.</li><li>The UI exposes <code>/start</code> and <code>/stop</code> controls, live <code>/data</code> sampling, and a <code>/history</code> endpoint that returns past runs (timestamp, tier, power, energy, peak power) from SQLite.</li><li>The dashboard binds to <code>127.0.0.1</code> only — it is a local tool, not a network service.</li></ul></section>
+
+      <section id="calibration" class="doc-section"><p class="eyebrow">12 / Calibration</p><h2>Calibrating Tier D with <code>calibrate.py</code></h2><p>Tier D estimates energy from perf hardware counters using a fitted model. <code>calibrate.py</code> generates that model on <em>your</em> CPU: it runs 12 distinct workloads (FP loops, integer loops, memory scans, allocations, matrix multiplication, JSON parsing, syscalls, sorting, and more) under a single perf+RAPL execution, then fits a multivariate linear regression mapping instructions, cache misses, and CPU time to joules.</p><div class="code-wrap"><pre class="code-block">pip install numpy          # Linux with perf installed
+python calibrate.py</pre></div><p>The script validates the fit with an R² score and writes the coefficients to <code>dol8/calibration.json</code>, which Tier&nbsp;D then uses to convert counter deltas into joule estimates. Re-run it on each machine you profile from — coefficients are CPU-specific, and the file records the CPU model, sample count, and measurement date.</p></section>
+
+      <section id="ci-gate" class="doc-section"><p class="eyebrow">13 / CI/CD energy gate</p><h2>Fail pull requests that regress energy</h2><p>The repository includes a ready-made GitHub Actions workflow (<code>.github/workflows/dol8-gate.yml</code>) that compares energy between the PR base and head on every pull request and fails the check when a regression exceeds your threshold.</p><div class="code-wrap"><pre class="code-block">name: dol8 energy gate
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  dol8-compare:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Hosted runner (advisory) + self-hosted bare metal (hard gate).
+        # Remove the bare-metal entry if you don't have one yet.
+        runner: [ubuntu-latest, self-hosted-bare-metal]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # need PR base and head for comparison
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build dol8 engine
+        run: |
+          python -m pip install --upgrade pip maturin psutil
+          maturin develop --release
+
+      - name: Restore baseline from PR base branch
+        run: |
+          git checkout origin/${{ github.base_ref }} -- tests/baseline/ 2>/dev/null || true
+
+      - name: Run dol8 comparison
+        # Exit code is what gates the PR:
+        #   0 = pass or advisory   1 = regression exceeded threshold
+        #   2 = operational error  3 = cross-tier baseline mismatch
+        run: |
+          python CompareFolder/compareJ.py \
+            tests/baseline/old_project \
+            tests/baseline/new_project \
+            --entry main.py \
+            --runs 10 \
+            --threshold 5.0 \
+            --min-confidence MEDIUM \
+            --timeout 60 \
+            --json dol8_result_${{ matrix.runner }}.json
+
+      - name: Upload result JSON
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dol8-result-${{ matrix.runner }}
+          path: dol8_result_${{ matrix.runner }}.json</pre></div><p><strong>To enable it:</strong> keep the workflow in <code>.github/workflows/</code>, add a self-hosted bare-metal Linux runner (Settings → Actions → Runners) if you want a hard gate, commit an energy baseline under <code>tests/baseline/</code> on your base branch, and adjust <code>--threshold</code> to your tolerated regression percentage. Hosted runners have no RAPL access, so they run at Tier D (advisory); the bare-metal runner provides the exact-joules gate.</p></section>
     </section>
 
     <section id="install" class="view" data-view-panel="install" aria-labelledby="install-title" hidden>
