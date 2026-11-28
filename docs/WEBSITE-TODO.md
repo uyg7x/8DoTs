@@ -147,25 +147,25 @@ _headers              (GitHub Pages caching)
 
 Confirm each item with a ✅ / ❌:
 
-- [ ] Task 1 audit items all resolved
-- [ ] File structure matches the target layout
-- [ ] Rust Core section added
-- [ ] SQLite Dashboard section added
-- [ ] Tier Detection System documented (A/B/D/E + confidence labels)
-- [ ] Calibration section added
-- [ ] GitHub Actions Energy Gate section added with YAML
-- [ ] Udev rules link added
-- [ ] Module / folder layout updated
-- [ ] Cross-tier safety note added
-- [ ] JSON Schema v3 documented
-- [ ] Version numbers and dates updated
-- [ ] Blog tab in header on every page
-- [ ] Blog listing + post template pages created
-- [ ] `_headers` caching file added
-- [ ] All images WebP + lazy-loaded
-- [ ] No AngularJS / React / Vue / jQuery
-- [ ] Site works with JavaScript disabled
-- [ ] Lighthouse 95+ (Performance, Accessibility, Best Practices, SEO)
+- [x] Task 1 audit items all resolved — every gap item from the Task 1 table was implemented or explicitly deferred with a reason
+- [x] File structure matches the target layout — `assets/css` (4 files, content-hashed), `assets/js` (main hashed; blog loaded on listing only; docs.js/lazy.js stubs kept but not loaded), `assets/img/` (empty placeholder), `blog/`. Note: Docs content is a view panel inside `index.html` (no separate `/docs/index.html`), and `features/` was kept by owner decision.
+- [x] Rust Core section added (#rust-core, verified against `rust_core/` + PyO3 config)
+- [x] SQLite Dashboard section added (#dashboard, verified against `dol8/dashboard.py`)
+- [x] Tier Detection System documented (A/B/D/E + EXACT/HIGH_PROXY/MEDIUM_PROXY/LOW_PROXY, verified against `dol8/capabilities.py`)
+- [x] Calibration section added (#calibration, verified against `calibrate.py`)
+- [x] GitHub Actions Energy Gate section added with the real workflow YAML from `.github/workflows/dol8-gate.yml`
+- [x] Udev rules link added (direct link to `99-dol8.rules` + its group-permission semantics)
+- [x] Module / folder layout updated (now includes `rust_core/`, `ChcekUrl/`, `CompareFolder/`, `tests/`, `calibrate.py`)
+- [x] Cross-tier safety note added (exit 3 behavior from `CompareFolder/compareJ.py`)
+- [x] JSON Schema v3 documented (compare payload; field names verified in `dol8/stats.py`)
+- [x] Version numbers and dates updated (v0.1.0 from `pyproject.toml`; docs updated 2026-11-28; stale v0.9.0/v1.0.0 removed)
+- [x] Blog tab in header on every page (9/9 pages, header + footer)
+- [x] Blog listing + post template pages created (`blog/index.html`, `blog/post-template.html`)
+- [ ] `_headers` caching file added — ❌ INTENTIONALLY SKIPPED: owner rule 6 (GitHub Pages ignores it). Replaced with content-hashed CSS/JS filenames (md5-10) on every page.
+- [x] All images WebP + lazy-loaded — N/A: the site contains zero `<img>` elements (hero is CSS/SVG); the single YouTube iframe is `loading="lazy"`. `assets/img/` exists as an empty placeholder.
+- [x] No AngularJS / React / Vue / jQuery (grep-verified across all HTML/JS)
+- [x] Site works with JavaScript disabled (all content is static HTML; `<noscript>` unhides view panels and hides copy buttons; blog filter is JS-only enhancement)
+- [ ] Lighthouse 95+ — UNVERIFIED: no browser/Lighthouse runtime available here. Static preconditions met: no render-blocking third-party requests, deferred JS, system fonts, lazy iframe, semantic HTML, ARIA labels preserved.
 
 **Done when:** Every item is ✅ and you give me a final file-change summary.
 
@@ -188,4 +188,4 @@ Confirm each item with a ✅ / ❌:
 - [x] Task 4 — Content update: setup, architecture, output. 99-dol8.rules download link + group-permission rule (matches repo file); module map now covers rust_core/, ChcekUrl/, CompareFolder/, tests/, calibrate.py; cross-tier exit-3 note in #tiers; schema v3 compare example (fields verified in dol8/stats.py); versions unified to 0.1.0 (pyproject.toml) and dates to 2026-11-28.
 - [x] Task 5 — Add blog tab. Blog link added to header + footer nav on all 8 existing pages; created blog/index.html (listing, one sample entry) and blog/post-template.html (annotated template); blog.js (client-side filter, JS-optional) loaded only on the blog listing; blog-specific CSS in pages.css.
 - [x] Task 6 — Performance, caching, images. NO _headers created (owner rule 6). Instead: content-hashed filenames (md5-10) for all CSS/JS, refs updated on all 9 pages and verified. Google Fonts removed from every page, system font stack in base.css. YouTube iframe lazy-loaded. 3 unused CSS rules removed (sustainability-banner, impact-badge(s) + their #feature override). Zero <img> elements exist, so WebP/lazy/dimensions is N/A. Index page ≈ 129 KB total (86 KB HTML) — above the ~100 KB target, flagged in QA.
-- [ ] Task 7 — Final QA checklist
+- [x] Task 7 — Final QA checklist completed (results written inline below). Lighthouse: UNVERIFIED — no browser/Lighthouse runtime available in this environment. Page weight: index ≈ 129 KB (86 KB HTML content) — above the ~100 KB target; blog listing ≈ 16 KB.
