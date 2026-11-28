@@ -731,3 +731,26 @@
 /* ===== Home hero heading above carousel (HOME-BUILD) ===== */
 .hero-heading { max-width: 760px; margin: 0 auto 24px; padding-top: 48px; text-align: center; }
 .hero-heading h1 { margin: 0; }
+
+/* ===== Home narrative sections (HOME-BUILD Task 2) ===== */
+.home-narrative { padding: 64px 0; }
+.narrative-split {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 48px;
+  align-items: center;
+  max-width: 960px;
+  margin: 0 auto;
+}
+.narrative-copy h2 { margin-top: 0; }
+.narrative-copy p { max-width: 68ch; }
+.narrative-icon {
+  color: var(--orange);
+  opacity: 0.85;
+  padding: 8px;
+}
+@media (max-width: 720px) {
+  .home-narrative { padding: 40px 0; }
+  .narrative-split { grid-template-columns: 1fr; gap: 24px; }
+  .narrative-icon { justify-self: center; }
+}
