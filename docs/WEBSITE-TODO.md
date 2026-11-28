@@ -1,0 +1,191 @@
+# 8DoTs Website Update — Task Plan
+
+## PROJECT CONTEXT
+- Repository: https://github.com/uyg7x/8DoTs
+- Live site: https://uyg7x.github.io/8DoTs/
+- Hosting: GitHub Pages (static only — no server-side code)
+- Goal: update the site to match the latest repo, add a Blog tab, and optimize load performance.
+
+## GLOBAL RULES (apply to every task)
+- Do NOT use AngularJS, React, Vue, jQuery, or any heavy framework.
+- Use only plain HTML5, CSS3, and vanilla JavaScript. No build step.
+- No render-blocking third-party scripts. No heavy icon libraries (inline SVG only).
+- Mobile-first, semantic HTML5, accessible (alt text, ARIA, proper headings).
+- Page must work with JavaScript disabled (progressive enhancement).
+- Prefer system font stack (no font downloads).
+- Target: Lighthouse 95+ in Performance, Accessibility, Best Practices, SEO.
+- Keep initial page weight under ~100 KB where possible.
+
+## HOW TO EXECUTE
+Execute tasks **in order**. After finishing each task:
+1. Show me a summary of every file created or changed.
+2. Show me a diff or the full new file content for review.
+3. Wait for my confirmation before starting the next task.
+
+---
+
+## TASK 1 — AUDIT: REPO vs WEBSITE
+
+**Goal:** Produce a gap list before changing anything.
+
+**Steps:**
+1. Read the repository README, folder tree, and recent commits.
+2. Read the current live site (index.html and any linked pages).
+3. Output a table with three columns:
+   - Feature / item
+   - Present in repo? (Yes / No)
+   - Present on website? (Yes / No)
+
+**Done when:** I confirm the gap list is accurate. Do not edit any files yet.
+
+---
+
+## TASK 2 — REFACTOR FILE STRUCTURE
+
+**Goal:** Split the site into small, modular files so no single file blocks page load.
+
+**Target structure:**
+```
+/index.html
+/blog/index.html
+/blog/post-template.html
+/docs/index.html
+/assets/
+  /css/
+    base.css          (reset, variables, typography)
+    layout.css        (header, footer, grid)
+    components.css    (cards, buttons, tables, code blocks)
+    pages.css         (page-specific styles)
+  /js/
+    main.js           (shared: nav toggle, theme, etc.)
+    blog.js           (blog listing logic — loaded only on blog pages)
+    docs.js           (docs navigation — loaded only on docs pages)
+    lazy.js           (lazy loading helpers)
+  /img/               (compressed WebP only)
+_headers              (GitHub Pages caching)
+```
+
+**Rules:**
+- Split CSS into the files above. No giant inline `<style>` block.
+- Split JS into small modules loaded with `defer` or `type="module"`.
+- Page-specific JS/CSS must NOT go into shared files.
+- Blog JS loads only on blog pages; docs JS only on docs pages.
+
+**Done when:** The new folder structure exists and existing pages still render correctly using the new files.
+
+---
+
+## TASK 3 — CONTENT UPDATE: FEATURE SECTIONS
+
+**Goal:** Add the missing repo features to the website. Implement each numbered item one at a time and confirm after each.
+
+1. **Rust Core** — Add a "High-Performance Core" section describing the `rust_core/` engine, PyO3 bindings, and performance benefits.
+2. **SQLite Dashboard** — Add a "Dashboard" section describing the built-in SQLite dashboard for visualizing profiling results, with usage instructions.
+3. **Tier Detection System (A / B / D / E)** — Document all tiers:
+   - A = RAPL (exact)
+   - B = IPMI / Redfish
+   - D = perf counters
+   - E = wall-clock
+   Also explain confidence labels: EXACT, HIGH_PROXY, MEDIUM_PROXY, LOW_PROXY.
+4. **Calibration Script** — Add a "Calibration" subsection under Installation or Advanced Usage explaining how to run `calibrate.py` and validate measurement accuracy.
+5. **GitHub Actions Energy Gate** — Add a "CI/CD Energy Gate" section with a YAML example and steps to enable the workflow that fails PRs introducing energy regressions.
+
+**Done when:** All five sections are live on the site with correct content from the repo.
+
+---
+
+## TASK 4 — CONTENT UPDATE: SETUP, ARCHITECTURE, OUTPUT
+
+**Goal:** Finish the remaining content updates. Implement each item one at a time and confirm after each.
+
+6. **Udev Rules** — Add a direct download/reference link to `99-dol8.rules` in the Linux setup instructions.
+7. **Module / Folder Layout** — Update the architecture diagram or module list to include `rust_core/`, `ChcekUrl/`, `CompareFolder/`, and all current directories.
+8. **Cross-Tier Safety** — Add a note explaining cross-tier baseline compatibility.
+9. **JSON Schema v3** — Document the updated JSON output format (schema v3).
+10. **Version Numbers and Dates** — Update all version numbers to match the latest release and refresh every "last updated" timestamp on the site.
+
+**Done when:** All five items are complete and match the repo exactly.
+
+---
+
+## TASK 5 — ADD BLOG TAB
+
+**Goal:** Add a lightweight static blog.
+
+**Steps:**
+1. Add a **Blog** link to the main header navigation on **every page** (Home, Docs, Blog, etc.).
+2. Create `/blog/index.html` — lists blog posts (title, date, short excerpt, link).
+3. Create `/blog/post-template.html` — a clean, reusable post template.
+4. Keep it fully static: HTML only, no CMS, no database, no external blog service.
+5. Load `blog.js` only on blog pages.
+
+**Done when:** The Blog tab appears in the header on every page and both blog pages render correctly.
+
+---
+
+## TASK 6 — PERFORMANCE, CACHING, IMAGES
+
+**Goal:** Make the site load fast and use minimal CPU/memory on the user's device.
+
+**Steps:**
+1. Create a `_headers` file for GitHub Pages caching:
+   - Long cache (1 year) for `/assets/`
+   - Short cache (no-cache or ~5 min) for HTML
+2. Convert all images to WebP.
+3. Add `loading="lazy"` and explicit `width`/`height` to all below-the-fold images.
+4. Remove any unused CSS/JS. Keep only what each page needs.
+5. Verify each page loads only its required CSS/JS files.
+6. Confirm total initial page weight is under ~100 KB where possible.
+
+**Done when:** `_headers` is in place, all images are WebP + lazy-loaded with dimensions, and unused code is removed.
+
+---
+
+## TASK 7 — FINAL QA CHECKLIST
+
+**Goal:** Verify everything before publishing.
+
+Confirm each item with a ✅ / ❌:
+
+- [ ] Task 1 audit items all resolved
+- [ ] File structure matches the target layout
+- [ ] Rust Core section added
+- [ ] SQLite Dashboard section added
+- [ ] Tier Detection System documented (A/B/D/E + confidence labels)
+- [ ] Calibration section added
+- [ ] GitHub Actions Energy Gate section added with YAML
+- [ ] Udev rules link added
+- [ ] Module / folder layout updated
+- [ ] Cross-tier safety note added
+- [ ] JSON Schema v3 documented
+- [ ] Version numbers and dates updated
+- [ ] Blog tab in header on every page
+- [ ] Blog listing + post template pages created
+- [ ] `_headers` caching file added
+- [ ] All images WebP + lazy-loaded
+- [ ] No AngularJS / React / Vue / jQuery
+- [ ] Site works with JavaScript disabled
+- [ ] Lighthouse 95+ (Performance, Accessibility, Best Practices, SEO)
+
+**Done when:** Every item is ✅ and you give me a final file-change summary.
+
+---
+
+## FINAL DELIVERABLES
+1. Updated `index.html` with all new content.
+2. New blog pages (listing + post template).
+3. Refactored `/assets/` folder with separated CSS and JS.
+4. `_headers` file for caching.
+5. A summary of every file changed or created and why.
+6. The completed Task 7 checklist.
+
+---
+
+## PROGRESS LOG
+- [x] Task 1 — Audit: gap table produced and confirmed by owner. No files edited. (Done)
+- [ ] Task 2 — Refactor file structure
+- [ ] Task 3 — Content update: feature sections
+- [ ] Task 4 — Content update: setup, architecture, output
+- [ ] Task 5 — Add blog tab
+- [ ] Task 6 — Performance, caching, images
+- [ ] Task 7 — Final QA checklist
