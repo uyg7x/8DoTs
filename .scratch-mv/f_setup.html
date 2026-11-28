@@ -1,0 +1,18 @@
+        <section class="section-block" style="margin-top: 56px;" aria-labelledby="setup-title">
+          <div class="section-intro">
+            <p class="eyebrow">Configuration</p>
+            <h3 id="setup-title" style="font-size: 18px;">Environment Setup</h3>
+            <p>Ensure RAPL counters are readable and test readiness.</p>
+          </div>
+          <div class="code-wrap">
+            <pre class="code-block"><span class="comment"># Check if powercap is available</span>
+ls /sys/class/powercap/intel-rapl*/energy_uj
+
+<span class="comment"># If permission denied, apply udev fix:</span>
+sudo chmod -R a+r /sys/class/powercap/intel-rapl*/
+<span class="comment"># Or persist with udev rule (see `dol8 doctor` output for exact command)</span>
+
+<span class="comment"># Validate your environment:</span>
+dol8 doctor --output-dir ./results</pre>
+          </div>
+        </section>

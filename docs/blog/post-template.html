@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A1428">
+  <!--
+    POST TEMPLATE — how to publish a new blog post
+    1. Copy this file to blog/your-post-slug.html.
+    2. Update <title>, <meta name="description">, the <h1>, the date line,
+       and the body sections below (search for "TODO").
+    3. Add one entry card to blog/index.html (#blog-list) with the same
+       title, date, and a short excerpt linking to your new file.
+    No build step, no CMS, no JavaScript required to read a post.
+  -->
+  <meta name="description" content="TODO: one-sentence summary of the post.">
+  <title>Post title | DoL8 Blog</title>
+  <link rel="stylesheet" href="../assets/css/base.f3962fdcd7.css">
+  <link rel="stylesheet" href="../assets/css/layout.30951932b0.css">
+  <link rel="stylesheet" href="../assets/css/components.dd7a502416.css">
+  <link rel="stylesheet" href="../assets/css/pages.3ce9351db7.css">
+</head>
+<body>
+  <div class="site-shell">
+  <header class="site-header">
+    <div class="nav-row">
+      <div class="brand-group">
+        <a class="brand" href="../index.html#home" aria-label="DoL8 home">DoL<span class="brand-eight">8</span></a>
+      </div>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="../index.html#home">Home</a>
+        <a href="../index.html#docs">Docs</a>
+        <a href="../index.html#install">Install</a>
+        <a href="./">Blog</a>
+        <a href="https://github.com/uyg7x/8DoTs" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">&#8599;</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="frame">
+    <article class="doc-section" aria-labelledby="post-title">
+      <p class="eyebrow">Blog</p>
+      <h1 id="post-title">TODO: Post title</h1>
+      <p class="small-note"><time datetime="2026-01-01">TODO: 2026-01-01</time> &bull; TODO: author</p>
+
+      <p class="lead">TODO: one- or two-sentence summary shown as the excerpt on the blog listing.</p>
+
+      <h2>TODO: First section heading</h2>
+      <p>TODO: body text. Use the shared building blocks below; they are styled by assets/css/components.dd7a502416.css.</p>
+
+      <div class="code-wrap"><pre class="code-block">$ dol8 run example.py --runs 3</pre></div>
+
+      <div class="table-wrap"><table>
+        <thead><tr><th>Column A</th><th>Column B</th></tr></thead>
+        <tbody>
+          <tr><td>value</td><td>value</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="callout"><p><strong>Note:</strong> callouts for important caveats.</p></div>
+
+      <div class="warning"><p><strong>Warning:</strong> warnings for dangerous operations.</p></div>
+
+      <h2>TODO: Second section heading</h2>
+      <p>TODO: more body text. Keep posts short, verifiable, and honest about measurement limits.</p>
+
+      <p><a class="button" href="./">&larr; Back to all posts</a></p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-row">
+      <nav class="footer-links" aria-label="Footer navigation">
+        <a href="https://github.com/uyg7x/8DoTs" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="../index.html#docs">Docs</a>
+      </nav>
+      <p class="footer-brand">DoL<span class="brand-eight">8</span></p>
+      <nav class="footer-links" aria-label="More footer links">
+        <a href="../index.html#install">Install</a>
+        <a href="./">Blog</a>
+      </nav>
+    </div>
+    <p class="footer-note">Measure the work, not just the runtime.</p>
+  </footer>
+  </div>
+
+  <p id="copy-status" class="small-note frame" role="status" aria-live="polite"></p>
+  <!-- Post pages are static content: only shared main.js is loaded.
+       blog.js belongs on the listing page, not here. -->
+  <script src="../assets/js/main.5705a1b43b.js" defer></script>
+</body>
+</html>

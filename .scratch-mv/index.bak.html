@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A1428">
+  <meta name="description" content="DoL8 estimates program energy use from Linux RAPL counters, with thermal context and honest statistical reporting.">
+  <title>DoL8 | Measure the energy cost of code</title>
+  <noscript>
+    <!-- Progressive enhancement: without JS, show every view stacked and hide copy buttons. -->
+    <style>.view[hidden] { display: block; } .copy-button { display: none; }</style>
+  </noscript>
+  <link rel="stylesheet" href="assets/css/base.534393855f.css">
+  <link rel="stylesheet" href="assets/css/layout.25de7b74a0.css">
+  <link rel="stylesheet" href="assets/css/components.bb61d4288e.css">
+  <link rel="stylesheet" href="assets/css/pages.09a940c61b.css">
+</head>
+<body>
+  <div class="site-shell">
+  <header class="site-header">
+    <div class="nav-row">
+      <div class="brand-group">
+        <div class="site-clock" aria-label="Local time">
+          <span class="site-clock-label">LOCAL TIME</span>
+          <time class="site-clock-time" id="site-clock" datetime="00:00:00">00:00:00</time>
+        </div>
+        <a class="brand" href="#home" data-view-link="home" aria-label="DoL8 home">DoL<span class="brand-eight">8</span></a>
+      </div>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#home" data-view-link="home" aria-current="page">Home</a>
+        <a href="#feature" data-view-link="feature">Feature</a>
+        <a href="#docs" data-view-link="docs">Docs</a>
+        <a href="blog/">Blog</a>
+        <div class="install-menu">
+          <a class="install-trigger" href="#install" data-view-link="install" aria-haspopup="true" aria-expanded="false" aria-controls="install-dropdown">Install</a>
+          <div id="install-dropdown" class="install-dropdown" role="group" aria-label="Choose installation platform">
+            <a href="#linux-install" data-install-section="linux-install">Linux <small>Energy profiling supported</small></a>
+            <a href="#windows-install" data-install-section="windows-install">Windows <small>Tests and development only</small></a>
+            <a href="#mac-install" data-install-section="mac-install">Mac <small>Tests and development only</small></a>
+          </div>
+        </div>
+        <a href="https://github.com/uyg7x/8DoTs" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">&#8599;</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="pixel-leaf-container" aria-hidden="true">
+    <div class="pixel-leaf pixel-leaf-one"></div>
+    <div class="pixel-leaf pixel-leaf-right pixel-leaf-two"></div>
+    <div class="pixel-leaf pixel-leaf-three"></div>
+    <div class="pixel-leaf pixel-leaf-right pixel-leaf-four"></div>
+  </div>
+
+  <main class="frame">
+    <section id="home" class="" data-view-panel="home" aria-labelledby="home-title">
+      <noscript><style>.hero-slideshow .slide{display:block!important}.hero-slideshow .slide-controls{display:none!important}</style></noscript>
+      <section class="hero-slideshow" role="region" aria-roledescription="carousel" aria-label="Engine showcase">
+
+      <div class="section-block intro-row hero-copy-row">
+        <div>
+          <p class="eyebrow">Measure the work, not just the runtime</p>
+          <h1 id="home-title">Every program leaves a delta. Measure it.</h1>
+          <div class="hero-actions">
+            <a class="button" href="#install" data-view-link="install" data-scroll-target="install-steps">Get Started</a>
+            <a class="button" href="https://github.com/uyg7x/8DoTs" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+          </div>
+          <div class="trust-badges" aria-label="Project details">
+            <span>Linux bare metal</span><span>Intel &amp; AMD</span><span>Python 3.9+</span><span>MIT License</span><span>v0.1.0</span>
+          </div>
+          <p class="lead lead-highlight">DoL8 reads Linux CPU energy counters before and after a workload, then reports a high-resolution estimate of energy, power, and thermal context.</p>
+        </div>
+      </div>
+
+      <section class="section-block" aria-labelledby="engines-title">
+        <div class="section-intro">
+          <p class="eyebrow">Three engines, one toolkit</p>
+          <h2 id="engines-title">Pick your engine</h2>
+        </div>
+        <noscript><style>.hero-slideshow .slide{display:block!important}.hero-slideshow .slide-controls{display:none!important}</style></noscript>
+        <section class="hero-slideshow" role="region" aria-roledescription="carousel" aria-label="Engine showcase">
+          <div class="slides" aria-live="polite">
+            <article class="slide is-active" role="group" aria-roledescription="slide" aria-label="1 of 3">
+              <span class="slide-badge">Comparison Engine</span>
+              <h3>Folder Comparison Engine</h3>
+              <p class="slide-pitch">A/B test two project versions and see which one burns less energy — with a clear verdict.</p>
+              <div class="slide-terminal"><pre><code>$ python CompareFolder/compareJ.py old_version/ new_version/ --entry main.py --runs 3
+[INFO] environment: Tier A (EXACT) source=rapl vm=False vendor=AuthenticAMD
+
+=== VERDICT ===
+old mean = 12.4013 (stddev=0.1502, CoV=1.21%, n=3)
+new mean = 11.8427 (stddev=0.1187, CoV=1.00%, n=3)
+delta = -0.5586 (-4.49%)
+combined_stddev = 0.1915  inconclusive=False
+confidence = EXACT  gate_action = pass
+reason: regression -4.49% within threshold 15.00%
+[PASSED] regression -4.49% within threshold 15.00%</code></pre></div>
+              <a class="slide-link" href="#feature" data-view-link="feature" data-scroll-target="topic-01">See full details &rarr;</a>
+            </article>
+            <article class="slide" role="group" aria-roledescription="slide" aria-label="2 of 3" hidden>
+              <span class="slide-badge">Advisory Engine</span>
+              <h3>Automated Profiling &amp; Advisory Engine</h3>
+              <p class="slide-pitch">Run a URL in a headless browser, measure its energy, and get concrete fixes for DOM bloat, heavy images, and third-party scripts.</p>
+              <div class="slide-terminal"><pre><code>$ python ChcekUrl/URL_8DoTs.py https://example.com
+==============================================================================================
+   8DoTs AUTOMATED WEB ENERGY REPORT + INTELLIGENT ADVISOR
+==============================================================================================
+ Target URL       : https://example.com
+ Payload Size     : 1.84 MB
+ Load Time        : 2314 ms
+ Total Session    : 12.47 seconds
+ Total Energy     : 38.5117 Joules (0.00001070 kWh)
+ [COST] Est. Cloud Cost: $0.00000160 (at $0.15/kWh)
+ [CO2]  Est. CO2 Emit  : 0.0048 grams (at 450g/kWh)
+ Tabs/Events      : 3
+
+[BREAKDOWN] ENERGY PER TAB/ACTION:
+ #    Tab/Action                        Time (s)   Energy (J)   Avg Watts
+ 1    load https://example.com [HIGH]      4.212      18.9042        4.489
+ 2    click "Pricing" link                 3.881      11.2276        2.893
+ 3    scroll to footer                     4.377       8.3799        1.914
+
+[INSIGHT] WHY DOES EACH TAB USE ENERGY? + WHAT TO IMPROVE:
+
+[TAB] 'load https://example.com' (Energy: 18.9042 J)
+   Page Metrics:
+     - Images: 24 total, 9 large, 6 uncompressed
+     - CSS Animations: 3
+     - DOM Elements: 1847
+     - Third-party Scripts: 11
+   Recommendations:
+     * 9 large image(s) found. Use responsive images (srcset) or lazy loading.
+     * 6 PNG/BMP/GIF image(s). Convert to WebP/AVIF for 30-50% smaller size.
+     * 11 third-party scripts. Defer or async load non-critical ones.
+
+[SUMMARY] OVERALL INSIGHTS:
+   * Most energy-intensive : 'load https://example.com' (18.9042 J)
+   * Slowest loading       : 'load https://example.com' (4.212 s)</code></pre></div>
+              <a class="slide-link" href="#feature" data-view-link="feature" data-scroll-target="topic-02">See full details &rarr;</a>
+            </article>
+            <article class="slide" role="group" aria-roledescription="slide" aria-label="3 of 3" hidden>
+              <span class="slide-badge">Linux Profiler</span>
+              <h3>Precision Linux Energy Profiler</h3>
+              <p class="slide-pitch">High-resolution RAPL profiling with baseline subtraction, thermal-aware cooldowns, and statistical confidence.</p>
+              <div class="slide-terminal"><pre><code>$ dol8 run test_energy.py --runs 3
+
+===== DoL8 REPORT (HIGH-RESOLUTION ESTIMATE) =====
+Target: test_energy.py
+CPU/OS: AMD Ryzen 5 3500U with Radeon Vega Mobile Gfx / Linux
+TIME: 2.099s (+- 0.044s)
+ENERGY: 12.292 J (0.00000341 kWh); baseline removed 20.789 J
+  PACKAGE: 12.292 J [####################] 100.0%
+POWER: avg 5.857 W, peak 18.960 W
+THERMAL: baseline 60.3 C, peak 60.6 C, avg 60.2 C, end 60.5 C, rise 0.3 C
+THROTTLING: no
+CONFIDENCE: 3 runs, mean 12.292 J +- 0.167 J, CoV 1.36%, HIGH
+ECONOMICS: 0.00000041 per run, 0.0150 per year
+CO2: 0.002 g per SCI-aligned estimation</code></pre></div>
+              <a class="slide-link" href="#feature" data-view-link="feature" data-scroll-target="topic-03">See full details &rarr;</a>
+            </article>
+          </div>
+          <div class="slide-controls">
+            <button class="slide-prev" type="button" aria-label="Previous slide">&#8592;</button>
+            <div class="slide-dots" role="group" aria-label="Choose slide">
+              <button type="button" aria-label="Go to slide 1" aria-current="true"></button>
+              <button type="button" aria-label="Go to slide 2"></button>
+              <button type="button" aria-label="Go to slide 3"></button>
+            </div>
+            <button class="slide-next" type="button" aria-label="Next slide">&#8594;</button>
+          </div>
+        </section>
+        <div class="hero-actions" style="margin-top: 24px;">
+          <a class="button" href="#install" data-view-link="install" data-scroll-target="install-steps">Quick start: install DoL8</a>
+        </div>
+      </section>
+    </section>
+
+    <section id="feature" class="view" data-view-panel="feature" aria-labelledby="feature-title" hidden>
+      <p class="docs-updated">Engine Showcase &bull; v0.1.0</p>
+
+      <!-- Main Topics Quick Jump Navigation -->
+      <nav class="feature-topic-nav" aria-label="Feature Topics Index">
+        <span class="feature-topic-nav-label">MAIN TOPICS:</span>
+        <div class="feature-topic-nav-links">
+          <a href="#topic-01" class="topic-nav-pill"><span class="topic-pill-num">01</span> Comparison Engine</a>
+          <a href="#topic-02" class="topic-nav-pill"><span class="topic-pill-num">02</span> Automated Profiling &amp; Advisory Engine</a>
+          <a href="#topic-03" class="topic-nav-pill"><span class="topic-pill-num">03</span> Precision Linux Energy Profiler</a>
+        </div>
+      </nav>
+
+      <!-- Main Topic 01 Highlight -->
+      <div id="topic-01" class="main-topic-highlight-wrapper">
+        <div class="main-topic-badge">
+          <span class="main-topic-num-tag">01</span>
+          <span class="main-topic-title-text">Comparison Engine</span>
+          <span class="main-topic-indicator">CORE ENGINE</span>
+        </div>
+      </div>
+      <h1 id="feature-title">8DoTs Folder Comparison Engine</h1>
+      <p class="lead">A Python-based tool that measures and compares the energy consumption of two different versions of a project, quantifying environmental impact and code efficiency deltas.</p>
+
+      <!-- What It Is Callout -->
+      <div class="callout" style="margin-top: 24px;">
+        <p class="eyebrow" style="margin-bottom: 8px;">What It Is</p>
+        <p style="margin: 0; color: var(--text); font-size: 15px; line-height: 1.7;">
+          The <strong>8DoTs Folder Comparison Engine</strong> is a Python-based tool that measures and compares the energy consumption of two different versions of a project. It helps developers quantify the environmental impact and efficiency improvements (or regressions) of their code changes.
+        </p>
+      </div>
+
+      <!-- Key Features -->
+      <section class="section-block" style="margin-top: 52px;" aria-labelledby="key-features-title">
+        <div class="section-intro">
+          <p class="eyebrow">Core Capabilities</p>
+          <h2 id="key-features-title">Key Features</h2>
+          <p>Six specialized measurement and verification features built for hardware-accurate comparisons.</p>
+        </div>
+        <div class="feature-spec-grid">
+          <div class="spec-card">
+            <span class="spec-badge">01 / RAPL</span>
+            <h3>Energy Measurement</h3>
+            <p>Uses Intel RAPL (Running Average Power Limit) to measure actual CPU energy consumption in Joules.</p>
+          </div>
+          <div class="spec-card">
+            <span class="spec-badge">02 / RUNTIME</span>
+            <h3>Performance Tracking</h3>
+            <p>Records execution time alongside energy usage to reveal the complete efficiency profile.</p>
+          </div>
+          <div class="spec-card">
+            <span class="spec-badge">03 / SENSORS</span>
+            <h3>Thermal Monitoring</h3>
+            <p>Checks CPU temperature before testing to ensure accurate, unskewed results without throttling.</p>
+          </div>
+          <div class="spec-card">
+            <span class="spec-badge">04 / SAMPLING</span>
+            <h3>Multiple Test Runs</h3>
+            <p>Averages results over multiple test iterations to guarantee high statistical reliability.</p>
+          </div>
+          <div class="spec-card">
+            <span class="spec-badge">05 / TERMINAL</span>
+            <h3>Visual Feedback</h3>
+            <p>Color-coded terminal output clearly highlighting performance improvements or regressions.</p>
+          </div>
+          <div class="spec-card">
+            <span class="spec-badge">06 / SAFETY</span>
+            <h3>Pre-flight Checks</h3>
+            <p>Warns about elevated CPU temperatures or hostile thermal states before profiling begins.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- How It Works -->
+      <section class="section-block" style="margin-top: 56px;" aria-labelledby="how-it-works-title">
+        <div class="section-intro">
+          <p class="eyebrow">Step-By-Step Workflow</p>
+          <h2 id="how-it-works-title">How It Works</h2>
+          <p>The comparative pipeline from directory discovery to differential efficiency verdicts.</p>
+        </div>
+
+        <ol class="workflow-steps">
+          <li>
+            <div class="step-num">01</div>
+            <div class="step-content">
+              <strong>Takes two folder paths</strong>
+              <p>Receives the baseline directory (old version) and candidate directory (new version) to evaluate.</p>
+            </div>
+          </li>
+          <li>
+            <div class="step-num">02</div>
+            <div class="step-content">
+              <strong>Identifies the entry point file</strong>
+              <p>Automatically discovers the execution entry point (default: <code>main.py</code>).</p>
+            </div>
+          </li>
+          <li>
+            <div class="step-num">03</div>
+            <div class="step-content">
+              <strong>Runs each version multiple times</strong>
+              <p>Executes sequential benchmark runs while capturing all hardware metrics:</p>
+              <ul class="sub-points">
+                <li>Energy consumption (Joules) via RAPL</li>
+                <li>Execution time (seconds)</li>
+                <li>CPU temperature monitoring</li>
+              </ul>
+            </div>
+          </li>
+          <li>
+            <div class="step-num">04</div>
+            <div class="step-content">
+              <strong>Calculates the percentage difference</strong>
+              <p>Analyzes the counter deltas and computes percentage differences in runtime and Joules between versions.</p>
+            </div>
+          </li>
+          <li>
+            <div class="step-num">05</div>
+            <div class="step-content">
+              <strong>Provides a clear verdict</strong>
+              <p>Outputs a definitive verdict identifying which version is measurably more energy-efficient.</p>
+            </div>
+          </li>
+        </ol>
+
+        <!-- Terminal Output Demo -->
+        <div class="hero-terminal" style="margin-top: 32px;" role="img" aria-label="Terminal output of 8DoTs Folder Comparison Engine">
+          <div class="terminal-bar">
+            <span class="terminal-dot" aria-hidden="true"></span>
+            <span class="terminal-dot" aria-hidden="true"></span>
+            <span class="terminal-dot" aria-hidden="true"></span>
+            <span class="terminal-title">8dots / folder-comparison-engine</span>
+            <span class="terminal-state">VERDICT: IMPROVED</span>
+          </div>
+          <div class="terminal-screen">
+            <p class="terminal-command"><span>$</span> python compare_folders.py ./v1_old ./v2_new --runs 5</p>
+            <pre class="report-art"><span class="hot">===== 8DoTs FOLDER COMPARISON REPORT =====</span>
+Target A (Old): ./v1_old/main.py
+Target B (New): ./v2_new/main.py
+Hardware: Intel Core i7-12700H (RAPL Package)
+Pre-flight: Thermal 48.2 C (PASS) | Runs: 5
+
+[Old Version]  Time: 3.421s  | Energy: 24.180 J | Temp Peak: 58.4 C
+[New Version]  Time: 2.105s  | Energy: 14.520 J | Temp Peak: 53.1 C
+
+==================================================
+Runtime Delta: -38.47% (-1.316s)
+Energy Delta:  <span class="good">-39.95% (-9.660 Joules)</span>
+<span class="good">VERDICT: NEW VERSION IS 39.95% MORE ENERGY-EFFICIENT</span></pre>
+          </div>
+        </div>
+        <div class="code-wrap"><pre class="code-block">python CompareFolder/compareJ.py old_version/ new_version/ --entry main.py --runs 3</pre></div>
+      </section>
+
+
+
+      <!-- Major Horizontal Partition Between Main Topics -->
+      <div class="feature-partition-block" role="separator" aria-label="Topic separation">
+        <hr class="feature-divider" />
+      </div>
+
+      <!-- Feature 02: 8DoTs Automated Web Energy Profiler -->
+      <article class="feature-entry" aria-labelledby="feature-two-title">
+        <p class="docs-updated">Engine Showcase &bull; v0.1.0</p>
+
+        <!-- Main Topic 02 Highlight -->
+        <div id="topic-02" class="main-topic-highlight-wrapper">
+          <div class="main-topic-badge">
+            <span class="main-topic-num-tag">02</span>
+            <span class="main-topic-title-text">Automated Profiling &amp; Advisory Engine</span>
+            <span class="main-topic-indicator">ADVISORY ENGINE</span>
+          </div>
+        </div>
+        <h2 id="feature-two-title" style="font-size: 26px; margin-bottom: 16px;">Automated Web Energy Profiler &amp; Advisory Engine</h2>
+        <p class="lead">8DoTs is a specialized development tool designed to measure the real-world energy consumption of web applications. Unlike traditional performance tools that estimate power usage based on CPU load or network traffic, 8DoTs reads data directly from hardware sensors to provide precise, actionable insights into how every click, animation, and script impacts energy efficiency.</p>
+
+        <!-- Key Features -->
+        <section class="section-block" style="margin-top: 48px;" aria-labelledby="advisor-features-title">
+          <div class="section-intro">
+            <p class="eyebrow">Core Capabilities</p>
+            <h3 id="advisor-features-title" style="font-size: 18px;">Key Features</h3>
+          </div>
+          <div class="feature-spec-grid">
+            <div class="spec-card">
+              <span class="spec-badge">01 / SENSORS</span>
+              <h3>Hardware-Accurate Measurement</h3>
+              <p>Utilizes Intel’s RAPL (Running Average Power Limit) interface to read actual energy draw in microjoules, ensuring zero estimation error.</p>
+            </div>
+            <div class="spec-card">
+              <span class="spec-badge">02 / EXPLORER</span>
+              <h3>Intelligent Auto-Explorer</h3>
+              <p>Automatically navigates your website using a headless browser, discovering and interacting with buttons, tabs, and links to simulate real user behavior.</p>
+            </div>
+            <div class="spec-card">
+              <span class="spec-badge">03 / TRACKING</span>
+              <h3>Event-Driven Tracking</h3>
+              <p>Correlates specific UI events—such as page loads, API fetches, and clicks—with spikes in energy consumption.</p>
+            </div>
+            <div class="spec-card">
+              <span class="spec-badge">04 / SCAN</span>
+              <h3>Deep Page Analysis</h3>
+              <p>Scans the DOM to identify energy-intensive elements, including large uncompressed images, excessive CSS animations, third-party scripts, and autoplay videos.</p>
+            </div>
+            <div class="spec-card">
+              <span class="spec-badge">05 / ADVISOR</span>
+              <h3>Actionable Recommendations</h3>
+              <p>Provides an "Energy Advisor" that doesn't just report problems but offers specific fixes, such as converting images to WebP, deferring scripts, or reducing DOM complexity.</p>
+            </div>
+            <div class="spec-card">
+              <span class="spec-badge">06 / REPORTING</span>
+              <h3>Multi-Format Reporting</h3>
+              <p>Generates detailed reports in color-coded terminal output, clean TXT/Markdown files, and professional PDFs for stakeholder review.</p>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- 3. The Intelligent Energy Advisor -->
+        <section class="section-block" style="margin-top: 56px;" aria-labelledby="advisor-section-title">
+          <div class="section-intro">
+            <p class="eyebrow">DOM &amp; Resource Auditing</p>
+            <h2 id="advisor-section-title" style="font-size: 22px;">The Intelligent Energy Advisor</h2>
+            <p>8DoTs goes beyond simple metrics by providing an Intelligent Energy Advisor that analyzes the structural components of your web pages.</p>
+          </div>
+
+          <!-- Analysis Metrics -->
+          <div style="margin-top: 28px;">
+            <p class="eyebrow" style="margin-bottom: 8px;">Analysis Metrics</p>
+            <h3 style="font-size: 16px; color: var(--orange-light); margin-bottom: 16px;">Analysis Metrics</h3>
+            <div class="feature-spec-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+              <div class="spec-card">
+                <span class="spec-badge">IMAGES</span>
+                <h3>Image Efficiency</h3>
+                <p>Detects large-resolution images and uncompressed formats (PNG/BMP) that waste bandwidth and rendering energy.</p>
+              </div>
+              <div class="spec-card">
+                <span class="spec-badge">ANIMATIONS</span>
+                <h3>Animation Load</h3>
+                <p>Counts active CSS animations and transitions, which keep the GPU and CPU busy even when the user isn't interacting.</p>
+              </div>
+              <div class="spec-card">
+                <span class="spec-badge">DOM</span>
+                <h3>DOM Complexity</h3>
+                <p>Measures the total number of DOM elements, as larger trees require more processing power to render and update.</p>
+              </div>
+              <div class="spec-card">
+                <span class="spec-badge">SCRIPTS</span>
+                <h3>Third-Party Impact</h3>
+                <p>Identifies external scripts and iframes that may be loading heavy resources from other servers.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sample Recommendations -->
+          <div style="margin-top: 36px;">
+            <p class="eyebrow" style="margin-bottom: 8px;">Recommendations</p>
+            <h3 style="font-size: 16px; color: var(--orange-light); margin-bottom: 16px;">Sample Recommendations</h3>
+            <div class="recommendations-list">
+              <div class="recommendation-card">
+                <div class="recommendation-icon" aria-hidden="true">💡</div>
+                <div>
+                  <p>"Found 3 large images. Use responsive srcset or lazy loading to reduce initial load energy."</p>
+                </div>
+              </div>
+              <div class="recommendation-card">
+                <div class="recommendation-icon" aria-hidden="true">💡</div>
+                <div>
+                  <p>"Detected 5 third-party scripts. Defer non-critical ones to improve main-thread efficiency."</p>
+                </div>
+              </div>
+              <div class="recommendation-card">
+                <div class="recommendation-icon" aria-hidden="true">💡</div>
+                <div>
+                  <p>"1500+ DOM elements detected. Simplify HTML structure to reduce rendering cost."</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="code-wrap"><pre class="code-block">python ChcekUrl/URL_8DoTs.py   # interactive: prompts for a URL, then profiles headless Chromium</pre></div>
+        </section>
+
+
+        <!-- 5. Why Use 8DoTs? -->
+      </article>
+
+      <!-- Major Horizontal Partition Between Main Topics -->
+      <div class="feature-partition-block" role="separator" aria-label="Topic separation">
+        <hr class="feature-divider" />
+      </div>
+
+      <!-- Feature 03: DoL8 High-Resolution Energy Profiler for Linux -->
+      <article class="feature-entry" aria-labelledby="feature-three-title">
+        <p class="docs-updated">Engine Showcase &bull; v0.1.0</p>
+
+        <!-- Main Topic 03 Highlight -->
+        <div id="topic-03" class="main-topic-highlight-wrapper">
+          <div class="main-topic-badge">
+            <span class="main-topic-num-tag">03</span>
+            <span class="main-topic-title-text">Precision Linux Energy Profiler</span>
+            <span class="main-topic-indicator">LINUX PROFILER</span>
+          </div>
+        </div>
+        <h2 id="feature-three-title" style="font-size: 26px; margin-bottom: 16px;">DoL8: High-Resolution Energy Profiler for Linux</h2>
+
+        <!-- Overview -->
+        <section class="section-block" style="margin-top: 24px;" aria-labelledby="dol8-overview-title">
+          <div class="section-intro">
+            <p class="eyebrow">Overview</p>
+            <h3 id="dol8-overview-title" style="font-size: 18px;">Precision Bare-Metal Profiling</h3>
+          </div>
+          <p class="lead">DoL8 (v0.1.0) is a precision energy profiling toolkit designed for Linux bare-metal environments. It provides high-resolution estimates of program energy consumption by leveraging Intel RAPL (Running Average Power Limit) counters via the powercap sysfs interface. Unlike generic power meters, DoL8 isolates workload-specific energy use through baseline subtraction, thermal-aware cooldowns, and rigorous process tree management.</p>
+        </section>
+
+        <!-- Key Features -->
+        <section class="section-block" style="margin-top: 48px;" aria-labelledby="dol8-features-title">
+          <div class="section-intro">
+            <p class="eyebrow">Core Capabilities</p>
+            <h3 id="dol8-features-title" style="font-size: 18px;">Key Features</h3>
+            <p>Nine specialized capabilities built for laboratory-grade energy measurement and attribution.</p>
+          </div>
+          <div class="feature-spec-grid">
+            <div class="spec-card">
+              <span class="spec-badge">01 / HARDWARE</span>
+              <h3>Hardware-Accurate Measurement</h3>
+              <p>Reads RAPL energy counters directly from <code>/sys/class/powercap</code> for CPU/package-level energy tracking.</p>
+            </div>
+            <div class="spec-card">
+              <span class="spec-badge">02 / BASELINE</span>
+              <h3>Baseline Subtraction</h3>
+              <p>Automatically measures idle system power before each run and subtracts it to report net workload energy.</p>
+            </div>
+            <div class="spec-card">
+              <span class="spec-badge">03 / THERMAL</span>
+              <h3>Thermal Awareness</h3>
+              <p>Monitors CPU temperature and enforces cooldown periods between runs to prevent thermal throttling from skewing benchmarks.</p>
+            </div>
+            <div class="spec-card">
+              <span class="spec-badge">04 / PROCESSES</span>
+              <h3>Robust Process Management</h3>
+              <p>Uses POSIX process groups and Linux child-subreaper (<code>prctl</code>) to ensure all spawned child processes are terminated and accounted for. Warns explicitly if survivor processes exist.</p>
+            </div>
+            <div class="spec-card">
+              <span class="spec-badge">05 / STATISTICS</span>
+              <h3>Statistical Rigor</h3>
+              <p>Supports configurable warmup runs, multiple measured iterations, and reports mean, standard deviation, and coefficient of variation.</p>
+            </div>
+            <div class="spec-card">
+              <span class="spec-badge">06 / CI/CD</span>
+              <h3>Energy Gate / CI Integration</h3>
+              <p>Save baselines and enforce energy budgets in CI pipelines with configurable percentage thresholds.</p>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- Core Workflow -->
+        <section class="section-block" style="margin-top: 56px;" aria-labelledby="workflow-title">
+          <div class="section-intro">
+            <p class="eyebrow">Execution Pipeline</p>
+            <h3 id="workflow-title" style="font-size: 18px;">Core Workflow (dol8 run)</h3>
+            <p>Six automated stages guaranteeing isolated, reproducible measurements.</p>
+          </div>
+          <ol class="workflow-steps">
+            <li>
+              <div class="step-num">01</div>
+              <div class="step-content">
+                <strong>Baseline</strong>
+                <p>Measure idle system power for 5 seconds.</p>
+              </div>
+            </li>
+            <li>
+              <div class="step-num">02</div>
+              <div class="step-content">
+                <strong>Warmup</strong>
+                <p>Execute target N times (results discarded).</p>
+              </div>
+            </li>
+            <li>
+              <div class="step-num">03</div>
+              <div class="step-content">
+                <strong>Cooldown</strong>
+                <p>Wait up to 60s for CPU temp to return within 5°C of baseline.</p>
+              </div>
+            </li>
+            <li>
+              <div class="step-num">04</div>
+              <div class="step-content">
+                <strong>Measured Runs</strong>
+                <p>Execute target inside PowerProfiler context, capturing RAPL deltas, thermal stats, GPU data, and timeline samples.</p>
+              </div>
+            </li>
+            <li>
+              <div class="step-num">05</div>
+              <div class="step-content">
+                <strong>Aggregate</strong>
+                <p>Subtract baseline, compute statistics across runs.</p>
+              </div>
+            </li>
+            <li>
+              <div class="step-num">06</div>
+              <div class="step-content">
+                <strong>Report</strong>
+                <p>Render terminal output and/or export JSON/CSV.</p>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <!-- Exit Codes -->
+
+        <!-- Environment Setup -->
+
+        <!-- Output Formats -->
+
+        <!-- Honest Attribution Note -->
+      </article>
+
+      <!-- Shared Use Cases (single section for all three engines) -->
+      <section class="section-block" style="margin-top: 56px; margin-bottom: 24px;" aria-labelledby="usecases-title">
+        <div class="section-intro">
+          <p class="eyebrow">Integration &amp; Value</p>
+          <h2 id="usecases-title">Use cases</h2>
+          <p>Ways the three engines fit into real software initiatives.</p>
+        </div>
+        <div class="usecase-grid">
+          <div class="usecase-card">
+            <span class="usecase-tag">SUSTAINABILITY</span>
+            <h3>Green Computing Initiative</h3>
+            <p>Showcasing open-source tooling for sustainable software development and carbon-aware engineering practices.</p>
+          </div>
+          <div class="usecase-card">
+            <span class="usecase-tag">PROFILING</span>
+            <h3>Code Optimization Dashboard</h3>
+            <p>Serve as a centerpiece in a suite of developer performance and energy profiling tools.</p>
+          </div>
+          <div class="usecase-card">
+            <span class="usecase-tag">EDUCATION</span>
+            <h3>Educational Resource</h3>
+            <p>Teaching students and teams about energy-aware programming, algorithmic cost, and thermal efficiency.</p>
+          </div>
+          <div class="usecase-card">
+            <span class="usecase-tag">CI/CD PIPELINE</span>
+            <h3>CI/CD Integration</h3>
+            <p>Automate energy regression testing in pull request workflows to prevent inefficient commits from deploying.</p>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section id="docs" class="view" data-view-panel="docs" aria-labelledby="docs-title" hidden>
+      <p class="docs-updated">Docs last updated: 2026-11-28</p>
+      <p class="eyebrow">Reference / modules / measurement contract</p>
+      <h1 id="docs-title">Documentation</h1>
+      <p class="lead">How DoL8 reads counters, runs targets, and reports estimates without overstating what the hardware can attribute.</p>
+      <nav class="doc-nav" aria-label="Documentation sections">
+        <a href="#concept">Concept</a><a href="#architecture">Architecture</a><a href="#measurements">Measurements</a><a href="#commands">CLI</a><a href="#json-schema">JSON</a><a href="#exit-codes">Exit codes</a><a href="#methodology">Methodology</a><a href="#constraints">Constraints</a><a href="#tiers">Tiers</a><a href="#rust-core">Rust core</a><a href="#dashboard">Dashboard</a><a href="#calibration">Calibration</a><a href="#ci-gate">CI gate</a><a href="#rapl-reader">RAPL reader</a><a href="#walkthrough">Walkthrough</a><a href="#faq">FAQ</a>
+      </nav>
+
+      <section id="concept" class="doc-section"><p class="eyebrow">01 / Concept</p><h2>RAPL as a counter delta</h2><p>Linux powercap exposes cumulative energy counters in microjoules. DoL8 records a start value, runs one target, then records an end value. The energy delta is converted to joules; average power is energy divided by elapsed time.</p><p>If a counter rolls over, DoL8 uses that domain's <code>max_energy_range_uj</code> to correct one wrap. Package counters are preferred for total energy to avoid adding nested package, core, and DRAM domains together; individual domains remain available in reports.</p></section>
+
+      <section id="architecture" class="doc-section"><p class="eyebrow">02 / Architecture</p><h2>Small modules, explicit boundaries</h2><div class="module-map"><span class="accent">dol8/</span>
+  rapl.py       discover domains, read counters, correct wraps
+  thermal.py    optional temperature and battery sensors
+  poller.py     100ms samples, peaks, frequency and optional GPU
+  runner.py     target process, timeout, containment, PowerProfiler
+  stats.py      idle baseline, aggregation, confidence, A/B verdict
+  report.py     terminal, JSON, CSV and estimate labels
+  compare.py    sequential scans and alternating A/B runs
+  watch.py      machine observation and ESTIMATED CPU-time share
+  gate.py       CI baseline gate and boot-energy calculation
+  cli.py        run / compare / watch / boot-energy / doctor / gate
+  doctor.py     environment checks for RAPL and optional sensors</div><div class="module-map"><span class="accent">rust_core/</span>
+  dol8_core     Rust crate (PyO3): RaplReader counter reads + comparison engine
+  compare.rs    native folder A/B comparison with timeout handling</div><div class="module-map"><span class="accent">ChcekUrl/</span>
+  URL_8DoTs.py  web energy profiler: headless browser, DOM bloat scan</div><div class="module-map"><span class="accent">CompareFolder/</span>
+  compareJ.py   folder A/B gate tool: schema v3 JSON, confidence gating,
+                cross-tier baseline safety (exit 3 on mismatch)</div><div class="module-map"><span class="accent">tests/ + calibrate.py</span>
+  test_stats.py, test_rapl_math.py   mocked tests runnable on any OS
+  calibrate.py  Tier D calibration: 12-workload regression to
+                dol8/calibration.json</div><p>Optional thermal, battery, frequency, and NVIDIA GPU data degrade gracefully when unavailable. RAPL is required for energy profiling.</p></section>
+
+      <section id="measurements" class="doc-section"><p class="eyebrow">03 / Measurements</p><h2>Eight useful views of a run</h2><div class="table-wrap"><table><thead><tr><th>Measure</th><th>Meaning</th><th>Limit</th></tr></thead><tbody>
+        <tr><td>Time</td><td>Elapsed wall duration from a monotonic performance clock.</td><td>Includes process startup and runtime overhead.</td></tr>
+        <tr><td>Energy</td><td>Counter delta, reported in joules and kWh.</td><td>Machine/domain energy, not exact process attribution.</td></tr>
+        <tr><td>Per-domain energy</td><td>Each discovered RAPL domain is reported separately — typically <code>PACKAGE</code>, <code>CORE</code>, <code>UNCORE</code>, and <code>DRAM</code>. The package total is preferred for whole-run energy so nested domains are not double-counted.</td><td>Domain set varies by CPU; names come straight from sysfs.</td></tr>
+        <tr><td>Average power</td><td>Energy divided by elapsed time, in watts.</td><td>An average can hide short peaks.</td></tr>
+        <tr><td>Peak power</td><td>Highest sampled interval power; at least the run average.</td><td>Sampling interval can miss very short spikes.</td></tr>
+        <tr><td>Temperature</td><td>Available CPU sensor baseline, peak, average, end, and rise.</td><td>Some systems expose no supported sensor.</td></tr>
+        <tr><td>Throttling</td><td>Frequency drop greater than 20% while temperature is at risk.</td><td>Reported unknown without frequency data.</td></tr>
+        <tr><td>Cost</td><td>Energy converted with a user-provided price per kWh.</td><td>Price is an input, not a tariff lookup.</td></tr>
+        <tr><td>CO2</td><td>Energy times a user-provided grid factor.</td><td>An SCI-aligned estimate, not an emissions measurement.</td></tr>
+      </tbody></table></div></section>
+
+      <section id="commands" class="doc-section"><p class="eyebrow">04 / CLI</p><h2>Command reference</h2>
+        <p>All commands and flags below are verified against <code>dol8/cli.py</code>.</p>
+        <div class="table-wrap"><table><thead><tr><th style="width: 32%;">Command</th><th>Description</th></tr></thead><tbody>
+          <tr><td><code>dol8 run &lt;scripts&gt;</code></td><td>Profile one or more targets sequentially with baseline, warmup, and measured runs</td></tr>
+          <tr><td><code>dol8 compare &lt;a&gt; &lt;b&gt;</code></td><td>Compare two targets with alternating order and statistical verdict</td></tr>
+          <tr><td><code>dol8 watch [--attach PID]</code></td><td>Observe machine energy and estimate process share (labeled ESTIMATED)</td></tr>
+          <tr><td><code>dol8 boot-energy</code></td><td>Estimate energy since boot</td></tr>
+          <tr><td><code>dol8 doctor</code></td><td>Check measurement environment readiness</td></tr>
+          <tr><td><code>dol8 gate save &lt;result.json&gt;</code></td><td>Persist a result as an energy-gate baseline</td></tr>
+        </tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th style="width: 32%;">Flag</th><th>Applies to</th><th>Default</th></tr></thead><tbody>
+          <tr><td><code>--runs N</code></td><td>run, compare</td><td>1 (run) / 5 (compare)</td></tr>
+          <tr><td><code>--warmup N</code> / <code>--no-warmup</code></td><td>run</td><td>1 warm-up, discarded</td></tr>
+          <tr><td><code>--timeout SEC</code></td><td>run, compare</td><td>600</td></tr>
+          <tr><td><code>--json PATH</code></td><td>run, compare, watch, boot-energy</td><td>per-command default</td></tr>
+          <tr><td><code>--csv PATH</code></td><td>run</td><td>off</td></tr>
+          <tr><td><code>--price KWH</code></td><td>run, compare</td><td>off</td></tr>
+          <tr><td><code>--runs-per-day N</code></td><td>run</td><td>0</td></tr>
+          <tr><td><code>--grid-factor G</code></td><td>run, compare</td><td>off</td></tr>
+          <tr><td><code>--gate-baseline FILE</code> / <code>--threshold PCT</code></td><td>run</td><td>off / 15</td></tr>
+        </tbody></table></div>
+        <article class="command-entry"><h3><code>dol8 run TARGET [TARGET ...]</code></h3><p>Measure one or more scripts sequentially. Directories are invoked as pytest targets.</p><div class="code-wrap"><pre class="code-block">dol8 run train.py --runs 5 --warmup 1 --json run.json --csv timeline.csv
+--timeout 600 --price 0.15 --runs-per-day 20 --grid-factor 0.45
+--gate-baseline baseline.json --threshold 15
+--no-warmup</pre></div><p><code>--runs</code> defaults to 1; use multiple runs to estimate variation. Warm-up defaults to 1 and is discarded.</p></article>
+        <article class="command-entry"><h3><code>dol8 compare A.py B.py</code></h3><p>Run alternating target order, with a fresh baseline and discarded warm-up for each observation; compare means and noise.</p><div class="code-wrap"><pre class="code-block">dol8 compare before.py after.py --runs 5 --timeout 600
+--price 0.15 --grid-factor 0.45 --json compare.json</pre></div></article>
+        <article class="command-entry"><h3><code>dol8 watch</code></h3><p>Observe machine energy; process energy is CPU-time prorated and always labeled ESTIMATED.</p><div class="code-wrap"><pre class="code-block">dol8 watch --attach 1234 --out session.json
+# Omit --attach for automatic process selection</pre></div></article>
+        <article class="command-entry"><h3><code>dol8 boot-energy</code></h3><p>Estimate energy since boot from current counters and uptime. Long uptimes can exceed the counter wrap window.</p><div class="code-wrap"><pre class="code-block">dol8 boot-energy --json boot.json</pre></div></article>
+        <article class="command-entry"><h3><code>dol8 doctor</code></h3><p>Check RAPL availability, counter movement, wrap math, sensors, timer, and output-directory access. Exit 0 when ready and 1 when required checks fail.</p><div class="code-wrap"><pre class="code-block">python -m dol8.cli doctor --output-dir .</pre></div></article>
+        <article class="command-entry"><h3><code>dol8 gate save</code></h3><p>Create a CI baseline from a prior result.</p><div class="code-wrap"><pre class="code-block">dol8 gate save result.json --out baseline.json</pre></div></article>
+      </section>
+
+      <section id="json-schema" class="doc-section"><p class="eyebrow">05 / Export</p><h2>JSON output</h2><p>Individual run exports include metadata, metrics, per-domain energy, thermal state, confidence statistics, and optional battery, economics, CO2, GPU, partial-run, and survivor fields. Multi-file scans include per-target documents and a combined summary.</p><div class="code-wrap"><pre class="code-block">{
+  "metadata": {
+    "tool": "DoL8",
+    "version": "0.1.0",
+    "timestamp": "ISO-8601 timestamp",
+    "cpu": "CPU model",
+    "os": "Operating system",
+    "measurement": "high-resolution estimate"
+  },
+  "metrics": {
+    "duration_seconds": 14.224,
+    "energy_joules": 412.5,
+    "energy_kwh": 0.00011458,
+    "avg_watts": 29.0,
+    "peak_watts": 46.2
+  },
+  "per_domain": {"PACKAGE": 412.5},
+  "thermal": {
+    "baseline_c": 62.0,
+    "peak_c": 78.5,
+    "end_c": 76.0,
+    "rise_c": 16.5,
+    "throttling": "no"
+  },
+  "statistics": {
+    "runs": 5,
+    "warmup_discarded": 1,
+    "mean_j": 412.5,
+    "stdev_j": 6.2,
+    "cov_pct": 1.5,
+    "confidence": "HIGH"
+  }
+}</pre></div><p class="small-note">All values above are illustrative. The repository schema is <code>docs/schema.json</code>.</p><h3>Folder comparison output (schema v3)</h3><p>A/B comparisons written by <code>CompareFolder/compareJ.py</code> use <code>schema_version: 3</code>. Each side reports its per-run samples, mean, standard deviation, and coefficient of variation, and a verdict block carries the delta and confidence. Tier metadata (tier, metric, source, confidence, CPU vendor, VM flag) travels with every document, and fields are honest nulls: <code>energy_joules</code> is populated only on Tier&nbsp;A, <code>instructions</code> only on proxy-count tiers, and <code>cpu_time_s</code> only on Tier&nbsp;E. Legacy fields (<code>old_metric_value</code>, <code>new_metric_value</code>, <code>delta_pct</code>, <code>confidence</code>) are kept so older dashboards keep working.</p><div class="code-wrap"><pre class="code-block">{
+  "schema_version": 3,
+  "tool": "dol8",
+  "timestamp_utc": "2026-11-21T17:30:00+00:00",
+  "commit_sha": "7db6ebc...",
+  "tier": "A",
+  "tier_confidence": "EXACT",
+  "metric": "energy_joules",
+  "old": { "mean": 412.5, "stddev": 6.2, "cov": 0.015, "n": 10, "samples": [/* per-run values */], "dropped_outliers": [] },
+  "new": { "mean": 380.1, "stddev": 5.9, "cov": 0.016, "n": 10, "samples": [/* per-run values */], "dropped_outliers": [] },
+  "verdict": { "delta": -32.4, "delta_pct": -7.9, "combined_stddev": 8.6, "is_inconclusive": false, "confidence": "HIGH", "gate_action": "pass", "reason": "..." },
+  "energy_joules": 380.1,
+  "instructions": null,
+  "cpu_time_s": null
+}</pre></div><p class="small-note">Comparison values above are illustrative; field names match <code>dol8/stats.py</code> (<code>SampleStats</code>, <code>RegressionVerdict</code>) and <code>CompareFolder/compareJ.py</code>.</p><h3>Other output formats</h3><p>Besides JSON: <code>--csv</code> writes time-series timeline data for external visualization, the terminal report is human-readable, and the web profiler saves <code>.txt</code>, <code>.md</code>, and <code>.pdf</code> reports into a <code>reports/</code> directory. Cost and CO2 figures in all outputs derive from the user-provided <code>--price</code> and <code>--grid-factor</code> inputs.</p></section>
+
+      <section id="exit-codes" class="doc-section"><p class="eyebrow">06 / Process status</p><h2>Exit codes</h2><div class="table-wrap"><table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td><code>0</code></td><td>Success; all requested targets completed.</td></tr><tr><td><code>1</code></td><td>Tool/hardware failure, or no targets succeeded in a multi-file scan.</td></tr><tr><td><code>2</code></td><td>Target crashed or timed out; measured energy is still reported.</td></tr><tr><td><code>3</code></td><td>Cross-tier baseline mismatch (folder comparison tool, <code>CompareFolder/compareJ.py</code>): the comparison was refused because the baseline was recorded on a different measurement tier (see Tiers).</td></tr><tr><td><code>130</code></td><td>Interrupted by Ctrl+C; partial data is labeled and remaining targets are listed as skipped.</td></tr></tbody></table></div></section>
+
+      <section id="methodology" class="doc-section"><p class="eyebrow">07 / Statistics</p><h2>Baseline, warm-up, repeats</h2><ol><li>For each target, measure an idle baseline (5 seconds in the CLI orchestration).</li><li>Run the configured warm-up and discard its measurements.</li><li>Run measured samples sequentially. Set <code>--runs 5</code> for a useful initial comparison.</li><li>Subtract estimated idle energy and floor results at zero.</li><li>Report arithmetic mean, sample standard deviation, and coefficient of variation. HIGH is below 5%, MEDIUM below 15%, otherwise LOW. A one-run sample is LOW because variation is unknown.</li><li>A/B differences are significant only when both groups have at least two samples and the mean delta exceeds twice the combined standard deviation; otherwise the verdict is INCONCLUSIVE.</li></ol></section>
+
+      <section id="constraints" class="doc-section"><p class="eyebrow">08 / Honesty</p><h2>Constraints and attribution</h2><ul><li>Energy profiling requires Linux bare metal with readable RAPL counters under <code>/sys/class/powercap</code>. VMs and WSL2 are unsupported when they hide those counters.</li><li>Every reading is a high-resolution estimate, never an exact process-level energy measurement.</li><li>Targets execute one at a time; scan and compare do not run targets in parallel.</li><li>Watch mode measures machine energy. Its per-process share is CPU-time prorated and labeled ESTIMATED.</li><li>Temperature, battery, CPU frequency, DRAM domain, and GPU telemetry are optional and may be unavailable.</li><li>No bare-metal Linux validation values are published yet. See the project validation record before relying on hardware plausibility.</li></ul></section>
+      <section id="tiers" class="doc-section"><p class="eyebrow">09 / Tier detection</p><h2>Measurement tiers and confidence labels</h2><p>DoL8 detects the best energy source available on the current machine (<code>dol8/capabilities.py</code>) and tags every result with a confidence label so gates can refuse to block on weak data.</p><div class="table-wrap"><table><thead><tr><th>Tier</th><th>Source</th><th>Confidence</th><th>Where it runs</th></tr></thead><tbody><tr><td><code>A</code></td><td>RAPL via <code>/sys/class/powercap</code></td><td><code>EXACT</code></td><td>Bare-metal Linux</td></tr><tr><td><code>B</code></td><td>IPMI / Redfish (BMC)</td><td><code>HIGH_PROXY</code></td><td>Bare-metal cloud hosts</td></tr><tr><td><code>D</code></td><td>perf hardware counters (regression model)</td><td><code>MEDIUM_PROXY</code></td><td>CI runners, VMs</td></tr><tr><td><code>E</code></td><td>Wall-clock CPU time</td><td><code>LOW_PROXY</code></td><td>Last resort</td></tr></tbody></table></div><p><strong>Confidence labels:</strong> <code>EXACT</code> means real joules from hardware counters. <code>HIGH_PROXY</code> and <code>MEDIUM_PROXY</code> mean an estimated value derived from a physical proxy (BMC telemetry, or perf events fitted by calibration). <code>LOW_PROXY</code> means only CPU time was available; energy is a rough estimate. Use <code>python -m dol8.capabilities</code> to print the chosen tier and all available sources on your machine, and <code>--min-confidence MEDIUM</code> on comparisons to refuse gate decisions based on weaker tiers.</p><p><strong>Cross-tier safety:</strong> a baseline recorded on one tier is never compared against a run on another. <code>CompareFolder/compareJ.py</code> checks the baseline's tier before measuring and refuses the comparison with exit code&nbsp;3 (cross-tier baseline mismatch) instead of silently comparing joules to CPU time. If your baseline came from a different tier, recreate it on the tier you will gate with.</p></section>
+
+      <section id="rust-core" class="doc-section"><p class="eyebrow">10 / High-performance core</p><h2>Rust core engine (<code>rust_core/</code>)</h2><p>The hot path — reading RAPL counters and running folder comparisons — is implemented in Rust as the <code>dol8_core</code> crate and exposed to Python through <a href="https://github.com/PyO3/pyo3" target="_blank" rel="noopener noreferrer">PyO3</a> bindings. The reader performs the same powercap sysfs reads as the pure-Python path but with zero interpreter overhead per counter read, and the comparison engine (<code>run_comparison</code>) drives A/B folder measurements natively, including subprocess timeout handling.</p><p>The crate depends only on PyO3 and the Rust standard library — nothing else to download or audit. Release builds use <code>opt-level = 3</code>, LTO, and a single codegen unit. Build it with <a href="https://www.maturin.rs" target="_blank" rel="noopener noreferrer">maturin</a>:</p><div class="code-wrap"><pre class="code-block">pip install maturin
+maturin develop --release   # builds dol8_core into the active venv</pre></div><p>Note: counter reads require the compiled extension — <code>dol8/rapl.py</code> wraps <code>dol8_core.RaplReader</code> and reports RAPL unavailable without it, dropping the machine to a lower measurement tier (see Tiers). The dashboard additionally falls back to a clearly-labeled CPU-utilization power proxy.</p></section>
+
+      <section id="dashboard" class="doc-section"><p class="eyebrow">11 / Dashboard</p><h2>Built-in SQLite dashboard</h2><p><code>dol8/dashboard.py</code> ships a local web dashboard that samples the machine in real time, stores every run in a SQLite database (<code>dol8_history.db</code>), and visualizes power, cumulative energy, and CPU utilization in the browser.</p><div class="code-wrap"><pre class="code-block">pip install fastapi uvicorn psutil
+python -m dol8.dashboard    # opens http://127.0.0.1:8000</pre></div><p>How it works:</p><ul><li>A background loop samples every 100&nbsp;ms. On Tier&nbsp;A it reads real joules via <code>dol8_core.RaplReader</code>; without RAPL it falls back to a CPU-utilization power proxy and labels it as such.</li><li>The UI exposes <code>/start</code> and <code>/stop</code> controls, live <code>/data</code> sampling, and a <code>/history</code> endpoint that returns past runs (timestamp, tier, power, energy, peak power) from SQLite.</li><li>The dashboard binds to <code>127.0.0.1</code> only — it is a local tool, not a network service.</li></ul></section>
+
+      <section id="calibration" class="doc-section"><p class="eyebrow">12 / Calibration</p><h2>Calibrating Tier D with <code>calibrate.py</code></h2><p>Tier D estimates energy from perf hardware counters using a fitted model. <code>calibrate.py</code> generates that model on <em>your</em> CPU: it runs 12 distinct workloads (FP loops, integer loops, memory scans, allocations, matrix multiplication, JSON parsing, syscalls, sorting, and more) under a single perf+RAPL execution, then fits a multivariate linear regression mapping instructions, cache misses, and CPU time to joules.</p><div class="code-wrap"><pre class="code-block">pip install numpy          # Linux with perf installed
+python calibrate.py</pre></div><p>The script validates the fit with an R² score and writes the coefficients to <code>dol8/calibration.json</code>, which Tier&nbsp;D then uses to convert counter deltas into joule estimates. Re-run it on each machine you profile from — coefficients are CPU-specific, and the file records the CPU model, sample count, and measurement date.</p></section>
+
+      <section id="ci-gate" class="doc-section"><p class="eyebrow">13 / CI/CD energy gate</p><h2>Fail pull requests that regress energy</h2><p>The repository includes a ready-made GitHub Actions workflow (<code>.github/workflows/dol8-gate.yml</code>) that compares energy between the PR base and head on every pull request and fails the check when a regression exceeds your threshold.</p><div class="code-wrap"><pre class="code-block">name: dol8 energy gate
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  dol8-compare:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Hosted runner (advisory) + self-hosted bare metal (hard gate).
+        # Remove the bare-metal entry if you don't have one yet.
+        runner: [ubuntu-latest, self-hosted-bare-metal]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # need PR base and head for comparison
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build dol8 engine
+        run: |
+          python -m pip install --upgrade pip maturin psutil
+          maturin develop --release
+
+      - name: Restore baseline from PR base branch
+        run: |
+          git checkout origin/${{ github.base_ref }} -- tests/baseline/ 2>/dev/null || true
+
+      - name: Run dol8 comparison
+        # Exit code is what gates the PR:
+        #   0 = pass or advisory   1 = regression exceeded threshold
+        #   2 = operational error  3 = cross-tier baseline mismatch
+        run: |
+          python CompareFolder/compareJ.py \
+            tests/baseline/old_project \
+            tests/baseline/new_project \
+            --entry main.py \
+            --runs 10 \
+            --threshold 5.0 \
+            --min-confidence MEDIUM \
+            --timeout 60 \
+            --json dol8_result_${{ matrix.runner }}.json
+
+      - name: Upload result JSON
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dol8-result-${{ matrix.runner }}
+          path: dol8_result_${{ matrix.runner }}.json</pre></div><p><strong>To enable it:</strong> keep the workflow in <code>.github/workflows/</code>, add a self-hosted bare-metal Linux runner (Settings → Actions → Runners) if you want a hard gate, commit an energy baseline under <code>tests/baseline/</code> on your base branch, and adjust <code>--threshold</code> to your tolerated regression percentage. Hosted runners have no RAPL access, so they run at Tier D (advisory); the bare-metal runner provides the exact-joules gate.</p></section>
+
+      <section id="rapl-reader" class="doc-section"><p class="eyebrow">14 / RAPL reader internals</p><h2>How the counter reader works</h2><p>DoL8 reads powercap counters through a thin Python wrapper, <code>dol8/rapl.py</code>, over the compiled Rust extension (<code>dol8_core.RaplReader</code>). How a measurement happens:</p><ul><li><strong>Domain discovery:</strong> on startup the reader enumerates <code>/sys/class/powercap/intel-rapl:*/</code> and records each domain's <code>energy_uj</code> and <code>max_energy_range_uj</code> paths. The domain set is CPU-specific — typically <code>package</code>, <code>core</code>, <code>uncore</code>, and <code>dram</code>.</li><li><strong>Two reads per measurement:</strong> <code>measure(seconds)</code> reads every domain, sleeps the interval, and reads again; the joule delta comes from <code>joules_between()</code> in Rust.</li><li><strong>Wrap-around handling:</strong> RAPL counters are finite and reset at their maximum. When a counter decreases, the reader uses the domain's <code>max_energy_range_uj</code> to correct exactly one wrap.</li><li><strong>Availability check:</strong> without the compiled extension, on non-Linux platforms, or when sysfs denies read access, the reader reports itself unavailable with a reason (and the udev fix suggestion) instead of returning wrong numbers.</li></ul><p>Intel and AMD CPUs both expose RAPL through powercap; VMs and WSL2 hide the counters, so the reader is unavailable there by design.</p></section>
+
+      <section id="walkthrough" class="doc-section"><p class="eyebrow">15 / Walkthrough</p><h2>Video walkthrough</h2><p>A guide to using DoL8 and understanding how its measurements work.</p><div class="video-frame"><iframe loading="lazy" src="https://www.youtube.com/embed/vVB6db1LIVQ?enablejsapi=1&amp;playsinline=1&amp;rel=0" title="DoL8 walkthrough: how to use it and how it works" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen playsinline></iframe></div><div class="video-actions"><a class="video-watch-btn" href="https://www.youtube.com/watch?v=vVB6db1LIVQ" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span>Open in YouTube</span></a><span class="small-note video-fallback-note">Tap above if your mobile browser blocks embedded player playback.</span></div></section>
+
+      <section id="faq" class="doc-section"><p class="eyebrow">16 / FAQ</p><h2>Questions, answered</h2><div class="faq-list"><details><summary>Does it work on Windows or macOS?</summary><p>No. RAPL is exposed by the Linux kernel only. Other platforms are on the roadmap.</p></details><details><summary>Does it work in a VM or WSL2?</summary><p>No. Virtualized hardware hides RAPL. That is a physical limitation, not a bug.</p></details><details><summary>Is the measurement exact?</summary><p>No honest tool can claim that. RAPL counters are quantized. DoL8 reports high-resolution estimates with explicit margins.</p></details><details><summary>Can it isolate one process from everything else running?</summary><p>RAPL meters the whole CPU socket. DoL8 runs targets sequentially for clean attribution; watch mode reports an app share clearly labeled ESTIMATED.</p></details><details><summary>Does the tool itself distort measurements?</summary><p>DoL8 spends much of each run waiting on measurements, but overhead still exists. Measure it with a no-op workload; no bare-metal overhead number is published yet.</p></details><details><summary>Can it measure GPU energy?</summary><p>This build can sample NVIDIA GPUs when optional pynvml support is available. Other GPU vendors are not supported; broader GPU support matters most for gaming and ML workloads.</p></details></div></section>
+    </section>
+
+    <section id="install" class="view" data-view-panel="install" aria-labelledby="install-title" hidden>
+      <p class="docs-updated">Docs last updated: 2026-11-28</p>
+      <p class="eyebrow">Linux bare metal / first measurement</p>
+      <h1 id="install-title">Install DoL8</h1>
+      <p class="lead">DoL8 reads Linux powercap counters. Install it on a supported bare-metal Linux system and run the doctor before profiling.</p>
+      <div class="warning" id="linux-install" tabindex="-1"><strong>Hardware requirement:</strong> Linux Mint or Ubuntu, Intel or AMD CPU with RAPL exposed through powercap, and Python 3.9+. Virtual machines and WSL2 are NOT supported if RAPL is hidden.</div>
+      <ol class="steps" id="install-steps" tabindex="-1">
+        <li><h3>Install system prerequisites</h3><p>Python, venv support, pip, and Git are required.</p><div class="code-wrap"><pre class="code-block">sudo apt update
+sudo apt install -y git python3 python3-venv python3-pip</pre><button class="copy-button" type="button" data-copy="sudo apt update&#10;sudo apt install -y git python3 python3-venv python3-pip">Copy</button></div></li>
+        <li><h3>Clone the repository</h3><p>Replace the organization in the URL with the actual repository owner.</p><div class="code-wrap"><pre class="code-block">git clone https://github.com/YOUR-ORG/DoL8.git
+cd DoL8</pre><button class="copy-button" type="button" data-copy="git clone https://github.com/YOUR-ORG/DoL8.git&#10;cd DoL8">Copy</button></div></li>
+        <li><h3>Create and activate a virtual environment</h3><div class="code-wrap"><pre class="code-block">python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip</pre><button class="copy-button" type="button" data-copy="python3 -m venv .venv&#10;source .venv/bin/activate&#10;python -m pip install --upgrade pip">Copy</button></div></li>
+        <li><h3>Install DoL8</h3><div class="code-wrap"><pre class="code-block">python -m pip install -e .</pre><button class="copy-button" type="button" data-copy="python -m pip install -e .">Copy</button></div></li>
+        <li><h3>Check this machine</h3><p>Doctor reports readable RAPL, counter movement, wrap math, sensor availability, timing, and output access.</p><div class="code-wrap"><pre class="code-block">python -m dol8.cli doctor</pre><button class="copy-button" type="button" data-copy="python -m dol8.cli doctor">Copy</button></div></li>
+        <li><h3>Fix RAPL permissions if needed</h3><p>Only apply a udev rule if the doctor reports permission denied. The repository ships a ready-made rule, <a href="https://github.com/uyg7x/8DoTs/blob/main/99-dol8.rules" target="_blank" rel="noopener noreferrer">99-dol8.rules</a>, which grants the <code>powercap</code> group read access to the RAPL energy counters (<code>0640</code> — group-readable, not world-readable):</p><div class="code-wrap"><pre class="code-block">sudo curl -L https://raw.githubusercontent.com/uyg7x/8DoTs/main/99-dol8.rules -o /etc/udev/rules.d/99-dol8.rules
+sudo udevadm control --reload
+sudo udevadm trigger</pre><button class="copy-button" type="button" data-copy="sudo curl -L https://raw.githubusercontent.com/uyg7x/8DoTs/main/99-dol8.rules -o /etc/udev/rules.d/99-dol8.rules&#10;sudo udevadm control --reload&#10;sudo udevadm trigger">Copy</button></div><p>Prefer group access over making counters world-readable. Review your local security policy before changing powercap permissions.</p></li>
+        <li><h3>Run a first target</h3><p>Use your own script or one of the project fixtures. Example values depend on hardware and workload.</p><div class="code-wrap"><pre class="code-block">dol8 run workload.py --runs 5 --json result.json</pre><button class="copy-button" type="button" data-copy="dol8 run workload.py --runs 5 --json result.json">Copy</button></div></li>
+      </ol>
+
+      <section class="section-block" aria-labelledby="verify-title"><p class="eyebrow">Verify the counter</p><h2 id="verify-title">Confirm that energy moves</h2><p>On supported Linux hardware, read the counter twice several seconds apart. The number is cumulative microjoules and should advance while the machine is active.</p><div class="code-wrap"><pre class="code-block">cat /sys/class/powercap/intel-rapl:0/energy_uj
+sleep 5
+cat /sys/class/powercap/intel-rapl:0/energy_uj
+python -m dol8.cli doctor</pre><button class="copy-button" type="button" data-copy="cat /sys/class/powercap/intel-rapl:0/energy_uj&#10;sleep 5&#10;cat /sys/class/powercap/intel-rapl:0/energy_uj&#10;python -m dol8.cli doctor">Copy</button></div><p class="small-note">Some systems expose a differently named package path. DoL8 discovers domains dynamically; this manual probe path is illustrative.</p></section>
+
+      <section class="section-block" aria-labelledby="trouble-title"><p class="eyebrow">Troubleshooting</p><h2 id="trouble-title">Common setup issues</h2><div class="troubleshooting">
+        <details><summary>RAPL is missing or unreadable</summary><p>Confirm this is bare-metal Linux and inspect <code>/sys/class/powercap</code>. If the path exists but reads return permission denied, apply the udev permission steps above and rerun <code>python -m dol8.cli doctor</code>. A VM or WSL2 may not expose the hardware counters.</p></details>
+        <details><summary>No DRAM domain is listed</summary><p>DRAM energy is not exposed on every CPU. DoL8 skips missing domains and continues with the domains the kernel provides.</p></details>
+        <details><summary>Temperature or battery is unavailable</summary><p>Sensor availability depends on the system and psutil support. Missing thermal or battery readings are optional and do not invalidate the RAPL energy measurement.</p></details>
+        <details><summary>Doctor says the counter did not move</summary><p>Check that the selected counter is readable, wait longer, and repeat while running a modest workload. A frozen or inaccessible counter means DoL8 cannot provide a useful energy estimate.</p></details>
+      </div></section>
+
+      <section id="windows-install" class="section-block platform-install" tabindex="-1" aria-labelledby="windows-title">
+        <p class="eyebrow">Platform / Windows</p><h2 id="windows-title">Develop and run tests</h2>
+        <div class="warning"><strong>Energy profiling is not supported on Windows.</strong> Windows does not provide the Linux powercap RAPL interface used by DoL8. The CLI can run tests, but energy commands will report RAPL unavailable.</div>
+        <div class="code-wrap"><pre class="code-block">py -m venv .venv
+.venv\\Scripts\\Activate.ps1
+python -m pip install -e ".[test]"
+python -m pytest</pre></div>
+      </section>
+
+      <section id="mac-install" class="section-block platform-install" tabindex="-1" aria-labelledby="mac-title">
+        <p class="eyebrow">Platform / Mac</p><h2 id="mac-title">Develop and run tests</h2>
+        <div class="warning"><strong>Energy profiling is not supported on macOS.</strong> DoL8 reads Linux powercap RAPL counters; macOS does not provide that interface. Use Linux bare metal for energy measurements.</div>
+        <div class="code-wrap"><pre class="code-block">python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[test]"
+python -m pytest</pre></div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand">Built with PJY Team</div>
+    <nav class="footer-links" aria-label="Footer navigation">
+      <a href="https://github.com/search?q=DoL8&amp;type=repositories" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="#feature" data-view-link="feature">Feature</a>
+      <a href="#docs" data-view-link="docs">Docs</a>
+      <a href="#install" data-view-link="install">Install</a>
+      <a href="blog/">Blog</a>
+      <a href="https://github.com/search?q=DoL8&amp;type=issues" target="_blank" rel="noopener noreferrer">Report an Issue</a>
+    </nav>
+  </footer>
+  <div id="copy-status" class="small-note frame" role="status" aria-live="polite"></div>
+
+  </div>
+  <script src="assets/js/main.5705a1b43b.js" defer></script>
+  <script src="assets/js/slideshow.c877fab2aa.js" defer></script>
+</body>
+</html>

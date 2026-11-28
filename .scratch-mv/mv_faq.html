@@ -1,0 +1,11 @@
+      <section class="section-block" aria-labelledby="faq-title">
+        <div class="section-intro"><p class="eyebrow">FAQ</p><h2 id="faq-title">Questions, answered</h2></div>
+        <div class="faq-list">
+          <details><summary>Does it work on Windows or macOS?</summary><p>No. RAPL is exposed by the Linux kernel only. v1.0 targets Linux bare metal; other platforms are on the roadmap.</p></details>
+          <details><summary>Does it work in a VM or WSL2?</summary><p>No. Virtualized hardware hides RAPL. That is a physical limitation, not a bug.</p></details>
+          <details><summary>Is the measurement exact?</summary><p>No honest tool can claim that. RAPL counters are quantized. DoL8 reports high-resolution estimates with explicit margins.</p></details>
+          <details><summary>Can it isolate one process from everything else running?</summary><p>RAPL meters the whole CPU socket. DoL8 runs targets sequentially for clean attribution; watch mode reports an app share clearly labeled ESTIMATED.</p></details>
+          <details><summary>Does the tool itself distort measurements?</summary><p>DoL8 spends much of each run waiting on measurements, but overhead still exists. Measure it with a no-op workload; no bare-metal overhead number is published yet.</p></details>
+          <details><summary>Can it measure GPU energy?</summary><p>This build can sample NVIDIA GPUs when optional pynvml support is available. Other GPU vendors are not supported; broader GPU support matters most for gaming and ML workloads.</p></details>
+        </div>
+      </section>

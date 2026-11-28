@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#0A1428">
   <meta name="description" content="How DoL8 saves an energy baseline, compares repeated-run means, and protects CI gates from noisy changes.">
   <title>CI energy gates — Energy CLI | DoL8</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../assets/css/base.f3962fdcd7.css">
+  <link rel="stylesheet" href="../../assets/css/layout.30951932b0.css">
+  <link rel="stylesheet" href="../../assets/css/components.dd7a502416.css">
+  <link rel="stylesheet" href="../../assets/css/pages.3ce9351db7.css">
 </head>
 <body>
   <div class="site-shell">
@@ -21,6 +21,7 @@
       <nav class="nav-links" aria-label="Main navigation">
         <a href="../../index.html#home">Home</a>
         <a href="../../index.html#docs">Docs</a>
+        <a href="../../blog/">Blog</a>
         <a href="../../index.html#install">Install</a>
         <a href="https://github.com/uyg7x/8DoTs" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">&#8599;</span></a>
       </nav>
@@ -105,16 +106,21 @@ python -m dol8.cli run tests/fixtures/heavy.py --runs 5 \
     </article>
   </main>
   <footer class="site-footer">
-    <div class="footer-brand">Built with PJY Team</div>
-    <nav class="footer-links" aria-label="Footer navigation">
-      <a href="https://github.com/search?q=DoL8&type=repositories" target="_blank" rel="noopener noreferrer">GitHub</a>
-      <a href="../../index.html#docs">Docs</a>
-      <a href="../../index.html#install">Install</a>
-      <a href="https://github.com/search?q=DoL8&type=issues" target="_blank" rel="noopener noreferrer">Report an Issue</a>
-    </nav>
+    <div class="footer-row">
+      <nav class="footer-links" aria-label="Footer navigation">
+        <a href="https://github.com/search?q=DoL8&type=repositories" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="../../index.html#docs">Docs</a>
+        <a href="../../blog/">Blog</a>
+      </nav>
+      <div class="footer-brand">Built with PJY Team</div>
+      <nav class="footer-links" aria-label="More footer links">
+        <a href="../../index.html#install">Install</a>
+        <a href="https://github.com/search?q=DoL8&type=issues" target="_blank" rel="noopener noreferrer">Report an Issue</a>
+      </nav>
+    </div>
   </footer>
   <div id="copy-status" class="small-note frame" role="status" aria-live="polite"></div>
   </div>
-  <script src="../../script.js" defer></script>
+  <script src="../../assets/js/main.5705a1b43b.js" defer></script>
 </body>
 </html>
