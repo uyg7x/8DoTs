@@ -1,0 +1,15 @@
+# FOUND_BUGS.md
+
+Bugs found while executing FIXES.md that are not part of any task, logged per ground rule 4.
+
+## Found during Phase 1 (Task 1.1)
+
+- `dol8/compare.py` had a stray block above the module docstring: an
+  unconditional `import dol8_core` and a `compare_folders_rust()` wrapper, with
+  `from __future__ import annotations` at line 15 (SyntaxError). Fixed as part
+  of Task 1.1 so the package imports at all: `from __future__` moved to the
+  top, `dol8_core` import made lazy inside `compare_folders_rust`.
+- `dol8/compare.py::compare_folders_rust` calls `dol8_core.compare_folders`,
+  which does not exist in the Rust module (the real API is `run_comparison`).
+  The function would raise AttributeError on every call. No caller found.
+  Follow-up: wire it to `run_comparison` or delete the function.

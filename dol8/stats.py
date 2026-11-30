@@ -285,3 +285,88 @@ def regression_verdict(
             f"{threshold_pct:.2f}%"
         ),
     )
+
+
+# ======================================================================
+# Legacy v0.1 API — adapters over the v0.3 core above.
+# Required by cli.py, compare.py, gate.py. Do not reimplement statistics
+# here; delegate to compute_stats / regression_verdict.
+# ======================================================================
+import time as _time
+from typing import Any, Mapping, Sequence
+
+
+@dataclass
+class Stats:
+    mean_j: float
+    stdev_j: float
+    coefficient_of_variation: float
+    confidence: str
+    runs: int
+
+
+@dataclass
+class Verdict:
+    delta_j: float
+    delta_pct: float
+    significant: bool
+    label: str
+
+
+def aggregate(runs: Sequence[Mapping[str, Any]]) -> Stats:
+    values = [float(r["energy_joules"]) for r in runs]
+    s = compute_stats(values)
+    return Stats(s.mean, s.stddev, s.cov, classify_confidence(s.cov, "EXACT"), s.n)
+
+
+def _as_sample(st: Stats) -> SampleStats:
+    return SampleStats(st.mean_j, st.stdev_j, st.coefficient_of_variation, st.runs, [], [])
+
+
+def ab_compare(
+    old: Stats,
+    new: Stats,
+    threshold_pct: float = 5.0,
+    min_confidence: str = "MEDIUM",
+    tier_confidence: str = "EXACT",
+) -> Verdict:
+    v = regression_verdict(_as_sample(old), _as_sample(new), threshold_pct, min_confidence, tier_confidence)
+    if v.gate_action == "refuse":
+        label = "REFUSED (no valid measurement)"
+    elif v.is_inconclusive:
+        label = "INCONCLUSIVE (inside noise band)"
+    elif v.gate_action == "advisory":
+        label = "ADVISORY (confidence below floor)"
+    elif v.delta > 0 and v.gate_action == "fail":
+        label = "SIGNIFICANT REGRESSION"
+    elif v.delta > 0:
+        label = "REGRESSION WITHIN THRESHOLD"
+    else:
+        label = "IMPROVEMENT"
+    return Verdict(v.delta, v.delta_pct, not v.is_inconclusive, label)
+
+
+def measure_baseline(reader, thermal=None, seconds: float = 5.0) -> dict:
+    """Idle power reference. Returns a RATE, not a fixed energy amount."""
+    from .rapl import total_energy_joules
+    start = reader.read_all()
+    t0 = _time.perf_counter()
+    _time.sleep(seconds)
+    end = reader.read_all()
+    elapsed = max(_time.perf_counter() - t0, 1e-9)
+    idle_j = total_energy_joules(reader.delta(start, end, reader.ranges()))
+    return {"seconds": elapsed, "energy_joules": idle_j, "idle_watts": idle_j / elapsed}
+
+
+def subtract_baseline(result: Mapping[str, Any], baseline: Mapping[str, Any]) -> dict:
+    """Report BOTH gross and net. Idle power is not strictly additive: loading
+    the CPU changes C-state residency. Never publish net alone."""
+    out = dict(result)
+    gross = float(out.get("energy_joules", 0.0))
+    duration = float(out.get("duration_seconds", 0.0))
+    removed = float(baseline.get("idle_watts", 0.0)) * duration
+    out["energy_joules_gross"] = gross
+    out["baseline_removed_joules"] = removed
+    out["energy_joules"] = max(0.0, gross - removed)
+    out["energy_basis"] = "net_of_idle_estimate"
+    return out
