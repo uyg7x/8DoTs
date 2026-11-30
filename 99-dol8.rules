@@ -1,4 +1,12 @@
 # /etc/udev/rules.d/99-dol8.rules
 # Grant the 'powercap' group read access to all RAPL energy counters.
-SUBSYSTEM=="powercap", ACTION=="add", RUN+="/bin/chgrp powercap /sys/class/powercap/intel-rapl*/energy_uj"
-SUBSYSTEM=="powercap", ACTION=="add", RUN+="/bin/chmod 0640 /sys/class/powercap/intel-rapl*/energy_uj"
+#
+# Setup (once, as root):
+#   sudo groupadd powercap
+#   sudo usermod -aG powercap "$USER"   # log out/in afterwards
+#
+# udev RUN+= does NOT glob: the shell must do it. Hence /bin/sh -c.
+# After installing this file, apply it without rebooting:
+#   sudo udevadm control --reload-rules
+#   sudo udevadm trigger
+SUBSYSTEM=="powercap", ACTION=="add", RUN+="/bin/sh -c 'chgrp powercap /sys/class/powercap/intel-rapl*/* 2>/dev/null; chmod 0640 /sys/class/powercap/intel-rapl*/* 2>/dev/null'"
