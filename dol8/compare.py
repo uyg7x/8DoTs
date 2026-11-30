@@ -6,7 +6,7 @@ def compare_folders_rust(old_dir: str, new_dir: str, entry_file: str = "main.py"
     """
     Calls the blazing fast Rust engine to compare two folders.
     """
-    import dol8_core
+    from dol8 import dol8_core
     try:
         dol8_core.compare_folders(old_dir, new_dir, entry_file, runs)
     except Exception as e:

@@ -38,7 +38,7 @@ sys.path.insert(0, ROOT_DIR)
 
 # Rust extension is required; no fallback for this one.
 try:
-    import dol8_core  # type: ignore
+    from dol8 import dol8_core  # type: ignore
 except ImportError as exc:
     print(f"[ERROR] could not import dol8_core (Rust extension): {exc}", file=sys.stderr)
     print(
@@ -47,32 +47,8 @@ except ImportError as exc:
     )
     sys.exit(2)
 
-# capabilities and stats are pure Python. Try the normal package import
-# first; if it fails (typically because dol8/__init__.py imports
-# PowerProfiler from runner.py and runner.py imports the old stats.py
-# API), fall back to loading the two files directly so the comparison
-# CLI keeps working while you fix the rest of the project.
-import importlib.util
-
-
-def _load_submodule(dotted_name: str, rel_path: str):
-    spec = importlib.util.spec_from_file_location(
-        dotted_name, os.path.join(ROOT_DIR, rel_path)
-    )
-    if spec is None or spec.loader is None:
-        raise ImportError(f"could not locate {rel_path}")
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[dotted_name] = mod
-    spec.loader.exec_module(mod)
-    return mod
-
-
-try:
-    from dol8 import capabilities as capabilities  # noqa: F401
-    from dol8 import stats as stats_mod  # noqa: F401
-except Exception:
-    capabilities = _load_submodule("dol8.capabilities", "dol8/capabilities.py")
-    stats_mod = _load_submodule("dol8.stats", "dol8/stats.py")
+from dol8 import capabilities as capabilities  # noqa: F401
+from dol8 import stats as stats_mod  # noqa: F401
 
 
 EXIT_OK = 0

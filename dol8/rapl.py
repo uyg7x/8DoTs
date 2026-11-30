@@ -11,7 +11,7 @@ class RaplUnavailable(Exception):
 
 # Try to import the Rust engine
 try:
-    import dol8_core
+    from . import dol8_core
     HAS_RUST = True
 except ImportError:
     HAS_RUST = False
