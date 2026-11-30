@@ -117,10 +117,12 @@ fn measure_tier_d_perf(
     timeout_secs: u64,
 ) -> Result<f64, RaplError> {
     if Command::new("perf").arg("--version").output().is_err() {
-        return measure_tier_e_cpu_time(script_path, folder_path, python_exe, timeout_secs);
+        return Err(RaplError("perf binary not found; cannot measure Tier D".into()));
     }
 
-    let out_file = folder_path.join(".dol8_perf.out");
+    // Write the perf output to a temp dir, NOT into folder_path: we must not
+    // modify the folder we are measuring.
+    let out_file = std::env::temp_dir().join(".dol8_perf.out");
     let events = "instructions,cache-misses,cycles";
 
     let mut cmd = Command::new("perf");
@@ -141,33 +143,41 @@ fn measure_tier_d_perf(
     let content = fs::read_to_string(&out_file).unwrap_or_default();
     let _ = fs::remove_file(&out_file);
 
-    let (ins, cm, _cyc) = parse_perf_output(&content);
+    let (ins, cm, _) = parse_perf_output(&content)?;
     Ok(ins as f64 + (cm as f64) * 5.0)
 }
 
-fn parse_perf_output(s: &str) -> (u64, u64, u64) {
-    let mut ins = 0u64;
-    let mut cm = 0u64;
-    let mut cyc = 0u64;
+fn parse_perf_output(s: &str) -> Result<(u64, u64, u64), RaplError> {
+    let (mut ins, mut cm, mut cyc) = (None, None, None);
     for line in s.lines() {
-        let parts: Vec<&str> = line.split(',').collect();
-        if parts.len() < 3 { continue; }
-        let raw = parts[0].trim();
-        let val: u64 = raw
-            .replace("<not supported>", "0")
-            .replace("<not counted>", "0")
-            .parse()
-            .unwrap_or(0);
-        let event = parts[2].trim().to_lowercase();
-        if event.contains("instructions") {
-            ins = val;
-        } else if event.contains("cache-misses") {
-            cm = val;
-        } else if event.contains("cycles") && !event.contains("stalled") {
-            cyc = val;
+        let p: Vec<&str> = line.split(',').collect();
+        if p.len() < 3 {
+            continue;
+        }
+        let raw = p[0].trim();
+        if raw.contains("<not supported>") || raw.contains("<not counted>") {
+            return Err(RaplError(format!(
+                "perf event unavailable ({}) — no vPMU? Refusing to report a proxy.",
+                p[2].trim()
+            )));
+        }
+        let val: u64 = raw.parse().map_err(|_| RaplError(format!(
+            "unparseable perf value {:?} for {}",
+            raw, p[2].trim()
+        )))?;
+        let ev = p[2].trim().to_lowercase();
+        if ev.contains("instructions") {
+            ins = Some(val);
+        } else if ev.contains("cache-misses") {
+            cm = Some(val);
+        } else if ev.contains("cycles") && !ev.contains("stalled") {
+            cyc = Some(val);
         }
     }
-    (ins, cm, cyc)
+    match (ins, cm, cyc) {
+        (Some(i), Some(c), Some(y)) if i > 0 => Ok((i, c, y)),
+        _ => Err(RaplError("perf returned no usable instruction count".into())),
+    }
 }
 
 fn measure_tier_e_cpu_time(
