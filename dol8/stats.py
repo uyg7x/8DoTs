@@ -220,8 +220,8 @@ def regression_verdict(
          on noise.
     """
     if (
-        old.n == 0
-        or new.n == 0
+        old.n < 2
+        or new.n < 2
         or (abs(old.mean) < 1e-12 and old.stddev == 0.0)
         or (abs(new.mean) < 1e-12 and new.stddev == 0.0)
     ):
@@ -232,7 +232,7 @@ def regression_verdict(
             is_inconclusive=True,
             confidence="LOW",
             gate_action="refuse",
-            reason="no valid measurement (empty or all-zero samples); refusing verdict",
+            reason="no valid measurement (empty, single-sample, or all-zero samples); refusing verdict",
         )
 
     delta = new.mean - old.mean

@@ -21,3 +21,12 @@ Bugs found while executing FIXES.md that are not part of any task, logged per gr
   `GetProcessTimes` on Windows. `calibrate.py` also stores wall time in a
   variable named `cpu_time` when building calibration features — same
   mislabeling, left alone per ground rule 1.
+
+## Deviation from the FIXES.md plan (Phase 5)
+
+- FIXES.md Task 2.3's guard snippet only refuses on empty or all-zero
+  samples, but its own Task 5.2 test (`test_single_sample_refuses`) requires
+  a single non-zero sample to refuse too. A one-sample set has no variance
+  estimate, so refusing is correct. Implemented the guard as
+  `n < 2` (covers empty) plus the all-zero checks, and widened the reason
+  string accordingly. All other behavior of `regression_verdict` unchanged.
