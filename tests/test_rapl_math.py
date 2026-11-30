@@ -1,10 +1,10 @@
-"""Pure-Python tests for the RAPL wraparound + vendor-aware domain math.
+"""Tests for the RAPL wraparound + vendor-aware domain math.
 
-The actual wraparound logic lives in Rust (RaplReader::delta_uj and
-joules_between_impl in lib.rs). To keep these tests dependency-free (no
-need to build the Rust extension or be on Linux), we re-implement the same
-arithmetic in Python and verify it against the documented rules. If these
-tests pass, the Rust code is doing the same computation.
+The Python functions below are a REFERENCE MODEL of the Rust arithmetic,
+not proof the Rust is correct. The real wraparound logic lives in Rust
+(RaplReader::delta_uj and joules_between_impl in lib.rs); TestRealRustMath
+exercises the actual compiled extension via dol8_core._delta_uj_for_test and
+is skipped when the Rust extension is not built.
 
 Run:
 
@@ -59,13 +59,6 @@ class TestWraparound(unittest.TestCase):
     def test_wrap_with_known_max(self) -> None:
         # max_range = 10000, start = 9000, end = 500 -> wrapped delta = 1500.
         self.assertEqual(delta_uj(9000, 500, max_range=10000), 1500.0)
-
-    def test_wrap_u32_fallback(self) -> None:
-        # No max_range given -> fall back to u32::MAX.
-        start = U32_MAX - 100
-        end = 100
-        # Wrapped delta = (U32_MAX - (U32_MAX - 100)) + 100 = 100 + 100 = 200.
-        self.assertEqual(delta_uj(start, end), 200.0)
 
     def test_zero_delta(self) -> None:
         self.assertEqual(delta_uj(5000, 5000), 0.0)
@@ -125,6 +118,26 @@ class TestVendorAwareSummation(unittest.TestCase):
         j = total_joules(deltas, vendor="intel", domain_names=names)
         # total = (1_000_000 + 1_500_000) / 1e6 = 2.5 J
         self.assertAlmostEqual(j, 2.5, places=6)
+
+
+try:
+    from dol8 import dol8_core
+    HAVE_RUST = True
+except ImportError:
+    HAVE_RUST = False
+
+
+@unittest.skipUnless(HAVE_RUST, "Rust extension not built")
+class TestRealRustMath(unittest.TestCase):
+    def test_no_wrap(self):
+        self.assertEqual(dol8_core._delta_uj_for_test(1000, 2000, 0), 1000.0)
+
+    def test_wrap_known_max(self):
+        self.assertEqual(dol8_core._delta_uj_for_test(9000, 500, 10000), 1500.0)
+
+    def test_wrap_without_max_raises(self):
+        with self.assertRaises(RuntimeError):
+            dol8_core._delta_uj_for_test(9000, 500, 0)
 
 
 if __name__ == "__main__":
