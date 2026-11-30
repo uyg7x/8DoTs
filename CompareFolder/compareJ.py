@@ -280,6 +280,9 @@ def main() -> int:
             f"threshold {args.threshold:.2f}%"
         )
         return EXIT_FAIL
+    if verdict.gate_action == "refuse":
+        print(f"[REFUSED] {verdict.reason}", file=sys.stderr)
+        return EXIT_ERROR
     if verdict.gate_action == "advisory":
         # Advisory is a pass with a visible warning.
         print(f"[ADVISORY] {verdict.reason}")

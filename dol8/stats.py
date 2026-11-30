@@ -219,6 +219,22 @@ def regression_verdict(
          This is what prevents a Windows Tier E runner from blocking a PR
          on noise.
     """
+    if (
+        old.n == 0
+        or new.n == 0
+        or (abs(old.mean) < 1e-12 and old.stddev == 0.0)
+        or (abs(new.mean) < 1e-12 and new.stddev == 0.0)
+    ):
+        return RegressionVerdict(
+            delta=0.0,
+            delta_pct=0.0,
+            combined_stddev=0.0,
+            is_inconclusive=True,
+            confidence="LOW",
+            gate_action="refuse",
+            reason="no valid measurement (empty or all-zero samples); refusing verdict",
+        )
+
     delta = new.mean - old.mean
     delta_pct = (delta / old.mean * 100.0) if abs(old.mean) > 1e-12 else 0.0
 
