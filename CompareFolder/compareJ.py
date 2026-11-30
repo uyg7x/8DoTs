@@ -290,22 +290,6 @@ def main() -> int:
     print(f"[PASSED] {verdict.reason}")
     return EXIT_OK
 
-    # --- 8. Structured Logging (for CI/CD) ---
-    log_entry = {
-        "event": "dol8_gate_result",
-        "tier": tier_info.tier,
-        "metric": tier_info.metric,
-        "delta_pct": round(verdict.delta_pct, 2),
-        "confidence": verdict.confidence,
-        "gate_action": verdict.gate_action,
-        "exit_code": EXIT_FAIL if verdict.gate_action == "fail" else EXIT_OK
-    }
-    print(f"[LOG] {json.dumps(log_entry)}")
-
-    if verdict.gate_action == "fail":
-        return EXIT_FAIL
-    return EXIT_OK
-
 if __name__ == "__main__":
     sys.exit(main())
     
