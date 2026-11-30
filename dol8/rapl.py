@@ -1,6 +1,7 @@
 import sys
 import time
-from typing import Dict
+from pathlib import Path
+from typing import Dict, Optional
 
 UDEV_FIX = "Check your permissions. Try: sudo chmod -R a+r /sys/class/powercap/"
 
@@ -73,8 +74,22 @@ class RAPLReader:
         }
 
     def ranges(self) -> Dict[str, int]:
-        domains = self.read_all().keys()
-        return {domain: 262143328850 for domain in domains}
+        """Read max_energy_range_uj per domain. NEVER hardcode a width:
+        Intel client ~262143328850 uJ (~2^38), DRAM ~65000000 uJ."""
+        out: Dict[str, int] = {}
+        base = Path(self.root)
+        for pkg in sorted(base.glob("intel-rapl:*")):
+            if pkg.name.count(":") > 1:
+                continue
+            for d in [pkg] + sorted(pkg.glob("intel-rapl:*")):
+                name_f, max_f = d / "name", d / "max_energy_range_uj"
+                name = name_f.read_text().strip() if name_f.exists() else d.name
+                if not max_f.exists():
+                    raise RaplUnavailable(f"max_energy_range_uj missing for {d}")
+                out[name] = int(max_f.read_text().strip())
+        if not out:
+            raise RaplUnavailable("no RAPL domains found")
+        return out
 
     @staticmethod
     def delta(start: Dict[str, int], end: Dict[str, int], ranges: Dict[str, int]) -> Dict[str, float]:
@@ -90,5 +105,22 @@ class RAPLReader:
                 deltas[domain] = delta_uj / 1_000_000.0
         return deltas
 
-def total_energy_joules(per_domain_joules: Dict[str, float]) -> float:
-    return sum(per_domain_joules.values())
+def _vendor() -> str:
+    try:
+        for line in Path("/proc/cpuinfo").read_text().splitlines():
+            if line.lower().startswith("vendor_id"):
+                v = line.split(":", 1)[1].strip().lower()
+                return ("amd" if "amd" in v else "intel" if "intel" in v else "unknown")
+    except OSError:
+        pass
+    return "unknown"
+
+
+def total_energy_joules(per_domain_joules: Dict[str, float], vendor: Optional[str] = None) -> float:
+    """Mirror lib.rs: package-* plus dram on Intel only. Summing core/uncore
+    on top of package double-counts."""
+    vendor = vendor or _vendor()
+    total = sum(v for k, v in per_domain_joules.items() if k.startswith("package"))
+    if vendor == "intel":
+        total += sum(v for k, v in per_domain_joules.items() if k == "dram")
+    return total
