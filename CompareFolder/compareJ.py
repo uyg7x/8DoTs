@@ -72,7 +72,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="number of runs per side (default 10; do not go below 5)",
     )
     p.add_argument(
-        "--baseline", help="path to baseline JSON for cross-tier safety check"
+        "--baseline-tier-check",
+        help=(
+            "path to baseline JSON: checks the tier matches this machine's "
+            "tier only; values in the file are NOT compared"
+        ),
     )
     p.add_argument(
         "--json", dest="json_path", help="write structured result JSON here"
@@ -142,12 +146,12 @@ def main() -> int:
     )
 
     # --- 2. Cross-tier baseline safety -----------------------------------
-    if args.baseline and os.path.exists(args.baseline):
+    if args.baseline_tier_check and os.path.exists(args.baseline_tier_check):
         try:
-            with open(args.baseline, "r") as f:
+            with open(args.baseline_tier_check, "r") as f:
                 baseline = json.load(f)
         except (OSError, ValueError) as exc:
-            return _fail(f"could not read baseline JSON {args.baseline}: {exc}")
+            return _fail(f"could not read baseline JSON {args.baseline_tier_check}: {exc}")
         baseline_tier = baseline.get("tier", "UNKNOWN")
         if baseline_tier != tier_info.tier:
             print(
