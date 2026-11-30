@@ -193,7 +193,7 @@ def main() -> int:
     payload = {
         "schema_version": 3,
         "tool": "dol8",
-        "tool_version": "0.2.0",
+        "tool_version": "0.4.0",
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "commit_sha": _git_sha(),
         "os": platform.platform(),
