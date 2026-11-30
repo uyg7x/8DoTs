@@ -184,19 +184,7 @@ def get_current_tier() -> TierInfo:
             notes="bare-metal Linux RAPL; exact Joules",
         )
 
-    if _ipmi_available():
-        # Bare-metal cloud instance with a BMC (e.g. AWS *.metal).
-        return TierInfo(
-            tier="B",
-            name="ipmi",
-            metric="node_watts_avg",
-            confidence="HIGH_PROXY",
-            source="ipmi-dcmi",
-            cpu_vendor=vendor,
-            is_vm=vm,
-            notes="whole-node watts via BMC; prorate to app via CPU time",
-        )
-
+    # Tier B disabled: engine has no IPMI implementation. See FIXES.md Task 2.2.
     if _perf_available():
         return TierInfo(
             tier="D",
