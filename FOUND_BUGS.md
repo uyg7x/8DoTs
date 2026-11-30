@@ -13,3 +13,11 @@ Bugs found while executing FIXES.md that are not part of any task, logged per gr
   which does not exist in the Rust module (the real API is `run_comparison`).
   The function would raise AttributeError on every call. No caller found.
   Follow-up: wire it to `run_comparison` or delete the function.
+
+## Found during Phase 3 (Task 3.1)
+
+- Real CPU time is still unimplemented (FIXES.md Phase 8): Tier E measures
+  wall time via `Instant::now()`. Follow-up: `wait4`/`rusage` on Linux,
+  `GetProcessTimes` on Windows. `calibrate.py` also stores wall time in a
+  variable named `cpu_time` when building calibration features — same
+  mislabeling, left alone per ground rule 1.

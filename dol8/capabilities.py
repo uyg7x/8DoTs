@@ -197,11 +197,11 @@ def get_current_tier() -> TierInfo:
             notes="perf hardware counters; calibration required for Joules",
         )
 
-    # Last resort: CPU time. Always works on any OS, but the noisiest metric.
+    # Last resort: wall-clock time. Always works on any OS, but the noisiest metric.
     return TierInfo(
         tier="E",
-        name="cpu_time",
-        metric="cpu_time_s",
+        name="wall_time",
+        metric="wall_time_s",
         confidence="LOW_PROXY",
         source="wall-clock-time",
         cpu_vendor=vendor,

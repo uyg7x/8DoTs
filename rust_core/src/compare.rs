@@ -85,7 +85,7 @@ fn measure_folder(
         let v = match tier {
             "A" => measure_tier_a(&script_path, folder_path, python_exe, reader, timeout_secs)?,
             "D" => measure_tier_d_perf(&script_path, folder_path, python_exe, timeout_secs)?,
-            _ => measure_tier_e_cpu_time(&script_path, folder_path, python_exe, timeout_secs)?,
+            _ => measure_tier_e_wall_time(&script_path, folder_path, python_exe, timeout_secs)?,
         };
         println!("{:.4}", v);
         samples.push(v);
@@ -180,7 +180,7 @@ fn parse_perf_output(s: &str) -> Result<(u64, u64, u64), RaplError> {
     }
 }
 
-fn measure_tier_e_cpu_time(
+fn measure_tier_e_wall_time(
     script_path: &Path,
     folder_path: &Path,
     python_exe: &str,

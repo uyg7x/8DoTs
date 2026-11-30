@@ -224,8 +224,8 @@ def main() -> int:
             if tier_info.metric in ("proxy_count", "instructions")
             else None
         ),
-        "cpu_time_s": (
-            new_stats.mean if tier_info.metric == "cpu_time_s" else None
+        "wall_time_s": (
+            new_stats.mean if tier_info.metric == "wall_time_s" else None
         ),
     }
 
