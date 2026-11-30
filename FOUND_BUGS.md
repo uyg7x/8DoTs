@@ -30,3 +30,21 @@ Bugs found while executing FIXES.md that are not part of any task, logged per gr
   estimate, so refusing is correct. Implemented the guard as
   `n < 2` (covers empty) plus the all-zero checks, and widened the reason
   string accordingly. All other behavior of `regression_verdict` unchanged.
+
+## Phase 8 — deferred (do NOT implement in this pass)
+
+From FIXES.md Phase 8, logged here as follow-ups:
+
+- Interleaved A/B run order (currently all-old -> cooldown -> all-new;
+  systematic thermal confound).
+- Real CPU time via `wait4` on Linux / `GetProcessTimes` on Windows
+  (Tier E currently reports wall time; see Phase 3 note above).
+- 50 ms `try_wait` polling in `spawn_cmd` -> up to 10% quantization error
+  on a 0.5 s script vs a 5% gate threshold.
+- `calibration.json` is written by `calibrate.py` but read by nothing;
+  Tier D uses hardcoded `instructions + 5*cache_misses`.
+- Dashboard (`dol8/dashboard.py`): `t0`, `cumulative_j`, `_LAST_RAPL_SNAP`
+  never reset on `/start`; `ESTIMATED_TDP_W = 65.0` is an assumed constant;
+  `/start` doesn't launch a workload.
+- Move the 10 Hz sampling loop from `dol8/poller.py` into Rust with the GIL
+  released.
