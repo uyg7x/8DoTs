@@ -22,7 +22,14 @@ pub fn run_comparison(
     python_exe: &str,
     tier: &str,
     timeout_secs: u64,
-) -> PyResult<(Vec<f64>, Vec<f64>)> {
+) -> PyResult<(Vec<f64>, Vec<f64>, String)> {
+    // The tier the measure_folder match arms will actually execute: an
+    // unknown tier string falls through to Tier E.
+    let actual_tier = match tier {
+        "A" => "A".to_string(),
+        "D" => "D".to_string(),
+        _ => "E".to_string(),
+    };
     let old_path = PathBuf::from(old_dir)
         .canonicalize()
         .map_err(|e| PyValueError::new_err(format!("invalid old path: {}", e)))?;
@@ -65,7 +72,7 @@ pub fn run_comparison(
         &new_path, entry_file, runs, python_exe, tier, reader.as_ref(), timeout_secs,
     ).map_err(|e| PyRuntimeError::new_err(e.0))?;
 
-    Ok((old_samples, new_samples))
+    Ok((old_samples, new_samples, actual_tier))
 }
 
 fn measure_folder(

@@ -165,7 +165,7 @@ def main() -> int:
 
     # --- 3. Run the engine -----------------------------------------------
     try:
-        old_samples, new_samples = dol8_core.run_comparison(
+        old_samples, new_samples, used_tier = dol8_core.run_comparison(
             args.old_dir,
             args.new_dir,
             args.entry,
@@ -199,7 +199,7 @@ def main() -> int:
         "os": platform.platform(),
         "cpu_vendor": tier_info.cpu_vendor,
         "is_vm": tier_info.is_vm,
-        "tier": tier_info.tier,
+        "tier": used_tier,
         "tier_name": tier_info.name,
         "metric": tier_info.metric,
         "source": tier_info.source,
