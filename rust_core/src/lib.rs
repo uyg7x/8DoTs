@@ -19,7 +19,13 @@ impl From<std::io::Error> for RaplError {
 }
 
 struct Domain {
+    /// Pretty name from the `name` file, e.g. "package-0" or "dram".
+    /// Multiple sockets can expose subdomains with the SAME name.
     name: String,
+    /// Sysfs directory name, e.g. "intel-rapl:0:2" — unique per domain.
+    /// Used for all HashMap keys; `name` is only for vendor summation rules
+    /// and display.
+    key: String,
     energy_uj_path: PathBuf,
     max_range_uj_path: PathBuf,
 }
@@ -86,6 +92,7 @@ impl RaplReader {
             let pkg_name = read_domain_name(&pkg_dir).unwrap_or_else(|| name.clone());
             domains.push(Domain {
                 name: pkg_name.clone(),
+                key: name.clone(),
                 energy_uj_path: pkg_dir.join("energy_uj"),
                 max_range_uj_path: pkg_dir.join("max_energy_range_uj"),
             });
@@ -103,6 +110,7 @@ impl RaplReader {
                     let pretty = read_domain_name(&sub_dir).unwrap_or_else(|| sub_name.clone());
                     domains.push(Domain {
                         name: pretty,
+                        key: sub_name.clone(),
                         energy_uj_path: sub_dir.join("energy_uj"),
                         max_range_uj_path: sub_dir.join("max_energy_range_uj"),
                     });
@@ -120,7 +128,7 @@ impl RaplReader {
                 .ok()
                 .and_then(|s| s.trim().parse::<u64>().ok())
                 .unwrap_or(0);
-            max_range_uj.insert(d.name.clone(), m);
+            max_range_uj.insert(d.key.clone(), m);
         }
 
         Ok(RaplReader { domains, max_range_uj, vendor })
@@ -133,7 +141,7 @@ impl RaplReader {
             let v = raw.trim().parse::<u64>().map_err(|e| {
                 RaplError(format!("bad energy_uj in {}: {}", d.energy_uj_path.display(), e))
             })?;
-            out.insert(d.name.clone(), v);
+            out.insert(d.key.clone(), v);
         }
         Ok(out)
     }
@@ -150,14 +158,15 @@ impl RaplReader {
             if !d.name.starts_with("package") {
                 continue;
             }
-            total += self.delta_uj(&d.name, start, end)?;
-            used.push(d.name.clone());
+            total += self.delta_uj(&d.key, start, end)?;
+            used.push(d.key.clone());
         }
 
         if self.vendor == "intel" {
             for d in &self.domains {
-                if d.name == "dram" && !used.contains(&d.name) {
-                    total += self.delta_uj(&d.name, start, end)?;
+                if d.name == "dram" && !used.contains(&d.key) {
+                    total += self.delta_uj(&d.key, start, end)?;
+                    used.push(d.key.clone());
                 }
             }
         }
@@ -167,20 +176,20 @@ impl RaplReader {
 
     fn delta_uj(
         &self,
-        name: &str,
+        key: &str,
         start: &HashMap<String, u64>,
         end: &HashMap<String, u64>,
     ) -> Result<f64, RaplError> {
-        let s = *start.get(name).ok_or_else(|| RaplError(format!("missing start reading for {}", name)))?;
-        let e = *end.get(name).ok_or_else(|| RaplError(format!("missing end reading for {}", name)))?;
+        let s = *start.get(key).ok_or_else(|| RaplError(format!("missing start reading for {}", key)))?;
+        let e = *end.get(key).ok_or_else(|| RaplError(format!("missing end reading for {}", key)))?;
 
         if e >= s {
             Ok((e - s) as f64)
         } else {
-            let max = self.max_range_uj.get(name).copied().filter(|&m| m > 0)
+            let max = self.max_range_uj.get(key).copied().filter(|&m| m > 0)
                 .ok_or_else(|| RaplError(format!(
                     "counter wrapped for {} but max_energy_range_uj is unreadable; \
-                     refusing to guess a delta", name)))?;
+                     refusing to guess a delta", key)))?;
             Ok(((max - s) + e) as f64)
         }
     }
