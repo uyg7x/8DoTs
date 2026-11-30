@@ -211,9 +211,21 @@ fn detect_cpu_vendor() -> Option<String> {
     }
 }
 
+#[pyfunction]
+pub fn _delta_uj_for_test(start: u64, end: u64, max_range: u64) -> PyResult<f64> {
+    if end >= start {
+        return Ok((end - start) as f64);
+    }
+    if max_range == 0 {
+        return Err(PyRuntimeError::new_err("max_range required"));
+    }
+    Ok(((max_range - start) + end) as f64)
+}
+
 #[pymodule]
 fn dol8_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<RaplReader>()?;
     m.add_function(wrap_pyfunction!(compare::run_comparison, m)?)?;
+    m.add_function(wrap_pyfunction!(_delta_uj_for_test, m)?)?;
     Ok(())
 }
