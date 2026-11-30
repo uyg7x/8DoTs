@@ -44,3 +44,5 @@ Cargo.lock
 # OS
 .DS_Store
 Thumbs.db
+# Scratch working area (untracked)
+.scratch-mv/
