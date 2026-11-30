@@ -177,23 +177,11 @@ impl RaplReader {
         if e >= s {
             Ok((e - s) as f64)
         } else {
-            // Wraparound occurred. We MUST know the max range to calculate it safely.
-            let max = self.max_range_uj.get(name).copied().filter(|&m| m > 0);
-            
-            match max {
-                Some(max_val) => Ok(((max_val - s) + e) as f64),
-                None => {
-                    if self.vendor == "amd" {
-                        // Fail loudly instead of returning 18 Terajoules
-                        Err(RaplError(
-                            "AMD RAPL counter wrapped, but max_energy_range_uj is missing. Refusing to calculate an incorrect delta.".into()
-                        ))
-                    } else {
-                        // Intel's 32-bit register fallback is mathematically safe
-                        Ok((((u32::MAX as u64) - s) + e) as f64)
-                    }
-                }
-            }
+            let max = self.max_range_uj.get(name).copied().filter(|&m| m > 0)
+                .ok_or_else(|| RaplError(format!(
+                    "counter wrapped for {} but max_energy_range_uj is unreadable; \
+                     refusing to guess a delta", name)))?;
+            Ok(((max - s) + e) as f64)
         }
     }
 }
