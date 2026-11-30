@@ -36,3 +36,7 @@ dol8_result_*.json
 # OS
 .DS_Store
 Thumbs.db
+*.pdb
+.fix-baseline-sha
+dol8/calibration.json
+*.whl
