@@ -38,7 +38,7 @@ sys.path.insert(0, ROOT_DIR)
 
 # Rust extension is required; no fallback for this one.
 try:
-    import dol8_core  # type: ignore
+    from dol8 import dol8_core  # type: ignore
 except ImportError as exc:
     print(f"[ERROR] could not import dol8_core (Rust extension): {exc}", file=sys.stderr)
     print(
@@ -47,32 +47,8 @@ except ImportError as exc:
     )
     sys.exit(2)
 
-# capabilities and stats are pure Python. Try the normal package import
-# first; if it fails (typically because dol8/__init__.py imports
-# PowerProfiler from runner.py and runner.py imports the old stats.py
-# API), fall back to loading the two files directly so the comparison
-# CLI keeps working while you fix the rest of the project.
-import importlib.util
-
-
-def _load_submodule(dotted_name: str, rel_path: str):
-    spec = importlib.util.spec_from_file_location(
-        dotted_name, os.path.join(ROOT_DIR, rel_path)
-    )
-    if spec is None or spec.loader is None:
-        raise ImportError(f"could not locate {rel_path}")
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[dotted_name] = mod
-    spec.loader.exec_module(mod)
-    return mod
-
-
-try:
-    from dol8 import capabilities as capabilities  # noqa: F401
-    from dol8 import stats as stats_mod  # noqa: F401
-except Exception:
-    capabilities = _load_submodule("dol8.capabilities", "dol8/capabilities.py")
-    stats_mod = _load_submodule("dol8.stats", "dol8/stats.py")
+from dol8 import capabilities as capabilities  # noqa: F401
+from dol8 import stats as stats_mod  # noqa: F401
 
 
 EXIT_OK = 0
@@ -96,7 +72,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="number of runs per side (default 10; do not go below 5)",
     )
     p.add_argument(
-        "--baseline", help="path to baseline JSON for cross-tier safety check"
+        "--baseline-tier-check",
+        help=(
+            "path to baseline JSON: checks the tier matches this machine's "
+            "tier only; values in the file are NOT compared"
+        ),
     )
     p.add_argument(
         "--json", dest="json_path", help="write structured result JSON here"
@@ -166,12 +146,12 @@ def main() -> int:
     )
 
     # --- 2. Cross-tier baseline safety -----------------------------------
-    if args.baseline and os.path.exists(args.baseline):
+    if args.baseline_tier_check and os.path.exists(args.baseline_tier_check):
         try:
-            with open(args.baseline, "r") as f:
+            with open(args.baseline_tier_check, "r") as f:
                 baseline = json.load(f)
         except (OSError, ValueError) as exc:
-            return _fail(f"could not read baseline JSON {args.baseline}: {exc}")
+            return _fail(f"could not read baseline JSON {args.baseline_tier_check}: {exc}")
         baseline_tier = baseline.get("tier", "UNKNOWN")
         if baseline_tier != tier_info.tier:
             print(
@@ -189,7 +169,7 @@ def main() -> int:
 
     # --- 3. Run the engine -----------------------------------------------
     try:
-        old_samples, new_samples = dol8_core.run_comparison(
+        old_samples, new_samples, used_tier = dol8_core.run_comparison(
             args.old_dir,
             args.new_dir,
             args.entry,
@@ -217,13 +197,13 @@ def main() -> int:
     payload = {
         "schema_version": 3,
         "tool": "dol8",
-        "tool_version": "0.2.0",
+        "tool_version": "0.4.0",
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "commit_sha": _git_sha(),
         "os": platform.platform(),
         "cpu_vendor": tier_info.cpu_vendor,
         "is_vm": tier_info.is_vm,
-        "tier": tier_info.tier,
+        "tier": used_tier,
         "tier_name": tier_info.name,
         "metric": tier_info.metric,
         "source": tier_info.source,
@@ -248,8 +228,8 @@ def main() -> int:
             if tier_info.metric in ("proxy_count", "instructions")
             else None
         ),
-        "cpu_time_s": (
-            new_stats.mean if tier_info.metric == "cpu_time_s" else None
+        "wall_time_s": (
+            new_stats.mean if tier_info.metric == "wall_time_s" else None
         ),
     }
 
@@ -304,27 +284,14 @@ def main() -> int:
             f"threshold {args.threshold:.2f}%"
         )
         return EXIT_FAIL
+    if verdict.gate_action == "refuse":
+        print(f"[REFUSED] {verdict.reason}", file=sys.stderr)
+        return EXIT_ERROR
     if verdict.gate_action == "advisory":
         # Advisory is a pass with a visible warning.
         print(f"[ADVISORY] {verdict.reason}")
         return EXIT_OK
     print(f"[PASSED] {verdict.reason}")
-    return EXIT_OK
-
-    # --- 8. Structured Logging (for CI/CD) ---
-    log_entry = {
-        "event": "dol8_gate_result",
-        "tier": tier_info.tier,
-        "metric": tier_info.metric,
-        "delta_pct": round(verdict.delta_pct, 2),
-        "confidence": verdict.confidence,
-        "gate_action": verdict.gate_action,
-        "exit_code": EXIT_FAIL if verdict.gate_action == "fail" else EXIT_OK
-    }
-    print(f"[LOG] {json.dumps(log_entry)}")
-
-    if verdict.gate_action == "fail":
-        return EXIT_FAIL
     return EXIT_OK
 
 if __name__ == "__main__":

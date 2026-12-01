@@ -96,7 +96,7 @@ reason: regression -4.49% within threshold 15.00%
 [PASSED] regression -4.49% within threshold 15.00%</code></pre></div>
             </article>
             <article class="slide" role="group" aria-roledescription="slide" aria-label="2 of 3" hidden>
-              <div class="slide-terminal"><pre><code>$ python ChcekUrl/URL_8DoTs.py https://example.com
+              <div class="slide-terminal"><pre><code>$ python CheckUrl/URL_8DoTs.py https://example.com
 ==============================================================================================
    8DoTs AUTOMATED WEB ENERGY REPORT + INTELLIGENT ADVISOR
 ==============================================================================================
@@ -540,7 +540,7 @@ Energy Delta:  <span class="good">-39.95% (-9.660 Joules)</span>
               </div>
             </div>
           </div>
-          <div class="code-wrap"><pre class="code-block">python ChcekUrl/URL_8DoTs.py   # interactive: prompts for a URL, then profiles headless Chromium</pre></div>
+          <div class="code-wrap"><pre class="code-block">python CheckUrl/URL_8DoTs.py   # interactive: prompts for a URL, then profiles headless Chromium</pre></div>
         </section>
 
 
@@ -739,7 +739,7 @@ Energy Delta:  <span class="good">-39.95% (-9.660 Joules)</span>
   cli.py        run / compare / watch / boot-energy / doctor / gate
   doctor.py     environment checks for RAPL and optional sensors</div><div class="module-map"><span class="accent">rust_core/</span>
   dol8_core     Rust crate (PyO3): RaplReader counter reads + comparison engine
-  compare.rs    native folder A/B comparison with timeout handling</div><div class="module-map"><span class="accent">ChcekUrl/</span>
+  compare.rs    native folder A/B comparison with timeout handling</div><div class="module-map"><span class="accent">CheckUrl/</span>
   URL_8DoTs.py  web energy profiler: headless browser, DOM bloat scan</div><div class="module-map"><span class="accent">CompareFolder/</span>
   compareJ.py   folder A/B gate tool: schema v3 JSON, confidence gating,
                 cross-tier baseline safety (exit 3 on mismatch)</div><div class="module-map"><span class="accent">tests/ + calibrate.py</span>
@@ -1000,44 +1000,5 @@ python -m pytest</pre></div>
   <script src="assets/js/main.5705a1b43b.js" defer></script>
   <script src="assets/js/slideshow.c877fab2aa.js" defer></script>
   <script src="assets/js/docs-nav.0fe8c8a76f.js" defer></script>
-    <!-- Router Script to fix tab switching -->
-  <script>
-    document.addEventListener('DOMContentLoaded', function() {
-      function switchTab() {
-        // 1. Get the current hash, or default to 'home'
-        var hash = window.location.hash.replace('#', '') || 'home';
-        
-        // 2. Hide all view panels
-        var panels = document.querySelectorAll('[data-view-panel]');
-        panels.forEach(function(panel) {
-          panel.hidden = true;
-          panel.classList.remove('is-active');
-        });
-        
-        // 3. Show the target panel
-        var targetPanel = document.querySelector('[data-view-panel="' + hash + '"]');
-        if (targetPanel) {
-          targetPanel.hidden = false;
-          targetPanel.classList.add('is-active');
-        }
-        
-        // 4. Update the active state on the navigation links
-        var navLinks = document.querySelectorAll('[data-view-link]');
-        navLinks.forEach(function(link) {
-          link.removeAttribute('aria-current');
-          if (link.getAttribute('data-view-link') === hash) {
-            link.setAttribute('aria-current', 'page');
-          }
-        });
-      }
-
-      // Run on page load (e.g. if someone goes directly to index.html#feature)
-      switchTab();
-
-      // Run whenever a link is clicked (when the URL hash changes)
-      window.addEventListener('hashchange', switchTab);
-    });
-  </script>
-</body>
 </body>
 </html>

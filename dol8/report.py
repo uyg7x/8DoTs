@@ -10,7 +10,7 @@ import textwrap
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Mapping, Optional
 
-TOOL_VERSION = "0.1.0"
+TOOL_VERSION = "0.4.0"
 
 
 def render_terminal(result: Mapping[str, Any]) -> str:

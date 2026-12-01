@@ -25,22 +25,18 @@ Thumbs.db
 # --- Custom / Local folders ---
 .kilo/
 
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.egg-info/
-.venv/
-env/
+# Scratch working area (untracked)
+.scratch-mv/
 
-# Rust
-target/
-Cargo.lock
-
-# DoL8 Outputs
-*.json
+# DoL8 Outputs (baseline fixtures under tests/ stay tracked)
 *.csv
+result.json
+dol8_result_*.json
 
 # OS
 .DS_Store
 Thumbs.db
+*.pdb
+.fix-baseline-sha
+dol8/calibration.json
+*.whl

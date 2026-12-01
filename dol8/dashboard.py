@@ -67,7 +67,7 @@ LOCK = threading.Lock()
 _RAPL = None
 _LAST_RAPL_SNAP = None
 try:
-    import dol8_core
+    from dol8 import dol8_core
     if capabilities._rapl_available():
         _RAPL = dol8_core.RaplReader("/sys/class/powercap")
 except Exception:

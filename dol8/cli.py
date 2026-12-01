@@ -88,9 +88,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return 1
         print(result.render())
         return 0 if result.ready else 1
-    if not _platform_supported():
-        print("DoL8 v1 requires Linux bare metal with powercap RAPL support.", file=sys.stderr)
-        return 1
+    
     try:
         if args.command == "run":
             return _run_command(args)
@@ -110,9 +108,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     return 1
 
 
-def _platform_supported() -> bool:
-    """Return whether the current host matches the v1 Linux-only contract."""
-    return sys.platform.startswith("linux")
+
 
 
 def _run_command(args: argparse.Namespace) -> int:
