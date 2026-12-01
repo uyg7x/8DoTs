@@ -28,5 +28,5 @@ module-name = "dol8.dol8_core"
 
 manifest-path = "rust_core/Cargo.toml"
 
-manifest-path = "rust_core/Cargo.toml"
+
 
