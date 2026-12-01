@@ -30,6 +30,11 @@ Thumbs.db
 .kilo/
 
 
+
+# Scratch working area (untracked)
+.scratch-mv/
+
+=======
 # Scratch working area (untracked)
 .scratch-mv/
 
@@ -47,7 +52,9 @@ Thumbs.db
 .fix-baseline-sha
 dol8/calibration.json
 *.whl
+
 .fix-baseline-sha
 dol8/calibration.json
 *.whl
 dist/
+

@@ -66,9 +66,8 @@ def parse_perf_output(stderr):
 
 def measure_combined(script_path):
     """Run the script ONCE under perf, while measuring RAPL around it."""
-    import dol8_core
-    reader = dol8_core.RaplReader("/sys/class/powercap")
-    
+    from dol8 import dol8_core
+    reader = dol8_core.RaplReader("/sys/class/powercap")    
     # Take RAPL snapshot BEFORE starting
     start_snap = reader.read_all()
     start_time = time.perf_counter()

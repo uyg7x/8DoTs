@@ -25,4 +25,8 @@ dol8 = "dol8.cli:entrypoint"
 [tool.maturin]
 python-source = "."
 module-name = "dol8.dol8_core"
+
 manifest-path = "rust_core/Cargo.toml"
+
+manifest-path = "rust_core/Cargo.toml"
+
