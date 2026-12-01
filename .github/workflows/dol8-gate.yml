@@ -3,40 +3,31 @@ name: dol8 gate
 on: [pull_request, push]
 
 jobs:
-  gate:
-    runs-on: ubuntu-latest
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-
       - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --workspace
+      - run: cargo build --release --workspace
 
-      - name: Build
+  gate:
+    needs: test
+    runs-on: ubuntu-latest   # GitHub runners are VMs → Tier D/E advisory only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Advisory comparison
         run: |
-          python -m venv .venv
-          . .venv/bin/activate
-          pip install maturin psutil pytest
-          maturin develop --release
-
-      - name: Tests
-        run: |
-          . .venv/bin/activate
-          python -m pytest tests/ -q
-
-      - name: Comparison (advisory on hosted runners)
-        run: |
-          . .venv/bin/activate
-          python CompareFolder/compareJ.py \
+          cargo build --release
+          ./target/release/dol8 compare-folders \
             tests/baseline/old_project tests/baseline/new_project \
             --entry main.py --runs 10 --threshold 5.0 \
             --min-confidence HIGH --timeout 60 --json result.json
-
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: dol8-result, path: result.json }
-
-# A hard-gating self-hosted bare-metal job should only be added once a real
-# bare-metal runner exists; 'self-hosted-bare-metal' matches no GitHub-hosted
-# runner and would queue forever.

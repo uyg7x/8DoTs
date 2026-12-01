@@ -1,0 +1,17 @@
+[workspace]
+members = ["crates/dol8-core", "crates/dol8-cli"]
+# The PyO3 shim (rust_core) keeps its own build until Python parity is proven;
+# it is excluded so it can still be built with maturin.
+exclude = ["rust_core"]
+resolver = "2"
+
+[workspace.package]
+version = "0.5.0"
+edition = "2021"
+license = "MIT"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
