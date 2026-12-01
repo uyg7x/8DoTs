@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [
-    { name = "Your Name", email = "you@example.com" }
+    { name = "uyg7x", email = "Dharmendrakushwaha1137@gmail.com" }
 ]
 dependencies = [
     "psutil>=5.9"
@@ -25,4 +25,8 @@ dol8 = "dol8.cli:entrypoint"
 [tool.maturin]
 python-source = "."
 module-name = "dol8.dol8_core"
+
 manifest-path = "rust_core/Cargo.toml"
+
+manifest-path = "rust_core/Cargo.toml"
+

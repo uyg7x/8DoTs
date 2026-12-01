@@ -4,47 +4,34 @@
 
                                            Every program leaves a delta. Measure it.
 
+                        > To measure time is to see the form. To measure energy is to know the                       truth.
 
+                                **समय मापने से रूप दिखता है, ऊर्जा मापने से सत्य ज्ञात होता है।**
 
-                           > To measure time is to see the form. To measure energy is to know the truth.
-
-                                    **समय मापने से रूप दिखता है, ऊर्जा मापने से सत्य ज्ञात होता है।**
-
-                                                    **测时见形，测能知真**
+                                                **测时见形，测能知真**
 
 ```text
-                                                             ██████╗  ██████╗ ██╗
-                                                             ██╔══██╗██╔══██╗██║
-                                                             ██║  ██║██║  ██║██║
-                                                             ██║  ██║██║  ██║██║
-                                                             ██████╔╝╚██████╔╝██████╗
-                                                                   ╚═════╝ ╚═════╝ ╚═════╝
-                                                                    ██████╗
-                                                                   ██╔═══██╗
-                                                                   ██║   ██║
-                                                                   ╚██████╔╝
-                                                                   ██╔═══██╗
-                                                                   ╚██████╔╝
+                                   ██████╗  ██████╗ ██╗
+                                   ██╔══██╗██╔══██╗██║
+                                   ██║  ██║██║  ██║██║
+                                   ██║  ██║██║  ██║██║
+                                   ██████╔╝╚██████╔╝██████╗
+                                    ╚═════╝ ╚═════╝ ╚═════╝
+                                          ██████╗
+                                          ██╔═══██╗
+                                          ██║   ██║
+                                          ╚██████╔╝
+                                          ██╔═══██╗
+                                          ╚██████╔╝
 ```
 
+[![CI Energy Gate](https://github.com/uyg7x/8DoTs/actions/workflows/dol8-gate.yml/badge.svg)](https://github.com/uyg7x/8DoTs/actions/workflows/dol8-gate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
-[![Platform](https://img.shields.io/badge/platform-Linux_Bare_Metal-green.svg)](https://www.linux.org/)
-[![Backend Profiling](https://img.shields.io/badge/Backend-Profiling-2783DE)](https://github.com/uyg7x/8DoTs)
-[![Folder A/B Testing](https://img.shields.io/badge/Folder-A%2FB_Testing-D5803B)](https://github.com/uyg7x/8DoTs)
-[![Web Profiling](https://img.shields.io/badge/Web-Profiling-46A171)](https://github.com/uyg7x/8DoTs)
+[![Platform](https://img.shields.io/badge/platform-Linux_Bare_Metal-green.svg)](https://www.kernel.org/)
 
 > [!TIP]
 > Measure energy in joules, detect thermal impact, compare implementations, and uncover frontend bloat.
-
----
-
-## Video Tutorial
-
-<!-- Replace YOUTUBE_VIDEO_ID below with your actual YouTube video ID, then uncomment the next line. -->
-<!-- [![Watch the 8DoTs Usage Tutorial](https://img.youtube.com/vi/YOUTUBE_VIDEO_ID/maxresdefault.jpg)](https://www.youtube.com/watch?v=YOUTUBE_VIDEO_ID) -->
-
-> A complete video walkthrough showing how to install and use the 8DoTs modules will appear here.
 
 ---
 
@@ -64,8 +51,8 @@
 12. [Pillar 3: Web Energy Profiler (Frontend/JS)](#pillar-3-web-energy-profiler-frontendjs)
 13. [CI/CD Energy Regression Gate](#cicd-energy-regression-gate)
 14. [Understanding the Output](#understanding-the-output)
-15. [Visualizing the Output](#visualizing-the-output)
-16. [Testing and Demo Video](#testing-and-demo-video)
+15. [Measurement Tiers](#measurement-tiers)
+16. [More dol8 Commands](#more-dol8-commands)
 17. [Use Cases](#use-cases)
 18. [Future Vision](#future-vision)
 19. [Limitations and Solutions](#limitations-and-solutions)
@@ -170,7 +157,7 @@ Energy inefficiency in software is a silent budget killer at scale. 8DoTs provid
 
 - **Lower cloud bills.** Every run reports its energy in joules and kWh with an estimated cost, so fleet-level savings become a number you can act on rather than a vague aspiration. Energy is one of the few cloud cost levers that requires no architecture change - just better code.
 
-- **Enterprise example:** If a data-processing microservice runs 10,000 times a day per instance across a fleet of 500 cloud instances, reducing its energy footprint by just 800 joules per run saves approximately 1.46 terajoules per year. That equals roughly 405,000 kWh of wasted electricity, translating to over $60,000 saved annually (at $0.15/kWh) on pure compute waste for a single service. Multiply this across a typical microservice estate and the numbers become one of the easiest cost-reduction wins available to a platform team.
+- **Illustrative scenario (not a measured case study).** With stated assumptions - a data-processing microservice that runs 10,000 times a day per instance across a fleet of 500 cloud instances, and an 800-joules-per-run reduction - the arithmetic works out to roughly 405,000 kWh per year, or about $60,800 annually at $0.15/kWh. These are stated assumptions multiplied out, not measured results; run 8DoTs on your own workload to get real numbers for your fleet.
 
 - **Sustainability reporting.** Each measurement carries an SCI-aligned CO2 estimate derived from the measured energy - not a guess based on averages - ready to feed carbon reporting, sustainability dashboards, and science-based target tracking.
 
@@ -181,8 +168,6 @@ Energy inefficiency in software is a silent budget killer at scale. 8DoTs provid
 ### For end users
 
 - **Longer battery life.** Frontend optimizations (lazy loading images, reducing concurrent CSS animations, eliminating third-party script bloat) directly translate into less drain on laptops and phones. A website optimized with 8DoTs is literally gentler on its visitors' devices.
-
-- **Better web experience.** In a demo analysis, 8DoTs flagged a landing page consuming 211 joules per session, caused by 10 large unoptimized images and 233 concurrent CSS animations. Fixing these issues reduced frontend energy consumption by up to 40% - which also improves Core Web Vitals scores, reduces bounce rates, and improves conversion.
 
 - **Cooler, quieter devices.** Efficient software generates less heat, meaning less fan noise, less thermal throttling, and a better experience on thermally constrained hardware such as thin laptops and fanless devices.
 
@@ -206,7 +191,7 @@ Energy inefficiency in software is a silent budget killer at scale. 8DoTs provid
 
 ### Why RAPL and why bare metal
 
-RAPL counters live inside the CPU itself and are updated by hardware, which makes them far more trustworthy than software estimation models. However, they are only exposed to the host operating system. Hypervisors - including the one underlying WSL2 and most cloud VMs - virtualize the hardware and hide these counters from guests. This is why 8DoTs requires bare-metal Linux: it is a hardware requirement, not a software limitation. The tool's `doctor` command checks this for you before you waste time on a machine that cannot measure.
+RAPL counters live inside the CPU itself and are updated by hardware, which makes them far more trustworthy than software estimation models. However, they are only exposed to the host operating system. Hypervisors - including the one underlying WSL2 and most cloud VMs - virtualize the hardware and hide these counters from guests. On machines without RAPL access, 8DoTs falls back to honest proxy tiers (see [Measurement Tiers](#measurement-tiers)) instead of pretending to have hardware data. The `doctor` command checks what your machine can do before you waste time on it.
 
 ### Fair comparison methodology
 
@@ -218,7 +203,7 @@ Comparing two implementations fairly is harder than it sounds. CPU boost states,
 
 ### Frontend measurement
 
-The Web Energy Profiler takes a different route because a browser page cannot be "run" like a Python script. It launches headless Chromium via Playwright, injects a custom DOM analyzer written in JavaScript, and measures the browser's CPU energy while the page renders. The DOM analyzer counts energy-relevant patterns: oversized images, concurrent CSS animations, layout thrashing, third-party script weight, and more. These are combined with the measured energy to produce findings such as "10 large image(s) found. Use responsive images" or "233 CSS animations running. Reduce or use prefers-reduced-motion."
+The Web Energy Profiler takes a different route because a browser page cannot be "run" like a Python script. It launches headless Chromium via Playwright, injects a custom DOM analyzer written in JavaScript, and measures the browser's CPU energy while the page renders. The DOM analyzer counts energy-relevant patterns: oversized images, concurrent CSS animations, layout thrashing, third-party script weight, and more. These are combined with the measured energy to produce findings such as "8 large image(s) found. Use responsive images" or "47 CSS animations running. Reduce or use prefers-reduced-motion."
 
 ---
 
@@ -227,11 +212,12 @@ The Web Energy Profiler takes a different route because a browser page cannot be
 | Component | Language / Technology | Purpose |
 | --- | --- | --- |
 | Core profiling engine and CLI | Python 3.9+ | RAPL counter reading, statistical analysis, report generation |
+| Rust extension (`dol8_core`) | Rust (built with maturin) | Fast counter sampling and the comparison engine core |
 | DOM analyzer and browser automation | JavaScript (injected) + Playwright | Frontend energy profiling, interactive element discovery |
 | Demo site and reports | HTML / CSS | Project website and generated report styling |
 | Report exports | Markdown, TXT, PDF (fpdf2) | Auditable energy reports for ESG and procurement |
 | OS integration | Linux udev rules, sysfs (`/sys/class/powercap`) | Read-only access to hardware energy counters |
-| Measurement targets | Python, Java, C++, compiled binaries | The profiler measures code written in any of these languages |
+| Measurement targets | Any executable process | Python scripts, compiled binaries, or wrapped commands such as `bash -c 'java App'` |
 | CI/CD | GitHub Actions | Automated energy regression gate on pull requests |
 | Testing | Python `tests/` suite with mocked counters | Cross-platform development without hardware access |
 
@@ -245,19 +231,38 @@ The Web Energy Profiler takes a different route because a browser page cannot be
 
 ## Repository Structure
 
-```
+```text
 8DoTs/
-├── dol8/                  # Core profiling engine and CLI (Pillar 1)
-│   └── cli.py             # Entry point: run, doctor commands
-├── Compare_8DoTs/         # Folder Comparison Engine (Pillar 2)
+├── dol8/                  # Core profiling engine and CLI (Pillar 1) - 14 modules
+│   ├── cli.py             # Entry point: run, compare, watch, boot-energy, doctor, gate
+│   ├── rapl.py            # RAPL counter reader
+│   ├── runner.py          # Target execution and exit-code mapping
+│   ├── stats.py           # Statistical layer: CoV, verdicts, gate decisions
+│   ├── capabilities.py    # Measurement tier detection (A/B/D/E)
+│   ├── report.py          # Terminal, JSON, and CSV report rendering
+│   ├── thermal.py         # Thermal zone monitoring
+│   ├── poller.py          # Background sampling thread
+│   ├── gate.py            # Baseline management for the CI gate
+│   ├── compare.py         # dol8 compare implementation
+│   ├── watch.py           # dol8 watch implementation
+│   ├── dashboard.py       # Local web dashboard (FastAPI + SQLite history)
+│   ├── doctor.py          # Environment readiness checks
+│   ├── calibration.json   # Stored Tier D calibration coefficients
+│   └── __init__.py
+├── rust_core/             # Rust source for the dol8_core extension (maturin)
+├── CompareFolder/         # Folder Comparison Engine (Pillar 2)
 │   └── compareJ.py        # A/B testing of entire project directories
-├── URL_8DoTs/             # Web Energy Profiler (Pillar 3)
+├── CheckUrl/              # Web Energy Profiler (Pillar 3)
 │   └── URL_8DoTs.py       # Headless-browser frontend profiling
+├── calibrate.py           # Tier D calibration: perf+RAPL regression over 12 workloads (needs numpy)
+├── 99-dol8.rules          # udev rule granting the powercap group read access
 ├── tests/                 # Mocked test suite (runs on any OS)
-├── reports/               # Generated TXT / MD / PDF reports
-├── docs/images/           # Screenshots for the README
+├── docs/                  # Project website (GitHub Pages)
+├── reports/               # Runtime-generated TXT / MD / PDF reports (not committed)
 └── README.md              # You are here
 ```
+
+The compiled `dol8_core` extension is built from `rust_core/` during installation and placed inside `dol8/`. The `reports/` directory is created by profiling runs at runtime; no reports are shipped with the repository. If you publish benchmark results, commit the actual `reports/8DoTs_Report_*` file so others can verify them.
 
 ---
 
@@ -265,14 +270,23 @@ The Web Energy Profiler takes a different route because a browser page cannot be
 
 Before installing, ensure your environment meets these hardware and software requirements:
 
-- **Operating System:** Bare-metal Linux (for example, Ubuntu, Fedora, or Linux Mint).
+- **Operating System:** Bare-metal Linux (for example, Ubuntu, Fedora, or Linux Mint) for hardware-accurate (Tier A) measurement. Proxy tiers degrade gracefully elsewhere - see [Measurement Tiers](#measurement-tiers).
 - **Hardware:** An Intel or AMD CPU that exposes RAPL (Running Average Power Limit) counters through the Linux `powercap` interface.
-- **Software:** Python 3.9 or higher.
+- **Software:** Python 3.9 or higher, and a Rust toolchain (the `dol8_core` extension is compiled - there is no pure-Python fallback).
 
 > [!NOTE]
-> Virtual machines (VMs) and Windows Subsystem for Linux (WSL2) are not supported for energy profiling because hypervisors hide physical hardware counters. However, the codebase includes a mocked test suite in the `tests/` directory so development and testing can occur on any OS.
+> Virtual machines (VMs) and Windows Subsystem for Linux (WSL2) cannot read physical RAPL counters. On such machines 8DoTs automatically falls back to proxy tiers (perf counters or wall-clock CPU time) with clearly capped confidence labels, and the Folder Comparison Engine refuses comparisons made across different tiers. The mocked test suite in `tests/` lets you develop and test the full logic on any OS.
 
-**Optional (Pillar 3 only):** Playwright with Chromium, and `fpdf2` for PDF exports. See the Pillar 3 section for exact installation commands.
+### Dependencies
+
+| Dependency | Required for | How it is installed |
+| --- | --- | --- |
+| Rust toolchain + maturin | Building the `dol8_core` extension (always required) | See installation step 3 |
+| psutil | Core engine (process sampling) | Automatically, as a declared dependency |
+| rich, playwright, fpdf2 | Pillar 3 (Web Energy Profiler) | Manual - see Pillar 3 section |
+| fastapi, uvicorn | `dol8` web dashboard | Manual - see [More dol8 Commands](#more-dol8-commands) |
+| numpy | `calibrate.py` (Tier D calibration) | Manual, Linux only |
+| pytest | Running the `tests/` suite | `pip install pytest` or `pip install -e .[test]` |
 
 ---
 
@@ -293,28 +307,41 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 ```
 
-**3. Install the core 8DoTs tool:**
+**3. Install the Rust toolchain and build the `dol8_core` extension (required):**
+
+The engine and `CompareFolder/compareJ.py` hard-require the compiled `dol8_core` Rust extension. There is no pure-Python fallback, so this step is mandatory.
 
 ```bash
+# Install rustup (see https://rustup.rs for alternatives)
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+source "$HOME/.cargo/env"
+
+# Build and install the extension into the current virtualenv
+python -m pip install maturin
+maturin develop --release
+
+# Install the Python package and its dependencies
 python -m pip install -e .
 ```
 
 **4. Fix RAPL permissions (crucial for Linux):**
 
-If your system restricts access to powercap counters, apply this udev rule to make them **read-only** (0444 means read-only for everyone, including your profiling user):
+The repository ships a ready-made udev rule, [`99-dol8.rules`](99-dol8.rules), which grants read access (0640) to RAPL counters for members of a `powercap` group. Apply it with:
 
 ```bash
-sudo bash -c 'echo SUBSYSTEM=="powercap", MODE="0444" > /etc/udev/rules.d/99-rapl.rules'
-sudo udevadm control --reload
+sudo groupadd powercap
+sudo usermod -aG powercap "$USER"   # log out and back in afterwards
+sudo cp 99-dol8.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules
 sudo udevadm trigger
 ```
 
-Read-only access is deliberate: 8DoTs never needs to write to powercap, and restricting it to read-only follows the principle of least privilege for a measurement tool.
+Group-scoped read access is deliberate: 8DoTs never needs to write to powercap, and restricting it to the `powercap` group follows the principle of least privilege for a measurement tool.
 
 **5. Verify system readiness:**
 
 ```bash
-python -m dol8.cli doctor
+dol8 doctor
 ```
 
 **Expected healthy output:**
@@ -327,39 +354,33 @@ python -m dol8.cli doctor
 [OK] All systems ready for profiling.
 ```
 
-If the doctor reports a missing RAPL interface, your machine is likely a VM or has RAPL disabled in BIOS. Refer to the [Limitations and Solutions](#limitations-and-solutions) table.
+If the doctor reports a missing RAPL interface, your machine is likely a VM or has RAPL disabled in BIOS. 8DoTs will fall back to a proxy tier - see [Measurement Tiers](#measurement-tiers) and the [Limitations and Solutions](#limitations-and-solutions) table.
 
 ---
 
-<!-- Add your Core File Profiler screenshot at docs/images/core-file-profiler.png, then uncomment the next line. -->
-<!-- ![8DoTs Core File Profiler](docs/images/core-file-profiler.png) -->
-
 ## Pillar 1: Core File Profiler (Backend)
 
-**What it is:** A high-resolution, multi-run backend profiler for Python, Java, C++, and compiled binaries. It measures energy, power, and thermal impact with statistical confidence scoring.
+**What it is:** A high-resolution, multi-run backend profiler for any executable process - Python scripts, compiled binaries, or wrapped commands. It measures energy, power, and thermal impact with statistical confidence scoring.
 
 **When to use it:** When you need to measure the energy footprint of a single script, algorithm, or backend microservice. Typical scenarios include comparing two sorting implementations, validating the energy cost of a parsing library upgrade, or establishing a baseline for a service before refactoring.
 
-**Installation:** No additional dependencies are required beyond the core setup.
+**Installation:** No additional dependencies beyond the core setup (Rust + psutil).
 
 ### How to Use
 
 ```bash
 # Basic single run
-python -m dol8.cli run my_script.py
+dol8 run my_script.py
 
-# Professional run: three runs, one warmup, and JSON export for CI/CD
-python -m dol8.cli run my_script.py --runs 3 --warmup 1 --json results.json
+# Professional run: ten runs, one warmup, and JSON export for CI/CD
+dol8 run my_script.py --runs 10 --warmup 1 --json results.json
 ```
 
-**Why multiple runs?** A single execution can be skewed by background operating-system noise. Multiple runs calculate the coefficient of variation (CoV). If the CoV is under 5%, 8DoTs labels the result as **HIGH CONFIDENCE**. A high CoV is itself useful information: it tells you the machine is too noisy to trust and you should close applications, stop background services, or increase the run count.
+**Why multiple runs?** A single execution can be skewed by background operating-system noise. Multiple runs calculate the coefficient of variation (CoV). If the CoV is under 5%, 8DoTs labels the result as **HIGH CONFIDENCE**. A high CoV is itself useful information: it tells you the machine is too noisy to trust and you should close applications, stop background services, or increase the run count. Use at least 5 runs for anything you intend to act on.
 
 **Why a warmup run?** Modern CPUs boost aggressively on sudden load, which inflates early measurements. A warmup run absorbs this transient state so the measured runs reflect steady-state behavior.
 
 ---
-
-<!-- Add your Folder Comparison Engine screenshot at docs/images/folder-comparison-engine.png, then uncomment the next line. -->
-<!-- ![8DoTs Folder Comparison Engine](docs/images/folder-comparison-engine.png) -->
 
 ## Pillar 2: Folder Comparison Engine (A/B Testing)
 
@@ -367,35 +388,35 @@ python -m dol8.cli run my_script.py --runs 3 --warmup 1 --json results.json
 
 **When to use it:** When you have refactored an entire project (for example, `old_version/` versus `new_version/`) and need mathematical evidence that the new codebase is more energy-efficient. It answers the question stakeholders actually ask: "Is the new version measurably better, and by how much?"
 
-**Installation:** No additional dependencies are required.
-
-> [!NOTE]
-> The directory is named `Compare_8DoTs/` for legacy repository compatibility.
+**Installation:** No additional dependencies beyond the core setup (Rust + psutil).
 
 ### How to Use
 
 ```bash
-python Compare_8DoTs/compareJ.py old_version/ new_version/ --entry main.py --runs 3
+python CompareFolder/compareJ.py old_version/ new_version/ --entry main.py --runs 10
 ```
+
+> [!NOTE]
+> The default is `--runs 10`, and you should not go below 5 - fewer runs cannot separate the signal from system noise.
 
 **How it works under the hood:**
 
 1. **Pre-flight check:** Reads CPU temperature. If it exceeds 60°C, it warns you to cool down to prevent thermal throttling from skewing results.
-2. **Test old:** Enters the `old_version/` directory, runs the entry file three times, and measures total energy.
+2. **Test old:** Enters the `old_version/` directory, runs the entry file `--runs` times, and measures total energy.
 3. **CPU cooldown:** Pauses for five seconds to let the CPU temperature normalize, ensuring a fair comparison and removing order-dependent bias.
-4. **Test new:** Enters the `new_version/` directory, runs the entry file three times, and calculates the exact delta percentage saved.
+4. **Test new:** Enters the `new_version/` directory, runs the entry file `--runs` times, and calculates the exact delta percentage saved.
 
 **Example verdict output:**
 
 ```text
 === VERDICT ===
-old mean = 12.4013 (stddev=0.1502, CoV=1.21%, n=3)
-new mean = 11.8427 (stddev=0.1187, CoV=1.00%, n=3)
+old mean = 12.4013 (stddev=0.1502, CoV=1.21%, n=10)
+new mean = 11.8427 (stddev=0.1187, CoV=1.00%, n=10)
 delta = -0.5586 (-4.49%)
 combined_stddev = 0.1915  inconclusive=False
 confidence = EXACT  gate_action = pass
-reason: regression -4.49% within threshold 15.00%
-[PASSED] regression -4.49% within threshold 15.00%
+reason: regression -4.49% within threshold 5.00%
+[PASSED] regression -4.49% within threshold 5.00%
 ```
 
 **Reading the verdict:**
@@ -403,12 +424,9 @@ reason: regression -4.49% within threshold 15.00%
 - **delta** - the signed difference in mean energy between old and new. Negative means the new version consumes less energy (good). The percentage puts it in business terms.
 - **CoV values** - consistency of measurement on each side. Values near 1% (as above) indicate a quiet, trustworthy environment; values above 5% suggest system noise and warrant more runs.
 - **inconclusive** - when measurement noise is too large relative to the delta, the engine refuses to declare a winner. This is by design: 8DoTs refuses to lie about what it measured.
-- **gate_action / threshold** - the verdict can drive an automated pass/fail decision, where regressions beyond your allowed threshold (for example 15%) fail.
+- **gate_action / threshold** - the verdict can drive an automated pass/fail decision, where regressions beyond your allowed threshold (default 5%) fail.
 
 ---
-
-<!-- Add your Web Energy Profiler screenshot at docs/images/web-energy-profiler.png, then uncomment the next line. -->
-<!-- ![8DoTs Web Energy Profiler](docs/images/web-energy-profiler.png) -->
 
 ## Pillar 3: Web Energy Profiler (Frontend/JS)
 
@@ -416,10 +434,10 @@ reason: regression -4.49% within threshold 15.00%
 
 **When to use it:** When you want to measure the battery drain of HTML/CSS/JavaScript websites or identify why your frontend is draining user-device batteries. Ideal for landing pages, dashboards, and any site where mobile traffic matters.
 
-**Installation:** Requires Playwright and the PDF export library.
+**Installation:** Pillar 3 requires the `rich` reporting library plus Playwright and the PDF export library, on top of the core setup:
 
 ```bash
-python -m pip install playwright fpdf2
+python -m pip install rich playwright fpdf2
 sudo playwright install-deps chromium
 playwright install chromium
 ```
@@ -428,7 +446,7 @@ playwright install chromium
 
 ```bash
 # Run the interactive web profiler
-python URL_8DoTs/URL_8DoTs.py
+python CheckUrl/URL_8DoTs.py
 ```
 
 > [!WARNING]
@@ -440,7 +458,7 @@ python URL_8DoTs/URL_8DoTs.py
 2. Launches headless Chromium and injects a custom DOM analyzer.
 3. Automatically discovers and clicks interactive elements such as tabs and buttons, mimicking real user behavior.
 4. Generates a color-coded terminal report and saves `.txt`, `.md`, and `.pdf` files in the `reports/` directory.
-5. **Intelligent Advisor:** Highlights specific issues such as "10 large image(s) found. Use responsive images" or "233 CSS animations running. Reduce or use prefers-reduced-motion."
+5. **Intelligent Advisor:** Highlights specific issues such as "8 large image(s) found. Use responsive images" or "47 CSS animations running. Reduce or use prefers-reduced-motion."
 
 **Why it matters for business:** Frontend energy is paid by your visitors, not by you - and they repay you with shorter sessions, higher bounce rates, and worse search rankings. The profiler converts abstract "performance" into joules per session, a metric that connects engineering work directly to user experience and SEO.
 
@@ -450,12 +468,18 @@ python URL_8DoTs/URL_8DoTs.py
 
 **Blocks PRs that increase CPU energy. Refuses to lie about what it measured.**
 
-The GitHub Actions energy gate compares your pull request against a recorded baseline and fails the check when energy use exceeds your threshold. This makes energy efficiency an enforceable quality gate in the same way test coverage or linting already is.
+The GitHub Actions energy gate (see [`dol8-gate.yml`](.github/workflows/dol8-gate.yml)) compares your pull request against a recorded baseline and fails the check when energy use exceeds your threshold. This makes energy efficiency an enforceable quality gate in the same way test coverage or linting already is.
 
 **How a team adopts it:**
 
-1. Run Pillar 1 with `--json` on your main branch and commit the result as the baseline.
-2. Add the energy gate workflow to your repository, pointing at the baseline file and your threshold (for example 15%).
+1. Run Pillar 1 with `--json` on your main branch and save the baseline:
+
+   ```bash
+   dol8 run my_script.py --runs 10 --json results.json
+   dol8 gate save results.json --out baseline.json
+   ```
+
+2. Add the energy gate workflow to your repository, pointing at the baseline file and your threshold (default 15% for `dol8 run --gate-baseline`).
 3. Every subsequent pull request is measured against the baseline. A regression beyond the threshold fails the check, with the verdict output posted to the PR for review.
 
 The gate output uses the same verdict format as Pillar 2, so the engineering decision is explicit: pass, or fail with the exact delta and the threshold that was exceeded.
@@ -474,47 +498,46 @@ The gate output uses the same verdict format as Pillar 2, so the engineering dec
 | **CoV** | Coefficient of variation across runs. Below 5% means HIGH CONFIDENCE; above it means measurement noise dominates. |
 | **Delta (%)** | Signed percentage difference between two implementations. Negative is an improvement. |
 | **confidence** | EXACT when the measurement environment is clean and consistent; otherwise lower tiers with an explanation. |
+| **tier** | Which measurement mechanism was used (A/B/D/E) - see [Measurement Tiers](#measurement-tiers). |
 | **gate_action** | The pass/fail decision used by CI/CD, based on your configured threshold. |
 | **CO2 estimate** | An SCI-aligned figure derived from measured energy, for sustainability reporting. |
 
 ---
 
-## Visualizing the Output
+## Measurement Tiers
 
-Add screenshots of the real 8DoTs terminal reports below. Save the three images in `docs/images/`, then remove the comment markers around the image links.
+8DoTs never fabricates hardware data. Before every measurement it detects what the machine can actually provide and selects the best available tier:
 
-### Pillar 1: Core File Profiler
+| Tier | Label | Mechanism | Environment | Confidence ceiling |
+| --- | --- | --- | --- | --- |
+| **A** | EXACT | RAPL via `/sys/class/powercap` | Bare-metal Linux | Highest - hardware counters |
+| **B** | HIGH_PROXY | IPMI / Redfish (BMC) | Bare-metal cloud hosts | Reserved; not yet implemented |
+| **D** | MEDIUM_PROXY | `perf` hardware counters | CI runners, VMs | Capped below Tier A |
+| **E** | LOW_PROXY | Wall-clock CPU time | Last resort | Capped below Tier D |
 
-<!-- Add: docs/images/core-file-profiler.png -->
-<!-- ![8DoTs Core File Profiler](docs/images/core-file-profiler.png) -->
+How this behaves in practice:
 
-### Pillar 2: Folder Comparison Engine
-
-<!-- Add: docs/images/folder-comparison-engine.png -->
-<!-- ![8DoTs Folder Comparison Engine](docs/images/folder-comparison-engine.png) -->
-
-### Pillar 3: Web Energy Profiler
-
-<!-- Add: docs/images/web-energy-profiler.png -->
-<!-- ![8DoTs Web Energy Profiler](docs/images/web-energy-profiler.png) -->
+- On bare-metal Linux with RAPL access you get Tier A - the numbers in this README's methodology sections.
+- On VMs or CI runners without RAPL, the engine degrades to Tier D or E and the confidence label reflects the proxy, so a Tier E result can never masquerade as a hardware measurement.
+- The Folder Comparison Engine checks both sides before comparing: if the two folders were measured on different tiers, it **refuses the comparison and exits with code 3** rather than produce a verdict that mixes apples and oranges.
+- To recalibrate Tier D coefficients on your own hardware, run `calibrate.py` (Linux, requires numpy): it executes 12 distinct workloads under a single perf+RAPL run and fits new regression coefficients.
 
 ---
 
-## Testing and Demo Video
+## More dol8 Commands
 
-A complete video walkthrough demonstrating installation, usage of all three engines, and sample test runs will be attached here.
+The unified `dol8` CLI ships more than the three pillars:
 
-<!-- [VIDEO PLACEHOLDER - attach demo/testing video here] -->
-
-**Planned video sections:**
-
-1. Environment setup and `dol8 doctor` system check
-2. Pillar 1: Profiling a single script with multi-run statistics and reading the confidence labels
-3. Pillar 2: A/B comparison of two project versions with the verdict output and threshold gate
-4. Pillar 3: Web energy profiling of a sample site with the Intelligent Advisor findings
-5. CI/CD energy gate demonstration on a pull request, showing a pass and a fail
-
-**Testing without hardware:** The `tests/` directory contains a mocked test suite that simulates RAPL counters, so the full logic - statistics, verdicts, report generation - can be developed and verified on any operating system, including Windows, macOS, and VMs.
+| Command | What it does |
+| --- | --- |
+| `dol8 run SCRIPT...` | Profile one or more scripts sequentially, with optional JSON/CSV export |
+| `dol8 compare A B` | Compare two targets with the statistical verdict layer |
+| `dol8 watch [--attach PID]` | Observe machine energy live and estimate each process's share |
+| `dol8 boot-energy` | Estimate cumulative energy consumption since boot |
+| `dol8 gate save RESULT.json [--out baseline.json]` | Save a result JSON as the CI gate baseline |
+| `dol8 doctor` | Check measurement environment readiness |
+| `python -m dol8.dashboard` | Launch the local web dashboard (FastAPI) at `http://127.0.0.1:8000`; stores run history in SQLite (`fastapi`, `uvicorn` required) |
+| `python calibrate.py` | Recalibrate Tier D coefficients on Linux (numpy required) |
 
 ---
 
@@ -532,19 +555,13 @@ A complete video walkthrough demonstrating installation, usage of all three engi
 
 ## Future Vision
 
-As software systems grow, so does their computational carbon footprint. 8DoTs is building toward a future where energy efficiency is a first-class citizen in software quality assurance.
+As software systems grow, so does their computational carbon footprint. 8DoTs is building toward a future where energy efficiency is a first-class citizen in software quality assurance. The unified CLI, the CI/CD energy gate, and local trend storage (the dashboard's SQLite history) already exist; what is genuinely next:
 
-Our roadmap includes:
+1. **Expanded Hardware Support.** Adding detailed GPU and specialized accelerator energy profiling for machine-learning and high-performance-computing workloads, where energy per training run is becoming a primary cost and sustainability metric.
 
-1. **Unified CLI Experience.** Consolidating all pillars under a single, intuitive command structure, such as `dol8 compare` and `dol8 web`, with consistent flags, output formats, and configuration files.
+2. **Enhanced Resource Tracking.** Correlating energy spikes with specific file I/O or memory-allocation patterns to help developers optimize storage and memory efficiency, completing the picture of resource-aware profiling.
 
-2. **Native CI/CD Integration.** Providing out-of-the-box GitHub Actions to automatically fail pull requests that introduce energy regressions beyond a defined threshold, including baseline management, trend dashboards, and PR comment summaries.
-
-3. **Expanded Hardware Support.** Adding detailed GPU and specialized accelerator energy profiling for machine-learning and high-performance-computing workloads, where energy per training run is becoming a primary cost and sustainability metric.
-
-4. **Enhanced Resource Tracking.** Correlating energy spikes with specific file I/O or memory-allocation patterns to help developers optimize storage and memory efficiency, completing the picture of resource-aware profiling.
-
-5. **Historical Trend Analysis.** Storing measurements over time so teams can watch their energy efficiency improve (or regress) across releases, and attribute changes to specific pull requests.
+3. **PyPI Distribution.** Publishing prebuilt wheels so users can `pip install dol8` without installing a Rust toolchain.
 
 ---
 
@@ -554,9 +571,10 @@ We believe in transparent engineering. Below are the current limitations of the 
 
 | Limitation | Impact | The 8DoTs Solution |
 | --- | --- | --- |
-| **Platform Restriction** | Requires bare-metal Linux. Windows and macOS do not expose RAPL. | Designate a dedicated Linux machine or CI runner specifically for energy profiling. The codebase includes a mocked test suite in the `tests/` directory so development can occur on any OS. |
+| **RAPL Needs Bare Metal** | Windows and macOS do not expose RAPL; VMs and WSL2 hide it behind the hypervisor. | The engine falls back to proxy tiers (perf counters or wall-clock CPU time) with honestly capped confidence labels, and `doctor` tells you which tier you are on before you start. The mocked test suite in `tests/` enables development on any OS. |
+| **Cross-Tier Comparisons** | Comparing a Tier A measurement against a Tier D proxy would produce a meaningless verdict. | The Folder Comparison Engine detects the mismatch and refuses to compare across tiers (exit code 3) instead of reporting a fake result. |
 | **Thermal Throttling** | Overheated CPUs slow down, artificially inflating energy metrics. | The Folder Comparison Engine includes a pre-flight thermal check and an automatic five-second cooldown between tests to ensure fair, thermally stable A/B comparisons. |
-| **Frontend vs. Backend** | HTML/CSS cannot be run directly via Python like backend scripts. | Use the Web Profiler (Pillar 3). It hosts the site locally and measures the browser's CPU energy while rendering the DOM, providing frontend metrics. |
+| **Frontend vs. Backend** | HTML/CSS cannot be run directly via Python like backend scripts. | Use the Web Profiler (Pillar 3). It launches the page in a headless browser and measures the browser's CPU energy while rendering the DOM, providing frontend metrics. |
 | **Multi-tenant Noise** | RAPL measures at the CPU-socket level, not per individual process. | Run 8DoTs on a dedicated, idle machine. Use the `--runs` flag to average out background operating-system noise. Disable unnecessary background services during measurement. |
 | **Measurement Uncertainty** | Noisy results can tempt tools to hide uncertainty. | 8DoTs refuses to lie: high CoV values and inconclusive verdicts are reported openly rather than smoothed over. |
 | **CO2 Estimation** | Carbon intensity of electricity varies by region and time. | The SCI-aligned estimate is derived from measured energy with clearly stated assumptions, suitable for reporting with your own grid factors applied. |
@@ -565,29 +583,29 @@ We believe in transparent engineering. Below are the current limitations of the 
 
 ## FAQ
 
-**Why does 8DoTs require Linux bare metal?**
+**Why does 8DoTs prefer Linux bare metal?**
 
-RAPL energy counters are hardware registers inside Intel and AMD CPUs. The Linux kernel exposes them via `/sys/class/powercap`, but hypervisors (VMs, WSL2, most cloud instances) intercept and hide this interface from guests. There is no software workaround for missing hardware access, which is why the `doctor` command verifies it before you start.
+RAPL energy counters are hardware registers inside Intel and AMD CPUs. The Linux kernel exposes them via `/sys/class/powercap`, but hypervisors (VMs, WSL2, most cloud instances) intercept and hide this interface from guests. Rather than fabricate numbers, 8DoTs degrades to an honest proxy tier (perf counters or wall-clock CPU time) with capped confidence labels, and the `doctor` command tells you which tier your machine qualifies for before you start.
 
 **Can I profile code written in languages other than Python?**
 
-Yes. Pillar 1 profiles Python scripts, Java programs, C++ programs, and compiled binaries. Anything that can be executed as a process can be measured, because measurement happens at the hardware counter level, not by code instrumentation.
+Yes - anything that runs as an executable process. Measurement happens at the hardware counter level, not by code instrumentation, so the target language does not matter. The runner executes `.py` files, directories (via pytest), and executables directly; for languages without a direct entry point, wrap the command, for example `dol8 run bash -c 'java App'` or `dol8 run bash -c './a.out'`.
 
 **How accurate are the measurements?**
 
-The energy figures come directly from the CPU's own RAPL counters, which are the same source used by Intel's own power analysis tools. Accuracy of the comparison between two implementations is further protected by multi-run averaging, CoV confidence labels, thermal pre-checks, and automatic cooldowns. The one derived number is CO2, which is an estimation from measured energy using stated grid-carbon assumptions.
+On bare metal (Tier A), the energy figures come directly from the CPU's own RAPL counters, which are the same source used by Intel's own power analysis tools. Accuracy of the comparison between two implementations is further protected by multi-run averaging, CoV confidence labels, thermal pre-checks, and automatic cooldowns. On proxy tiers, the confidence label is capped so a proxy result can never be mistaken for a hardware measurement. The one derived number is CO2, which is an estimation from measured energy using stated grid-carbon assumptions.
 
 **What does "refuses to lie about what it measured" mean?**
 
-When measurement noise is too large relative to a delta, 8DoTs reports the result as inconclusive instead of declaring a winner. It never rounds away uncertainty, fabricates precision, or passes a regression that exceeds the configured threshold.
+When measurement noise is too large relative to a delta, 8DoTs reports the result as inconclusive instead of declaring a winner. When two measurements come from different tiers, the comparison is refused outright (exit code 3). It never rounds away uncertainty, fabricates precision, or passes a regression that exceeds the configured threshold.
 
 **My CoV is high. What should I do?**
 
-Close browsers and background applications, stop unneeded services, ensure the machine is on AC power with a cool CPU, and increase `--runs`. If CoV remains high, another process is consuming CPU - find it with `top` or move profiling to a dedicated machine.
+Close browsers and background applications, stop unneeded services, ensure the machine is on AC power with a cool CPU, and increase `--runs` (never below 5). If CoV remains high, another process is consuming CPU - find it with `top` or move profiling to a dedicated machine.
 
 **Is it safe to apply the udev rule?**
 
-Yes. The rule sets powercap access to read-only (0444). 8DoTs only ever reads counters; it never writes to them. Read-only access follows the principle of least privilege.
+Yes. The shipped `99-dol8.rules` grants read access (0640) to RAPL counters for members of the `powercap` group only. 8DoTs only ever reads counters; it never writes to them. Group-scoped access follows the principle of least privilege.
 
 ---
 
@@ -595,7 +613,7 @@ Yes. The rule sets powercap access to read-only (0444). 8DoTs only ever reads co
 
 Contributions are welcome. A few guidelines:
 
-- **Energy measurements** submitted in issues or PRs should include the `dol8 doctor` output and the CoV of the runs, so results can be reproduced.
+- **Energy measurements** submitted in issues or PRs should include the `dol8 doctor` output, the tier used, and the CoV of the runs, so results can be reproduced.
 - **Cross-platform changes** must keep the mocked test suite in `tests/` passing, since it is the only way many contributors can run tests at all.
 - **New features** should follow the existing philosophy: report uncertainty honestly, never hide inconclusive results, and prefer real hardware counters over estimation models.
 

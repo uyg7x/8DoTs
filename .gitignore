@@ -1,4 +1,4 @@
-__pycache__/
+pycache/
 *.py[cod]
 .pytest_cache/
 .coverage
@@ -7,14 +7,17 @@ dist/
 build/
 *.egg-info/
 
+
 # --- Rust specific ---
 rust_core/target/
 **/*.rs.bk
+
 
 # --- Virtual Environments ---
 .venv/
 venv/
 env/
+
 
 # --- IDE and OS specific ---
 .vscode/
@@ -22,16 +25,25 @@ env/
 .DS_Store
 Thumbs.db
 
+
 # --- Custom / Local folders ---
 .kilo/
 
+
+
 # Scratch working area (untracked)
 .scratch-mv/
+
+=======
+# Scratch working area (untracked)
+.scratch-mv/
+
 
 # DoL8 Outputs (baseline fixtures under tests/ stay tracked)
 *.csv
 result.json
 dol8_result_*.json
+
 
 # OS
 .DS_Store
@@ -40,3 +52,9 @@ Thumbs.db
 .fix-baseline-sha
 dol8/calibration.json
 *.whl
+
+.fix-baseline-sha
+dol8/calibration.json
+*.whl
+dist/
+
