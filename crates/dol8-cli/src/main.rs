@@ -139,6 +139,12 @@ fn command_for(script: &str) -> Vec<String> {
         ]
     } else if p.extension().map(|e| e == "py").unwrap_or(false) {
         vec![python_bin(), script.into()]
+    } else if p
+        .extension()
+        .map(|e| matches!(e.to_str(), Some("js") | Some("mjs") | Some("cjs")))
+        .unwrap_or(false)
+    {
+        vec!["node".into(), script.into()]
     } else {
         vec![script.into()]
     }
@@ -206,7 +212,9 @@ fn cmd_run(
                 );
                 return 2;
             }
-            println!("[check-deps] all imports resolvable");
+            if rep.skipped_note.is_none() {
+                println!("[check-deps] all imports resolvable");
+            }
         }
 
         // 1) 5 s idle baseline (a RATE, subtracted later — same as v0.4)

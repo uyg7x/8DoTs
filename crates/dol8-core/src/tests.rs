@@ -76,6 +76,25 @@ mod tests {
         assert_eq!(v.gate_action, "advisory"); // big delta but proxy source: advise, not fail
     }
 
+    #[test]
+    fn gate_fails_on_regression_beyond_threshold() {
+        // The CI path: baseline from stable runs, current runs ~2x the mean,
+        // low CoV -> MEDIUM confidence -> hard fail (exit 1 mapping in CLI).
+        use crate::gate::GateBaseline;
+        let b = GateBaseline {
+            mean_j: 1.0,
+            stdev_j: 0.01,
+            runs: 5,
+            tier: Some("D".into()),
+            source: Some("nt-util-x-tdp".into()),
+            threshold_pct: None,
+            saved_at: None,
+        };
+        let cur = stats::compute_stats(&[2.0, 2.01, 1.99, 2.0, 2.02]);
+        let v = crate::gate::evaluate(&b, &cur, 0.0001, "MEDIUM", "MEDIUM_PROXY");
+        assert_eq!(v.gate_action, "fail");
+    }
+
     // ---- gate baselines ----
     #[test]
     fn gate_refuses_zero_baseline() {
