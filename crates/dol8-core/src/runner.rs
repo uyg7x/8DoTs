@@ -97,6 +97,56 @@ pub fn run_target(
     cwd: Option<&Path>,
     timeout: Duration,
 ) -> std::io::Result<RunOutcome> {
+    // The stderr receiver is dropped: nothing captures, nothing changes.
+    run_target_inner(cmd, cwd, timeout).map(|(outcome, _rx)| outcome)
+}
+
+/// Same as run_target, but also returns the child's stderr lines so the
+/// Dependency Error Advisor can diagnose a non-zero exit. Lines are still
+/// streamed to the terminal as they arrive.
+pub fn run_target_captured(
+    cmd: &[String],
+    cwd: Option<&Path>,
+    timeout: Duration,
+) -> std::io::Result<(RunOutcome, Vec<String>)> {
+    let (outcome, rx) = run_target_inner(cmd, cwd, timeout)?;
+    let lines = drain_stderr(rx);
+    Ok((outcome, lines))
+}
+
+/// Wait up to a short deadline for the stderr pump thread to finish, then
+/// return whatever it captured. A grandchild holding stderr must not hang
+/// us, so the drain is bounded.
+fn drain_stderr(rx: std::sync::mpsc::Receiver<String>) -> Vec<String> {
+    let deadline = Instant::now() + Duration::from_secs(2);
+    let mut lines = vec![];
+    loop {
+        match rx.recv_timeout(Duration::from_millis(100)) {
+            Ok(l) => lines.push(l),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                while let Ok(l) = rx.try_recv() {
+                    lines.push(l);
+                }
+                if Instant::now() >= deadline {
+                    break;
+                }
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                while let Ok(l) = rx.try_recv() {
+                    lines.push(l);
+                }
+                break;
+            }
+        }
+    }
+    lines
+}
+
+fn run_target_inner(
+    cmd: &[String],
+    cwd: Option<&Path>,
+    timeout: Duration,
+) -> std::io::Result<(RunOutcome, std::sync::mpsc::Receiver<String>)> {
     assert!(!cmd.is_empty(), "cmd must contain an executable");
     enable_subreaper_linux();
 
@@ -151,8 +201,11 @@ pub fn run_target(
     if let Some(out) = child.stdout.take() {
         pump(out, "[target-out]", None);
     }
+    let (err_tx, err_rx) = std::sync::mpsc::channel();
     if let Some(err) = child.stderr.take() {
-        pump(err, "[target-err]", None);
+        pump(err, "[target-err]", Some(err_tx));
+    } else {
+        drop(err_tx);
     }
 
     let start = Instant::now();
@@ -165,11 +218,14 @@ pub fn run_target(
             kill_tree(&mut child);
             #[cfg(windows)]
             kill_tree(&mut child, job);
-            return Ok(RunOutcome {
-                status: 124,
-                duration_s: start.elapsed().as_secs_f64(),
-                killed_by_timeout: true,
-            });
+            return Ok((
+                RunOutcome {
+                    status: 124,
+                    duration_s: start.elapsed().as_secs_f64(),
+                    killed_by_timeout: true,
+                },
+                err_rx,
+            ));
         }
         std::thread::sleep(Duration::from_millis(20));
     };
@@ -193,9 +249,12 @@ pub fn run_target(
         // still living in the job.
         windows_sys::Win32::Foundation::CloseHandle(job);
     }
-    Ok(RunOutcome {
-        status: code,
-        duration_s: start.elapsed().as_secs_f64(),
-        killed_by_timeout: false,
-    })
+    Ok((
+        RunOutcome {
+            status: code,
+            duration_s: start.elapsed().as_secs_f64(),
+            killed_by_timeout: false,
+        },
+        err_rx,
+    ))
 }

@@ -146,6 +146,18 @@ pub fn measure_target(
     cwd: Option<&Path>,
     timeout: Duration,
 ) -> std::io::Result<(RunOutcome, Measurement)> {
+    measure_target_captured(factory, cmd, cwd, timeout)
+        .map(|(o, m, _stderr)| (o, m))
+}
+
+/// Same as measure_target, plus the child's captured stderr lines for the
+/// Dependency Error Advisor.
+pub fn measure_target_captured(
+    factory: &dyn Fn() -> Backend,
+    cmd: &[String],
+    cwd: Option<&Path>,
+    timeout: Duration,
+) -> std::io::Result<(RunOutcome, Measurement, Vec<String>)> {
     let mut meter = Meter::new(factory());
     meter.begin().map_err(|e| {
         std::io::Error::new(
@@ -158,13 +170,13 @@ pub fn measure_target(
     let cwd_owned = cwd.map(|p| p.to_path_buf());
     let (tx, rx) = channel();
     let worker = std::thread::spawn(move || {
-        let outcome = runner::run_target(&cmd_owned, cwd_owned.as_deref(), timeout);
-        let _ = tx.send(outcome);
+        let result = runner::run_target_captured(&cmd_owned, cwd_owned.as_deref(), timeout);
+        let _ = tx.send(result);
     });
 
-    let outcome = loop {
+    let (outcome, stderr_lines) = loop {
         match rx.recv_timeout(meter.interval()) {
-            Ok(res) => break res,
+            Ok(res) => break res?,
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
                 let _ = meter.tick();
             }
@@ -176,7 +188,6 @@ pub fn measure_target(
             }
         }
     };
-    let outcome = outcome?;
     worker.join().map_err(|_| {
         std::io::Error::new(std::io::ErrorKind::Other, "target worker panicked")
     })?;
@@ -184,5 +195,5 @@ pub fn measure_target(
     let meas = meter.end().map_err(|e| {
         std::io::Error::new(std::io::ErrorKind::Other, format!("meter end failed: {e}"))
     })?;
-    Ok((outcome, meas))
+    Ok((outcome, meas, stderr_lines))
 }

@@ -4,7 +4,7 @@
 
 use clap::{Parser, Subcommand};
 use dol8_core::{
-    backend, compare, detect, doctor, gate, meter, report, runner, stats, watch,
+    backend, compare, deps, detect, doctor, gate, meter, report, runner, stats, watch,
 };
 use std::path::Path;
 use std::time::Duration;
@@ -42,6 +42,12 @@ enum Commands {
         gate_baseline: Option<String>,
         #[arg(long, default_value_t = 15.0)]
         threshold: f64,
+        /// Dependency preflight (default on): scan imports, refuse a doomed run
+        #[arg(long, overrides_with = "no_check_deps")]
+        check_deps: bool,
+        /// Disable the dependency preflight
+        #[arg(long)]
+        no_check_deps: bool,
     },
     /// Compare two targets with the statistical verdict layer
     Compare {
@@ -76,6 +82,12 @@ enum Commands {
         baseline_tier_check: Option<String>,
         #[arg(long)]
         json: Option<String>,
+        /// Dependency preflight (default on): scan imports, refuse a doomed run
+        #[arg(long, overrides_with = "no_check_deps")]
+        check_deps: bool,
+        /// Disable the dependency preflight
+        #[arg(long)]
+        no_check_deps: bool,
     },
     /// Observe machine energy live
     Watch {
@@ -171,14 +183,32 @@ fn cmd_run(
     grid_factor: Option<f64>,
     gate_baseline: Option<String>,
     threshold: f64,
+    no_check_deps: bool,
 ) -> i32 {
     let info = detect::machine_info();
     let (_backend, tier) = detect::best_backend(&info);
     println!("DoL8 high-resolution estimates");
     tier_banner(&tier);
+    let check = !no_check_deps;
 
     let mut all_status = 0;
     for script in &scripts {
+        // 0) dependency preflight (default on): a doomed run wastes joules.
+        if check {
+            let rep = deps::preflight(Path::new(script));
+            if let Some(note) = &rep.skipped_note {
+                println!("[check-deps] {note}");
+            }
+            if !rep.diagnostics.is_empty() {
+                deps::print_diagnostics(&rep.diagnostics);
+                eprintln!(
+                    "DoL8: dependency preflight failed - the run would die on a missing module. Nothing was measured, no joules wasted."
+                );
+                return 2;
+            }
+            println!("[check-deps] all imports resolvable");
+        }
+
         // 1) 5 s idle baseline (a RATE, subtracted later — same as v0.4)
         let baseline_m = match meter::measure_for(rebuild(&info), || {
             std::thread::sleep(Duration::from_secs(5))
@@ -218,19 +248,23 @@ fn cmd_run(
 
         // 3) measured runs
         let mut energies = vec![];
+        let mut diagnostics: Vec<deps::Diagnostic> = vec![];
         let mut last_meas = None;
         for _ in 0..runs.max(1) {
             let cmd = command_for(script);
             let factory = || rebuild(&info);
-            let (outcome, meas) =
-                match meter::measure_target(&factory, &cmd, None, Duration::from_secs_f64(timeout))
-                {
-                    Ok(r) => r,
-                    Err(e) => {
-                        eprintln!("DoL8 error: {e}");
-                        return 2;
-                    }
-                };
+            let (outcome, meas, stderr_lines) = match meter::measure_target_captured(
+                &factory,
+                &cmd,
+                None,
+                Duration::from_secs_f64(timeout),
+            ) {
+                Ok(r) => r,
+                Err(e) => {
+                    eprintln!("DoL8 error: {e}");
+                    return 2;
+                }
+            };
             let (net, _gross, _removed) =
                 stats::subtract_baseline(meas.total_joules, meas.elapsed_s, idle_watts);
             println!(
@@ -244,6 +278,17 @@ fn cmd_run(
             }
             if outcome.status != 0 {
                 all_status = 2;
+                // Dependency Error Advisor: name the missing module and the
+                // joules the failed run wasted producing nothing.
+                let diags = deps::diagnose_stderr(&stderr_lines.join("\n"));
+                if !diags.is_empty() {
+                    deps::print_diagnostics(&diags);
+                    println!(
+                        "[dep-advisor] this failed run wasted {:.3} J producing nothing",
+                        last_meas.as_ref().map(|m| m.total_joules).unwrap_or(0.0)
+                    );
+                    diagnostics.extend(diags);
+                }
             }
         }
 
@@ -280,6 +325,10 @@ fn cmd_run(
             "dropped_outliers": s.dropped,
             "idle_watts": idle_watts,
             "measurement": tier,
+            "diagnostics": diagnostics
+                .iter()
+                .map(|d| d.to_json(s.mean))
+                .collect::<Vec<_>>(),
         });
         if let Some(jp) = &json {
             if let Err(e) = std::fs::write(jp, serde_json::to_string_pretty(&payload).unwrap()) {
@@ -435,9 +484,48 @@ fn cmd_compare_folders(
     min_confidence: String,
     baseline_tier_check: Option<String>,
     json: Option<String>,
+    no_check_deps: bool,
 ) -> i32 {
     let info = detect::machine_info();
     let (_backend, tier) = detect::best_backend(&info);
+
+    // Dependency preflight (default on): a side that would die on a missing
+    // module is a definite answer, not an energy inconclusive.
+    if !no_check_deps {
+        let mut invalid: Option<(&'static str, deps::Diagnostic)> = None;
+        for (side, dir) in [("old", &old_dir), ("new", &new_dir)] {
+            let rep = deps::preflight(&Path::new(dir).join(&entry));
+            if let Some(note) = &rep.skipped_note {
+                println!("[check-deps] {side}: {note}");
+            }
+            if !rep.diagnostics.is_empty() {
+                println!("[check-deps] {side} side:");
+                deps::print_diagnostics(&rep.diagnostics);
+                invalid = Some((side, rep.diagnostics[0].clone()));
+                break;
+            }
+        }
+        if let Some((side, d)) = invalid {
+            eprintln!(
+                "DoL8: {side} side would die on a missing module - comparison refused, no joules wasted."
+            );
+            if let Some(jp) = &json {
+                let cmp = compare::FolderComparison {
+                    old_samples: vec![],
+                    new_samples: vec![],
+                    tier: tier.tier,
+                    invalid: Some((side, d)),
+                };
+                let v = compare::verdict_json(&cmp, threshold, &min_confidence, tier.confidence);
+                if let Err(e) = std::fs::write(jp, serde_json::to_string_pretty(&v).unwrap()) {
+                    eprintln!("DoL8 error: write {jp}: {e}");
+                    return 2;
+                }
+                println!("Saved: {jp}");
+            }
+            return 2;
+        }
+    }
 
     // Cross-tier baseline check: refuse exit 3, same as compareJ.py
     if let Some(base) = &baseline_tier_check {
@@ -621,9 +709,11 @@ fn main() {
             grid_factor,
             gate_baseline,
             threshold,
+            check_deps: _,
+            no_check_deps,
         } => cmd_run(
             scripts, runs, warmup, no_warmup, json, csv, timeout, price, grid_factor,
-            gate_baseline, threshold,
+            gate_baseline, threshold, no_check_deps,
         ),
         Commands::Compare {
             first,
@@ -644,6 +734,8 @@ fn main() {
             min_confidence,
             baseline_tier_check,
             json,
+            check_deps: _,
+            no_check_deps,
         } => cmd_compare_folders(
             old_dir,
             new_dir,
@@ -654,6 +746,7 @@ fn main() {
             min_confidence,
             baseline_tier_check,
             json,
+            no_check_deps,
         ),
         Commands::Watch { attach, out, duration } => cmd_watch(attach, out, duration),
         Commands::BootEnergy { json } => cmd_boot_energy(json),

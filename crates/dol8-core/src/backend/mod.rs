@@ -26,6 +26,9 @@ pub enum BackendError {
     Unavailable(String),
     Io(std::io::Error),
     Parse(String),
+    /// The target died on a missing dependency — a definite answer, not
+    /// noise. Carries the advisor's diagnosis for the report.
+    Dependency(crate::deps::Diagnostic),
 }
 
 impl fmt::Display for BackendError {
@@ -34,6 +37,13 @@ impl fmt::Display for BackendError {
             BackendError::Unavailable(s) => write!(f, "backend unavailable: {s}"),
             BackendError::Io(e) => write!(f, "io error: {e}"),
             BackendError::Parse(s) => write!(f, "parse error: {s}"),
+            BackendError::Dependency(d) => {
+                write!(f, "missing dependency: {}", d.missing)?;
+                if !d.suggested_fix.is_empty() {
+                    write!(f, " -> fix: {}", d.suggested_fix)?;
+                }
+                Ok(())
+            }
         }
     }
 }

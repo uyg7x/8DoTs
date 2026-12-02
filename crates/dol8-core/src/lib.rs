@@ -1,5 +1,6 @@
 pub mod backend;
 pub mod compare;
+pub mod deps;
 pub mod detect;
 pub mod doctor;
 pub mod gate;

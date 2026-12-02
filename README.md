@@ -53,12 +53,13 @@
 14. [Understanding the Output](#understanding-the-output)
 15. [Measurement Tiers](#measurement-tiers)
 16. [More dol8 Commands](#more-dol8-commands)
-17. [Use Cases](#use-cases)
-18. [Future Vision](#future-vision)
-19. [Limitations and Solutions](#limitations-and-solutions)
-20. [FAQ](#faq)
-21. [Contributing](#contributing)
-22. [License](#license)
+17. [Dependency Error Advisor](#dependency-error-advisor)
+18. [Use Cases](#use-cases)
+19. [Future Vision](#future-vision)
+20. [Limitations and Solutions](#limitations-and-solutions)
+21. [FAQ](#faq)
+22. [Contributing](#contributing)
+23. [License](#license)
 
 ---
 
@@ -281,6 +282,15 @@ Before installing, ensure your environment meets these hardware and software req
 
 Starting with v0.5 the tool ships as **one Rust binary (`dol8`) that auto-detects the OS** and picks the right energy backend — no Python or Rust toolchain needed to run it (install = download the binary from GitHub Releases):
 
+| OS | Setup | Tier | Metric |
+| --- | --- | --- | --- |
+| Linux bare metal | RAPL readable via `powercap` | A | exact joules |
+| Linux VM / WSL2 | no RAPL | D | util x TDP estimate (labeled) |
+| macOS | `powermetrics` available (sudo) | A | sampled watts integrated to joules |
+| Windows | Intel PCM driver running (admin) | A | exact joules |
+| Windows | no PCM driver | D | util x TDP estimate (labeled MEDIUM_PROXY) |
+| any | nothing usable | E | honest refusal, exit 2 — no number invented |
+
 | Platform | Tier A (EXACT) source | One-time setup |
 | --- | --- | --- |
 | Linux bare metal | RAPL sysfs counters (`/sys/class/powercap`) | `sudo groupadd powercap && sudo usermod -aG powercap $USER`, install `99-dol8.rules`, re-login |
@@ -289,6 +299,16 @@ Starting with v0.5 the tool ships as **one Rust binary (`dol8`) that auto-detect
 | VM / WSL / cloud | none — util×TDP estimate (Tier D) or wall time (Tier E) | nothing; reports carry MEDIUM_PROXY / LOW_PROXY labels |
 
 `dol8 doctor` prints which backend was detected and exactly what to fix if Tier A is unavailable. macOS `boot-energy` refuses honestly (no cumulative counters exist); cross-tier gate comparisons are refused with exit code 3.
+
+**Validated platforms (v0.5 status):**
+
+| Platform | Status |
+| --- | --- |
+| Windows (Tier D estimate) | tested by the v0.5 developer; CI green |
+| Linux bare metal (Tier A) | compiles in CI; **not yet hardware-validated** — golden test pending |
+| macOS (Tier A) | compiles in CI; **not yet hardware-validated** — golden test pending |
+
+Until the golden tests (dol8 vs raw RAPL counters, +/-2% on Linux; vs `powermetrics`, +/-10% on macOS; vs PCM's own counter, +/-5% on Windows) pass, Linux and macOS backends compile in CI but are not yet hardware-validated. Do not treat their numbers as joules yet. The full procedure is in [`TESTING.md`](TESTING.md).
 
 To build from source: `cargo build --release --workspace` (Rust 1.75+). The Python package (`pip install -e .` + `maturin develop`) remains available during the v0.5 transition for parity verification.
 
@@ -370,6 +390,14 @@ dol8 doctor
 ```
 
 If the doctor reports a missing RAPL interface, your machine is likely a VM or has RAPL disabled in BIOS. 8DoTs will fall back to a proxy tier - see [Measurement Tiers](#measurement-tiers) and the [Limitations and Solutions](#limitations-and-solutions) table.
+
+**6. Run the smoke test:**
+
+```bash
+# after cargo build --release
+```
+
+[`TESTING.md`](TESTING.md) is the 10-minute, checkbox-by-checkbox "works on my machine" checklist (doctor, one run, a comparison, the gate, and the Dependency Error Advisor) with expected output pasted in.
 
 ---
 
@@ -553,6 +581,35 @@ The unified `dol8` CLI ships more than the three pillars:
 | `dol8 doctor` | Check measurement environment readiness |
 | `python -m dol8.dashboard` | Launch the local web dashboard (FastAPI) at `http://127.0.0.1:8000`; stores run history in SQLite (`fastapi`, `uvicorn` required) |
 | `python calibrate.py` | Recalibrate Tier D coefficients on Linux (numpy required) |
+
+---
+
+## Dependency Error Advisor
+
+Large projects fail at runtime on missing libraries — after burning energy getting there. `dol8 run` and `dol8 compare-folders` scan the target's imports before measuring (`--check-deps`, on by default) and name the exact fix:
+
+    MISSING: pandas -> fix: pip install pandas (source: pypi.org/project/pandas)
+
+If the database doesn't know a package, 8DoTs says so and gives you a search link — it never invents an install command:
+
+    MISSING: somepkg -> not in fix database - search: https://pypi.org/search/?q=somepkg
+
+A near-miss name gets a "did you mean" suggestion plus a typosquatting warning; nothing is ever auto-installed, so you stay in control of your supply chain.
+
+If a target still fails at runtime (an import hidden inside a function, a DLL problem, a missing system library), the advisor parses the child's stderr and diagnoses it — Python `ModuleNotFoundError`, Node `Cannot find module`, Rust `E0432`, Java `NoClassDefFoundError`, and generic loader errors. Failed runs also report the joules they wasted producing nothing, in the JSON report's `diagnostics` array:
+
+```json
+"diagnostics": [{
+  "error_type": "ModuleNotFoundError",
+  "missing": "pandas",
+  "suggested_fix": "pip install pandas",
+  "fix_source": "pypi.org/project/pandas",
+  "confidence": "EXACT",
+  "wasted_energy_j": 3.42
+}]
+```
+
+In `compare-folders`, a side that dies on a missing dependency is marked `"invalid": "missing_dependency"` with the fix — a missing library is a definite answer, never an energy "inconclusive". Disable the preflight with `--no-check-deps`. The fix database ships embedded in the binary and can be extended or replaced with the `DOL8_FIXMAP` environment variable.
 
 ---
 

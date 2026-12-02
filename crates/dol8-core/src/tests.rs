@@ -93,4 +93,31 @@ mod tests {
         let v = crate::gate::evaluate(&b, &cur, 5.0, "MEDIUM", "EXACT");
         assert_eq!(v.gate_action, "refuse");
     }
+
+    // ---- dependency advisor / compare-folders interaction ----
+    #[test]
+    fn missing_dependency_side_is_invalid_not_inconclusive() {
+        let cmp = crate::compare::FolderComparison {
+            old_samples: vec![],
+            new_samples: vec![],
+            tier: 'D',
+            invalid: Some((
+                "old",
+                crate::deps::Diagnostic {
+                    error_type: "ModuleNotFoundError".into(),
+                    missing: "pandas".into(),
+                    suggested_fix: "pip install pandas".into(),
+                    fix_source: "pypi.org/project/pandas".into(),
+                    confidence: "EXACT".into(),
+                    suggestion: String::new(),
+                },
+            )),
+        };
+        let v = crate::compare::verdict_json(&cmp, 5.0, "MEDIUM", "MEDIUM_PROXY");
+        assert_eq!(v["old"]["invalid"], "missing_dependency");
+        assert_eq!(v["old"]["diagnostics"][0]["missing"], "pandas");
+        assert_eq!(v["verdict"]["gate_action"], "refuse");
+        assert_eq!(v["verdict"]["inconclusive"], false);
+        assert_eq!(v["invalid"], "missing_dependency");
+    }
 }
