@@ -215,16 +215,7 @@ fn filetime_u64(ft: windows_sys::Win32::Foundation::FILETIME) -> u64 {
 
 #[cfg(target_os = "windows")]
 fn cpu_utilization(prev: &mut CpuTimes) -> Option<f64> {
-    let (mut idle, mut kernel, mut user) = unsafe { (std::mem::zeroed(), std::mem::zeroed(), std::mem::zeroed()) };
-    let ok = unsafe { GetSystemTimes(&mut idle, &mut kernel, &mut user) };
-    if ok == 0 {
-        return None;
-    }
-    let cur = CpuTimes {
-        idle: filetime_u64(idle),
-        kernel: filetime_u64(kernel),
-        user: filetime_u64(user),
-    };
+    let cur = prime_cpu_times()?;
     let d_idle = cur.idle.saturating_sub(prev.idle);
     let d_total = cur.kernel.saturating_sub(prev.kernel) + cur.user.saturating_sub(prev.user);
     *prev = cur;
@@ -232,6 +223,36 @@ fn cpu_utilization(prev: &mut CpuTimes) -> Option<f64> {
         return None;
     }
     Some((1.0 - d_idle as f64 / d_total as f64).clamp(0.0, 1.0))
+}
+
+/// One real GetSystemTimes reading, or None if the API fails. Used to prime
+/// the delta baseline so the FIRST current_power_mw() call diffs against
+/// reality instead of (0,0,0); without priming the first sample is garbage
+/// and short runs under-report. Callers must fail closed on None — priming
+/// with a zero baseline would reintroduce the garbage first delta.
+#[cfg(target_os = "windows")]
+fn prime_cpu_times() -> Option<CpuTimes> {
+    let mut idle = windows_sys::Win32::Foundation::FILETIME {
+        dwLowDateTime: 0,
+        dwHighDateTime: 0,
+    };
+    let mut kernel = windows_sys::Win32::Foundation::FILETIME {
+        dwLowDateTime: 0,
+        dwHighDateTime: 0,
+    };
+    let mut user = windows_sys::Win32::Foundation::FILETIME {
+        dwLowDateTime: 0,
+        dwHighDateTime: 0,
+    };
+    let ok = unsafe { GetSystemTimes(&mut idle, &mut kernel, &mut user) };
+    if ok == 0 {
+        return None;
+    }
+    Some(CpuTimes {
+        idle: filetime_u64(idle),
+        kernel: filetime_u64(kernel),
+        user: filetime_u64(user),
+    })
 }
 
 #[cfg(target_os = "windows")]
@@ -276,14 +297,18 @@ impl SampledBackend for NtEstimateBackend {
     }
 
     fn start_sampling(&mut self) -> Result<(), BackendError> {
-        // Prime the delta baseline so the first tick has a real interval.
         #[cfg(target_os = "windows")]
         {
-            let mut prev = self.prev.lock().map_err(|_| BackendError::Parse("lock".into()))?;
-            let mut dummy = CpuTimes::default();
-            if let Some(_) = cpu_utilization(&mut dummy) {
-                *prev = dummy;
-            }
+            // Prime the delta baseline so the FIRST tick diffs against a real
+            // reading instead of (0,0,0). Fail closed if GetSystemTimes fails:
+            // priming with a zero baseline would produce a garbage first delta
+            // and short runs would under-report.
+            let mut guard = self.prev.lock().map_err(|_| BackendError::Parse("lock poisoned".into()))?;
+            *guard = prime_cpu_times().ok_or_else(|| {
+                BackendError::Unavailable("GetSystemTimes failed during start_sampling".into())
+            })?;
+            // Let a little real time pass so the next tick has a measurable delta.
+            std::thread::sleep(std::time::Duration::from_millis(50));
         }
         Ok(())
     }
