@@ -1,22 +1,4 @@
-"""Environment capability detection for dol8.
 
-Determines which energy measurement sources are available on this machine
-and picks the best one. The priority order is:
-
-    Tier A (EXACT)        RAPL via /sys/class/powercap   - bare-metal Linux
-    Tier B (HIGH_PROXY)   IPMI / Redfish (BMC)           - bare-metal cloud
-    Tier D (MEDIUM_PROXY) perf hardware counters         - CI runners, VMs
-    Tier E (LOW_PROXY)    wall-clock CPU time            - last resort
-
-Each result is tagged with a `confidence` so downstream gates can refuse to
-block on low-confidence data (see stats.regression_verdict).
-
-The v0.1 version of this file only checked three things (RAPL exists,
-valgrind present, hypervisor flag in cpuinfo). This version adds perf,
-IPMI, NVML, cgroup accounting, real RAPL *readability* probing (file exists
-does not imply readable), and a VM heuristic that does not lie on bare
-metal that happens to expose a hypervisor flag.
-"""
 
 from __future__ import annotations
 

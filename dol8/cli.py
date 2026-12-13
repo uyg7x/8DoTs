@@ -1,4 +1,3 @@
-"""Command-line interface for the DoL8 energy profiler."""
 
 from __future__ import annotations
 

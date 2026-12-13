@@ -1,4 +1,3 @@
-"""Sequential file scans and statistically honest A/B comparisons."""
 
 from __future__ import annotations
 

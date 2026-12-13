@@ -1,4 +1,3 @@
-"""Target process execution and context-managed energy profiling."""
 
 from __future__ import annotations
 
