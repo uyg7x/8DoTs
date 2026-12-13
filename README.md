@@ -327,6 +327,69 @@ To build from source: `cargo build --release --workspace` (Rust 1.75+). The Pyth
 
 ## Installation and Setup
 
+### Which do I install?
+
+| I want... | Install |
+| --- | --- |
+| One binary, 3 OSes, CI energy gate | Prebuilt binary from [Releases](https://github.com/uyg7x/8DoTs/releases) or `cargo install` (Rust v0.5 engine) |
+| Python API / dashboard / web profiler extras | `pip install dol8` (Python v0.4 engine + v0.4 Rust extension, abi3 wheel) |
+
+> [!NOTE]
+> Two generations share this repository and one version line. The **Rust
+> workspace (v0.5)** ships as the standalone `dol8` binary. The **pip package**
+> currently ships the Python v0.4 engine plus the v0.4 `dol8_core` Rust
+> extension — it is not the v0.5 engine. This is stated deliberately: we refuse
+> to claim otherwise until it is true.
+
+**One command (after the first v0.5 release exists):**
+
+```bash
+# Linux / macOS
+curl -fsSL https://raw.githubusercontent.com/uyg7x/8DoTs/rust-cross-platform/install.sh | sh
+```
+
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/uyg7x/8DoTs/rust-cross-platform/install.ps1 | iex
+```
+
+The script downloads the latest release, verifies the sha256 checksum against
+`checksums.txt` before executing anything, installs to `~/.local/bin`
+(Linux), `/usr/local/bin` (macOS, asks first if elevation is needed), or
+`%LOCALAPPDATA%\Programs\dol8` (Windows), then runs `dol8 doctor` so you can
+see what your machine can measure.
+
+**A. cargo (works today, no release needed):**
+
+```bash
+cargo install --git https://github.com/uyg7x/8DoTs --branch rust-cross-platform dol8-cli
+```
+
+**B. Prebuilt binary:**
+
+Download the matching `dol8-*` asset from
+[Releases](https://github.com/uyg7x/8DoTs/releases), verify it, and put it on
+PATH:
+
+```bash
+sha256sum -c checksums.txt
+```
+
+Windows: add the download folder to PATH via Settings > Environment Variables.
+
+**C. pip (Python engine + web profiler tooling):**
+
+> [!WARNING]
+> The pip package is wired for PyPI but not yet published. Do not trust a
+> `pip install dol8` instruction until <https://pypi.org/project/dol8/> exists;
+> until then use the binary or the cargo path above.
+
+```bash
+pip install dol8        # Python engine + web profiler tooling
+```
+
+### Build from source
+
 **1. Clone the repository:**
 
 ```bash
@@ -522,7 +585,7 @@ The GitHub Actions energy gate (see [`dol8-gate.yml`](.github/workflows/dol8-gat
    dol8 gate save results.json --out baseline.json
    ```
 
-2. Add the energy gate workflow to your repository, pointing at the baseline file and your threshold (default 15% for `dol8 run --gate-baseline`).
+2. Add the energy gate workflow to your repository, pointing at the baseline file and your threshold (default 5% for `dol8 run --gate-baseline`).
 3. Every subsequent pull request is measured against the baseline. A regression beyond the threshold fails the check, with the verdict output posted to the PR for review.
 
 The gate output uses the same verdict format as Pillar 2, so the engineering decision is explicit: pass, or fail with the exact delta and the threshold that was exceeded.
@@ -649,6 +712,7 @@ We believe in transparent engineering. Below are the current limitations of the 
 | **Frontend vs. Backend** | HTML/CSS cannot be run directly via Python like backend scripts. | Use the Web Profiler (Pillar 3). It launches the page in a headless browser and measures the browser's CPU energy while rendering the DOM, providing frontend metrics. |
 | **Multi-tenant Noise** | RAPL measures at the CPU-socket level, not per individual process. | Run 8DoTs on a dedicated, idle machine. Use the `--runs` flag to average out background operating-system noise. Disable unnecessary background services during measurement. |
 | **Measurement Uncertainty** | Noisy results can tempt tools to hide uncertainty. | 8DoTs refuses to lie: high CoV values and inconclusive verdicts are reported openly rather than smoothed over. |
+| **Short Scripts on Estimate Tiers** | A script under ~100 ms cannot be reliably measured on sampled (estimate) backends such as Windows Tier D: the signal is below one tick and below idle-baseline noise, so net energy will read near zero. That is an honest answer, not a bug. | Use a longer, CPU-bound workload (see `busy.py`) and more `--runs`, or measure short scripts on Tier A (Linux RAPL / Intel PCM). Net energy = gross − idle: for I/O-bound scripts that mostly sleep, net staying near zero is the correct result. |
 | **CO2 Estimation** | Carbon intensity of electricity varies by region and time. | The SCI-aligned estimate is derived from measured energy with clearly stated assumptions, suitable for reporting with your own grid factors applied. |
 
 ---
