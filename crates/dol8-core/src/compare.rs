@@ -1,7 +1,3 @@
-//! Folder A/B engine. Port of rust_core/src/compare.rs with three changes:
-//!   1. measurement goes through the Backend/Meter (works on all OSes/tiers)
-//!   2. tier is chosen by detect::best_backend(), overridable for CI
-//!   3. JSON schema v3 is preserved byte-for-byte (same keys as compareJ.py)
 
 use crate::backend::BackendError;
 use crate::detect::{self, MachineInfo};
@@ -14,14 +10,9 @@ pub struct FolderComparison {
     pub old_samples: Vec<f64>,
     pub new_samples: Vec<f64>,
     pub tier: char,
-    /// ("old"|"new", diagnosis) when a side died on a missing dependency.
-    /// A missing library is a definite answer — the side is marked invalid,
-    /// never folded into an energy "inconclusive".
     pub invalid: Option<(&'static str, crate::deps::Diagnostic)>,
 }
 
-/// Measure one run of `entry` inside `folder`. A FRESH backend is probed per
-/// run (sampled backends own threads + state; reusing them double-counts).
 fn measure_once(
     info: &MachineInfo,
     folder: &Path,
@@ -31,7 +22,6 @@ fn measure_once(
     let script = folder.join(entry);
     let (backend, _tier) = detect::best_backend(info);
 
-    // The perf proxy is a per-run counter wrapper, not a Meter source.
     if backend.name() == "perf" {
         #[cfg(all(target_os = "linux", feature = "perf"))]
         {
@@ -59,11 +49,10 @@ fn measure_once(
         &cmd,
         Some(folder),
         timeout,
-        Duration::from_millis(20), // fast ticks: sampled backends resolve short entries
+        Duration::from_millis(20),
     )
     .map_err(BackendError::Io)?;
     if outcome.status != 0 {
-        // Dependency Error Advisor: a missing library is a definite answer.
         let diags = crate::deps::diagnose_stderr(&stderr.join("\n"));
         if let Some(d) = diags.into_iter().next() {
             return Err(BackendError::Dependency(d));
@@ -116,8 +105,6 @@ pub fn compare_folders(
         }
         Ok(FolderComparison { old_samples, new_samples, tier, invalid })
     } else {
-        // A side with a missing dependency is a definite answer: skip the
-        // other side's measured runs entirely (nothing to compare against).
         Ok(FolderComparison {
             old_samples,
             new_samples: vec![],
@@ -127,8 +114,6 @@ pub fn compare_folders(
     }
 }
 
-/// Returns (samples, dependency_diagnostic). A non-dependency error aborts
-/// the comparison; a dependency error is recorded and the side stops early.
 fn measure_side(
     info: &MachineInfo,
     folder: &Path,
@@ -157,7 +142,6 @@ fn measure_side(
     Ok((samples, None))
 }
 
-/// Full verdict report — same JSON schema v3 keys as compareJ.py emits today.
 pub fn verdict_json(
     cmp: &FolderComparison,
     threshold_pct: f64,
@@ -174,14 +158,12 @@ pub fn verdict_json(
             "cov_pct": s.cov * 100.0,
             "n": s.n,
             "dropped_outliers": s.dropped,
-            "energy_joules": energy, // null unless Tier A actually ran — same honesty rule
+            "energy_joules": energy,
         })
     };
     let mut old_json = side(&old, (cmp.tier == 'A').then_some(old.mean));
     let mut new_json = side(&new, (cmp.tier == 'A').then_some(new.mean));
 
-    // A missing dependency is a definite answer, not an energy inconclusive:
-    // mark the side invalid with the fix, refuse the verdict, stay honest.
     let v = if let Some((failed_side, d)) = &cmp.invalid {
         let obj = if *failed_side == "old" { &mut old_json } else { &mut new_json };
         obj["invalid"] = serde_json::json!("missing_dependency");

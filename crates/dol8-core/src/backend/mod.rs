@@ -1,15 +1,3 @@
-//! Backend abstraction: one energy source per OS / tier.
-//!
-//! Two fundamentally different kinds of hardware interface exist, and the
-//! trait mirrors that instead of hiding it:
-//!
-//!   * Counter backends (Linux RAPL, Intel PCM): the hardware accumulates
-//!     microjoules in a register; we diff start/end and handle wraparound.
-//!   * Sampled backends (macOS powermetrics, VM util×TDP): the OS reports
-//!     instantaneous milliwatts; the Meter integrates power × time.
-//!
-//! Both produce the same `Measurement`. Confidence labels follow the same
-//! ladder as capabilities.py so a proxy can never wear an EXACT badge.
 
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -26,8 +14,6 @@ pub enum BackendError {
     Unavailable(String),
     Io(std::io::Error),
     Parse(String),
-    /// The target died on a missing dependency — a definite answer, not
-    /// noise. Carries the advisor's diagnosis for the report.
     Dependency(crate::deps::Diagnostic),
 }
 
@@ -54,14 +40,12 @@ impl From<std::io::Error> for BackendError {
     }
 }
 
-/// Source-quality ladder. `Ord` matters: results are capped at the lower
-/// of (source quality, measured stability) exactly like classify_confidence().
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 pub enum Confidence {
-    Low,    // LOW_PROXY    - wall clock or worse
-    Medium, // MEDIUM_PROXY - perf counters / util×TDP estimate
-    High,   // HIGH_PROXY   - reserved (IPMI/BMC)
-    Exact,  // EXACT        - hardware energy (RAPL counters, PCM, powermetrics)
+    Low,
+    Medium,
+    High,
+    Exact,
 }
 
 impl Confidence {
@@ -75,7 +59,6 @@ impl Confidence {
     }
 }
 
-/// One completed measurement, whatever the backend.
 #[derive(Debug, Clone, Serialize)]
 pub struct Measurement {
     pub elapsed_s: f64,
@@ -97,28 +80,22 @@ impl Default for Measurement {
     }
 }
 
-/// Cumulative-counter backends: hardware counts microjoules for us.
 pub trait CounterBackend: Send {
     fn name(&self) -> &'static str;
     fn confidence(&self) -> Confidence;
-    /// Lifecycle hook for backends that need a child process (Intel PCM).
     fn activate(&self) -> Result<(), BackendError> {
         Ok(())
     }
     fn snapshot_uj(&self) -> Result<BTreeMap<String, u64>, BackendError>;
     fn max_range_uj(&self, domain: &str) -> Option<u64>;
-    /// Vendor-aware summation: package-* always, plus dram on Intel.
-    /// Summing core/uncore on top of package double-counts (see lib.rs).
     fn total_joules_between(
         &self,
         start: &BTreeMap<String, u64>,
         end: &BTreeMap<String, u64>,
     ) -> Result<f64, BackendError>;
-    /// Lifecycle hook to shut down helper processes.
     fn deactivate(&self) {}
 }
 
-/// Sampled-power backends: OS streams instantaneous mW; the Meter integrates.
 pub trait SampledBackend: Send {
     fn name(&self) -> &'static str;
     fn confidence(&self) -> Confidence;
@@ -127,7 +104,6 @@ pub trait SampledBackend: Send {
     fn stop_sampling(&mut self) -> Result<(), BackendError>;
 }
 
-/// Runtime-selected backend. Created once by detect::best_backend().
 pub enum Backend {
     Counter(Box<dyn CounterBackend>),
     Sampled(Box<dyn SampledBackend>),
@@ -148,8 +124,6 @@ impl Backend {
     }
 }
 
-/// Wraparound-safe counter delta. NEVER hardcode a counter width:
-/// Intel client ~262143328850 uJ (~2^38), DRAM ~65000000 uJ.
 pub fn delta_uj(start: u64, end: u64, max_range: u64) -> Result<u64, BackendError> {
     if end >= start {
         Ok(end - start)

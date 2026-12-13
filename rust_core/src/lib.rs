@@ -1,4 +1,3 @@
-//! dol8_core: RAPL energy reader + comparison engine bridge for Python (PyO3).
 
 use pyo3::prelude::*;
 use pyo3::exceptions::PyRuntimeError;
@@ -6,10 +5,8 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-// THIS LINE tells Rust to include the compare.rs file
 pub mod compare;
 
-/// Crate-wide error type.
 pub struct RaplError(pub String);
 
 impl From<std::io::Error> for RaplError {
@@ -19,12 +16,7 @@ impl From<std::io::Error> for RaplError {
 }
 
 struct Domain {
-    /// Pretty name from the `name` file, e.g. "package-0" or "dram".
-    /// Multiple sockets can expose subdomains with the SAME name.
     name: String,
-    /// Sysfs directory name, e.g. "intel-rapl:0:2" — unique per domain.
-    /// Used for all HashMap keys; `name` is only for vendor summation rules
-    /// and display.
     key: String,
     energy_uj_path: PathBuf,
     max_range_uj_path: PathBuf,

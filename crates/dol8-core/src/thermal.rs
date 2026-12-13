@@ -1,7 +1,3 @@
-//! Thermal + battery, cross-platform, honest degradation:
-//!   Linux  /sys/class/thermal + /sys/class/hwmon, power_supply
-//!   macOS  powermetrics stream (wired by the CLI when the Meter runs) / pmset
-//!   Windows GetSystemPowerStatus; CPU temp only with a driver (else SKIP)
 
 use serde::Serialize;
 
@@ -14,7 +10,6 @@ pub struct BatteryInfo {
 pub fn cpu_temp_c() -> Option<f32> {
     #[cfg(target_os = "linux")]
     {
-        // Prefer hwmon coretemp/k10temp, then any thermal_zone (see SENSOR_PRIORITY).
         if let Ok(rd) = std::fs::read_dir("/sys/class/hwmon") {
             for e in rd.flatten() {
                 let name = std::fs::read_to_string(e.path().join("name")).unwrap_or_default();
@@ -46,7 +41,6 @@ pub fn cpu_temp_c() -> Option<f32> {
                 }
             }
         }
-        // fallback: first thermal_zone
         if let Ok(v) =
             std::fs::read_to_string("/sys/class/thermal/thermal_zone0/temp")
         {
@@ -57,8 +51,6 @@ pub fn cpu_temp_c() -> Option<f32> {
             }
         }
     }
-    // macOS: comes from the powermetrics backend's state (the CLI passes it).
-    // Windows: no driverless temp source — return None and let doctor print SKIP.
     None
 }
 

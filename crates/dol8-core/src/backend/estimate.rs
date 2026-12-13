@@ -1,9 +1,3 @@
-//! Tier D fallback for VMs, WSL, and cloud instances: no hardware counters
-//! exist, so we estimate P = util × TDP, integrated over time.
-//! TDP comes from the RAPL power limit when readable, else a small CPU
-//! model table, else 65 W — and the report must say which one was used.
-//!
-//! Also hosts the Tier E wall-time backend (time only, zero joules claimed).
 
 use super::{BackendError, Confidence, SampledBackend};
 use std::collections::BTreeMap;
@@ -11,7 +5,7 @@ use std::sync::Mutex;
 
 pub struct UtilTdpBackend {
     pub tdp_w: f64,
-    pub tdp_source: &'static str, // "rapl-power-limit" | "model-table" | "default-65w"
+    pub tdp_source: &'static str,
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     prev: Mutex<CpuSnapshot>,
 }
@@ -32,7 +26,6 @@ pub fn probe(tdp_hint: Option<(f64, &'static str)>) -> UtilTdpBackend {
     }
 }
 
-/// Linux/WSL: aggregate CPU line of /proc/stat.
 #[cfg(target_os = "linux")]
 fn read_cpu_times() -> Result<CpuSnapshot, BackendError> {
     let stat = std::fs::read_to_string("/proc/stat")?;
@@ -48,13 +41,11 @@ fn read_cpu_times() -> Result<CpuSnapshot, BackendError> {
     if f.len() < 5 {
         return Err(BackendError::Parse("short /proc/stat cpu line".into()));
     }
-    let idle = f[3] + f.get(4).copied().unwrap_or(0); // idle + iowait
+    let idle = f[3] + f.get(4).copied().unwrap_or(0);
     let total: u64 = f.iter().sum();
     Ok(CpuSnapshot { idle, total })
 }
 
-/// TDP from the RAPL long-term power limit when exposed (bare metal), else
-/// from a small model table keyed on /proc/cpuinfo "model name".
 #[cfg(target_os = "linux")]
 pub fn linux_tdp_hint() -> Option<(f64, &'static str)> {
     if let Ok(lim) = std::fs::read_to_string(
@@ -98,7 +89,6 @@ impl SampledBackend for UtilTdpBackend {
     }
 
     fn start_sampling(&mut self) -> Result<(), BackendError> {
-        // Prime the delta baseline.
         #[cfg(target_os = "linux")]
         {
             *self
@@ -141,10 +131,7 @@ impl SampledBackend for UtilTdpBackend {
     }
 }
 
-// ------------------------------------------------------------ Tier E: wall
 
-/// Tier E: wall time only. Reports zero power — the Meter's elapsed time is
-/// the only honest number, and reports must never dress it up as energy.
 pub struct WallTimeBackend;
 
 impl SampledBackend for WallTimeBackend {
@@ -165,7 +152,6 @@ impl SampledBackend for WallTimeBackend {
     }
 }
 
-/// True when running under WSL (no RAPL even if /sys/class/powercap exists).
 #[cfg(target_os = "linux")]
 pub fn is_wsl() -> bool {
     if std::env::var_os("WSL_DISTRO_NAME").is_some() {

@@ -1,7 +1,3 @@
-//! `dol8 watch` — machine energy + CPU-time app share. Port of watch.py.
-//! Machine energy comes from the Meter (any tier). When `--attach PID` is
-//! given, the process's CPU-time share prorates the machine energy and the
-//! result is always labeled ESTIMATED.
 
 use crate::backend::Backend;
 use crate::detect;
@@ -15,8 +11,6 @@ pub struct WatchSample {
     pub temp_c: Option<f32>,
 }
 
-/// Read the machine's aggregate CPU utilization delta (Linux only; other
-/// OSes use their estimate backend's internal state and return None here).
 #[cfg(target_os = "linux")]
 fn machine_cpu_times() -> Option<(u64, u64)> {
     let stat = std::fs::read_to_string("/proc/stat").ok()?;
@@ -38,15 +32,11 @@ fn machine_cpu_times() -> Option<(u64, u64)> {
     None
 }
 
-/// Cumulative CPU time (user+system, ticks) of a process. Linux only in v0.5.
 #[cfg(target_os = "linux")]
 fn process_cpu_ticks(pid: u32) -> Option<u64> {
     let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
-    // Fields after the comm field (which may contain spaces inside parens).
     let rest = stat.rsplit(')').next()?;
     let fields: Vec<&str> = rest.split_whitespace().collect();
-    // After rsplit(')'), fields[0] is the state char; utime=11, stime=12
-    // in 1-based proc(5) numbering (14, 15) => index 13, 14 here.
     let utime: u64 = fields.get(12)?.parse().ok()?;
     let stime: u64 = fields.get(13)?.parse().ok()?;
     Some(utime + stime)
@@ -57,8 +47,6 @@ fn process_cpu_ticks(_pid: u32) -> Option<u64> {
     None
 }
 
-/// Take ONE watch sample over `window`: measure machine energy for that
-/// long and, if `attach` is set, prorate by CPU-time share.
 pub fn sample_once(
     factory: &dyn Fn() -> Backend,
     window: Duration,
@@ -95,7 +83,6 @@ pub fn sample_once(
     })
 }
 
-/// Print one sample line, same vocabulary as watch.py.
 pub fn format_sample(s: &WatchSample) -> String {
     let mut line = format!("machine: {:7.3} W", s.machine_watts);
     if let (Some(share), Some(app_j)) = (s.app_share, s.app_joules_estimated) {
@@ -111,7 +98,6 @@ pub fn format_sample(s: &WatchSample) -> String {
     line
 }
 
-/// Detect info helper for the CLI's tier banner.
 pub fn tier_banner() -> (char, String, &'static str) {
     let info = detect::machine_info();
     let (_, tier) = detect::best_backend(&info);

@@ -1,4 +1,3 @@
-//! `dol8 doctor` — environment readiness, same check names as v0.4.
 
 use crate::detect;
 use crate::thermal;

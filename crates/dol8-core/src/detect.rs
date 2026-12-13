@@ -1,12 +1,9 @@
-//! Machine detection: OS, VM/hypervisor, CPU vendor/model, TDP.
-//! Then choose the best available backend — the v0.5 replacement for
-//! capabilities.py's get_current_tier().
 
 use crate::backend::{self, Backend};
 
 #[derive(Debug, Clone)]
 pub struct MachineInfo {
-    pub os: &'static str, // std::env::consts::OS
+    pub os: &'static str,
     pub arch: &'static str,
     pub is_vm: bool,
     pub cpu_vendor: Option<String>,
@@ -73,7 +70,7 @@ fn cpu_vendor(os: &str) -> Option<String> {
                 return Some("intel".into());
             }
         }
-        return Some("apple".into()); // Apple Silicon reports no vendor string
+        return Some("apple".into());
     }
     let _ = os;
     None
@@ -109,9 +106,6 @@ fn cpu_model(os: &str) -> String {
     String::new()
 }
 
-/// Best-effort VM detection per OS. None of the heuristics are perfect
-/// alone, so each OS combines at least two signals (same philosophy as
-/// capabilities.py's _is_vm).
 fn detect_vm(os: &str) -> bool {
     match os {
         #[cfg(target_os = "linux")]
@@ -137,7 +131,6 @@ fn detect_vm(os: &str) -> bool {
         }
         #[cfg(target_os = "macos")]
         "macos" => {
-            // sysctl kern.hv_vmm_present → 1 under Hypervisor.framework
             unsafe {
                 let mut val: i32 = 0;
                 let mut len = std::mem::size_of::<i32>();
@@ -177,7 +170,6 @@ fn detect_vm(os: &str) -> bool {
                 if !ok {
                     return None;
                 }
-                // len includes the trailing NUL; decode UTF-16 pairs.
                 let units: Vec<u16> = buf[..len as usize]
                     .chunks_exact(2)
                     .map(|c| u16::from_ne_bytes([c[0], c[1]]))
@@ -199,20 +191,14 @@ fn detect_vm(os: &str) -> bool {
 
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct TierInfo {
-    pub tier: char, // 'A' | 'D' | 'E'
+    pub tier: char,
     pub name: String,
     pub confidence: &'static str,
-    pub source: String, // detailed source string for JSON
+    pub source: String,
     pub is_vm: bool,
     pub notes: String,
 }
 
-/// Select the best backend for this machine. Order per OS:
-///   Linux  : RAPL → perf → util×TDP → wall time
-///   macOS  : powermetrics → wall time
-///   Windows: Intel PCM → NT util×TDP → wall time
-/// A VM on Linux skips RAPL/perf (hypervisor hides counters) and lands on
-/// util×TDP; on WSL this is guaranteed by the is_wsl() check.
 pub fn best_backend(info: &MachineInfo) -> (Backend, TierInfo) {
     #[cfg(target_os = "linux")]
     {
@@ -327,7 +313,6 @@ fn wall_tier(info: &MachineInfo, why: &str) -> (Backend, TierInfo) {
     )
 }
 
-/// Diagnostic listing for `dol8 doctor` (mirror of available_sources()).
 pub fn available_sources(info: &MachineInfo) -> Vec<(&'static str, bool, String)> {
     let mut out = Vec::new();
     #[cfg(target_os = "linux")]
@@ -370,7 +355,6 @@ pub fn available_sources(info: &MachineInfo) -> Vec<(&'static str, bool, String)
     out
 }
 
-/// Rank helper used by the CLI's cross-tier refusal logic.
 pub fn confidence_rank(c: &str) -> i32 {
     match c {
         "LOW" | "LOW_PROXY" => 0,

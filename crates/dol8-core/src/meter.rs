@@ -1,5 +1,3 @@
-//! Meter: wraps any Backend and produces a Measurement.
-//! Sampled backends are ticked at a fixed interval by the driver.
 
 use crate::backend::{Backend, BackendError, Measurement, delta_uj};
 use crate::runner::{self, RunOutcome};
@@ -56,12 +54,10 @@ impl Meter {
         Ok(())
     }
 
-    /// Called by the driver every `interval` while the target runs.
-    /// Counter backends are free no-ops; sampled backends integrate here.
     pub fn tick(&mut self) -> Result<(), BackendError> {
         if let Backend::Sampled(b) = &mut self.backend {
             let now = Instant::now();
-            let power = b.current_power_mw()?; // mW per domain
+            let power = b.current_power_mw()?;
             if let Some((t_prev, _)) = self.last_sample {
                 let dt = now.duration_since(t_prev).as_secs_f64().max(1e-9);
                 let total_mw: f64 = power.values().sum();
@@ -98,7 +94,6 @@ impl Meter {
                     elapsed_s: elapsed,
                     total_joules: total,
                     average_watts: avg,
-                    // Counters give no intra-run peak; documented honestly.
                     peak_watts: avg,
                     per_domain_joules: per_domain,
                 };
@@ -128,7 +123,6 @@ impl Meter {
     }
 }
 
-/// Convenience: measure one closure (used by `watch`, baselines, boot).
 pub fn measure_for<F: FnMut()>(backend: Backend, mut f: F) -> Result<Measurement, BackendError> {
     let mut m = Meter::new(backend);
     m.begin()?;
@@ -136,10 +130,6 @@ pub fn measure_for<F: FnMut()>(backend: Backend, mut f: F) -> Result<Measurement
     m.end()
 }
 
-/// Measure one target run: begin the meter, run the child in a worker
-/// thread, tick the meter at its interval until the child exits, then end.
-/// `factory` must return a FRESH backend — sampled backends own threads and
-/// state, and reusing them across runs double-counts joules.
 pub fn measure_target(
     factory: &dyn Fn() -> Backend,
     cmd: &[String],
@@ -150,8 +140,6 @@ pub fn measure_target(
         .map(|(o, m, _stderr)| (o, m))
 }
 
-/// Same as measure_target, plus the child's captured stderr lines for the
-/// Dependency Error Advisor.
 pub fn measure_target_captured(
     factory: &dyn Fn() -> Backend,
     cmd: &[String],
@@ -161,10 +149,6 @@ pub fn measure_target_captured(
     measure_target_captured_interval(factory, cmd, cwd, timeout, Duration::from_millis(100))
 }
 
-/// Same as measure_target_captured, but the meter ticks every `tick_interval`
-/// while the child runs. Sampled backends (NT estimate, powermetrics) need a
-/// fast tick to resolve short scripts; counter backends ignore ticks, so a
-/// small interval only costs idle loop wakeups there.
 pub fn measure_target_captured_interval(
     factory: &dyn Fn() -> Backend,
     cmd: &[String],

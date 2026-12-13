@@ -1,6 +1,3 @@
-//! Linux Tier D: perf hardware counters as an energy proxy.
-//! Same events and same proxy formula as the v0.4 engine:
-//!     proxy = instructions + 5 * cache-misses
 
 use super::{BackendError, Confidence, CounterBackend};
 use std::collections::BTreeMap;
@@ -13,7 +10,6 @@ pub fn probe() -> Result<PerfProxyBackend, BackendError> {
     if Command::new("perf").arg("--version").output().is_err() {
         return Err(BackendError::Unavailable("perf binary not found".into()));
     }
-    // perf_event_paranoid <= 2 permits unprivileged use (see capabilities.py)
     let paranoid = fs::read_to_string("/proc/sys/kernel/perf_event_paranoid")
         .ok()
         .and_then(|s| s.trim().parse::<i32>().ok());
@@ -32,7 +28,7 @@ pub fn run_perf_proxy(
     cwd: &std::path::Path,
     timeout: u64,
 ) -> Result<f64, BackendError> {
-    let _ = timeout; // enforced by the caller's runner timeout in the full flow
+    let _ = timeout;
     let out = std::env::temp_dir().join(".dol8_perf.out");
     let status = Command::new("perf")
         .args(["stat", "-e", "instructions,cache-misses,cycles", "-x", ",", "-o"])
@@ -83,10 +79,6 @@ pub fn run_perf_proxy(
     }
 }
 
-// PerfProxyBackend measures whole child runs, so it is not a CounterBackend in
-// the Meter sense; the compare engine calls run_perf_proxy() directly, exactly
-// like the v0.4 flow. Confidence: Medium proxy. This impl exists only so
-// detect.rs can report it in available_sources().
 impl CounterBackend for PerfProxyBackend {
     fn name(&self) -> &'static str {
         "perf"

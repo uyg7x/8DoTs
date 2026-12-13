@@ -1,27 +1,22 @@
-//! Tests run on ANY OS (the repo's existing philosophy): the wrap math and
-//! statistics are pure functions; hardware tests are integration-only.
 
 #[cfg(test)]
 mod tests {
     use crate::backend::delta_uj;
     use crate::stats;
 
-    // ---- from tests/test_rapl_math.py ----
     #[test]
     fn delta_simple() {
         assert_eq!(delta_uj(100, 250, 1000).unwrap(), 150);
     }
     #[test]
     fn delta_wraparound() {
-        // synthetic: 900 -> 50 with max_range 1000  => 150 uJ = 0.00015 J
         assert_eq!(delta_uj(900, 50, 1000).unwrap(), 150);
     }
     #[test]
     fn delta_wraparound_refuses_without_range() {
-        assert!(delta_uj(900, 50, 0).is_err()); // refuse to guess, like lib.rs
+        assert!(delta_uj(900, 50, 0).is_err());
     }
 
-    // ---- from tests/test_stats.py ----
     #[test]
     fn stats_empty() {
         let s = stats::compute_stats(&[]);
@@ -30,7 +25,6 @@ mod tests {
     }
     #[test]
     fn iqr_rejects_single_wrecked_run() {
-        // nine identical + one wrecked (the MAD==0 case that broke v0.2)
         let s = stats::compute_stats(&[
             10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 1000.0,
         ]);
@@ -40,13 +34,11 @@ mod tests {
     }
     #[test]
     fn cov_confidence_ceiling() {
-        // Tier E source with perfectly stable samples can never be EXACT
         assert_eq!(stats::classify_confidence(0.001, "LOW_PROXY"), "LOW");
         assert_eq!(stats::classify_confidence(0.001, "EXACT"), "EXACT");
         assert_eq!(stats::classify_confidence(0.5, "EXACT"), "LOW");
     }
 
-    // ---- from tests/test_fail_closed.py ----
     #[test]
     fn all_zero_refuses() {
         let z = stats::compute_stats(&[0.0, 0.0, 0.0]);
@@ -66,20 +58,18 @@ mod tests {
         let b = stats::compute_stats(&[10.2, 10.1, 10.3, 10.15, 10.25]);
         let v = stats::regression_verdict(&a, &b, 5.0, "MEDIUM", "EXACT");
         assert!(v.is_inconclusive);
-        assert_eq!(v.gate_action, "pass"); // cannot claim regression inside 2-sigma
+        assert_eq!(v.gate_action, "pass");
     }
     #[test]
     fn low_proxy_never_fails_ci() {
         let a = stats::compute_stats(&[100.0, 100.1, 99.9, 100.0, 100.2]);
         let b = stats::compute_stats(&[500.0, 500.2, 499.8, 500.1, 500.3]);
         let v = stats::regression_verdict(&a, &b, 5.0, "HIGH", "LOW_PROXY");
-        assert_eq!(v.gate_action, "advisory"); // big delta but proxy source: advise, not fail
+        assert_eq!(v.gate_action, "advisory");
     }
 
     #[test]
     fn gate_fails_on_regression_beyond_threshold() {
-        // The CI path: baseline from stable runs, current runs ~2x the mean,
-        // low CoV -> MEDIUM confidence -> hard fail (exit 1 mapping in CLI).
         use crate::gate::GateBaseline;
         let b = GateBaseline {
             mean_j: 1.0,
@@ -95,7 +85,6 @@ mod tests {
         assert_eq!(v.gate_action, "fail");
     }
 
-    // ---- gate baselines ----
     #[test]
     fn gate_refuses_zero_baseline() {
         use crate::gate::GateBaseline;
@@ -113,7 +102,6 @@ mod tests {
         assert_eq!(v.gate_action, "refuse");
     }
 
-    // ---- dependency advisor / compare-folders interaction ----
     #[test]
     fn missing_dependency_side_is_invalid_not_inconclusive() {
         let cmp = crate::compare::FolderComparison {
