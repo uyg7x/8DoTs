@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [
-    { name = "uyg7x", email = "Dharmendrakushwaha1137@gmail.com" }
+    { name = "uyg7x", email = "Dharmendrakushwaha1137" }
 ]
 dependencies = [
     "psutil>=5.9"

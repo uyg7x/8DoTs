@@ -23,7 +23,7 @@ class GateResult:
     passed: bool
 
 
-def evaluate_gate(current: Any, baseline: Mapping[str, Any], threshold_pct: float = 15.0) -> GateResult:
+def evaluate_gate(current: Any, baseline: Mapping[str, Any], threshold_pct: float = 5.0) -> GateResult:
     """Fail only for a threshold-exceeding increase outside combined noise."""
     current_mean, current_stdev = _mean_stdev(current)
     baseline_mean = float(baseline["mean_j"])

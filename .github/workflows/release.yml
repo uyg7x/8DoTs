@@ -1,0 +1,71 @@
+name: release
+
+# Fires on v* tags. Builds 4 binaries, generates checksums.txt, and attaches
+# everything to a GitHub Release marked prerelease until Linux/macOS golden
+# tests pass (Windows Tier D validated; Linux/macOS hardware validation pending).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  binaries:
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, name: dol8-linux-amd64 }
+          - { os: macos-latest, target: aarch64-apple-darwin, name: dol8-macos-arm64 }
+          - { os: macos-latest, target: x86_64-apple-darwin, name: dol8-macos-amd64 }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: dol8-windows-amd64.exe }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: cargo build --release --target ${{ matrix.target }}
+      - name: Rename binary
+        shell: bash
+        run: |
+          if [[ "${{ matrix.name }}" == *.exe ]]; then
+            mv "target/${{ matrix.target }}/release/dol8.exe" "${{ matrix.name }}"
+          else
+            mv "target/${{ matrix.target }}/release/dol8" "${{ matrix.name }}"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ matrix.name }}
+
+  checksums-and-release:
+    needs: binaries
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all binaries
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Generate checksums
+        working-directory: dist
+        run: sha256sum dol8-* > checksums.txt
+      - name: Show checksums (release-notes proof)
+        working-directory: dist
+        run: cat checksums.txt
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          prerelease: true
+          body: |
+            Cross-platform Rust binaries for 8DoTs v0.5.0.
+
+            Verify before use:
+            ```
+            sha256sum -c checksums.txt
+            ```
+
+            Status: **prerelease** — Windows Tier D validated; Linux/macOS
+            Tier A compile-clean, hardware validation pending.
