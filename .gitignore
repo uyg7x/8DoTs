@@ -1,4 +1,4 @@
-__pycache__/
+pycache/
 *.py[cod]
 .pytest_cache/
 .coverage
@@ -6,6 +6,7 @@ htmlcov/
 dist/
 build/
 *.egg-info/
+
 
 # --- Rust specific ---
 rust_core/target/
@@ -18,16 +19,19 @@ target-next/
 *.pyd
 *.pdb
 
+
 # --- Virtual Environments ---
 .venv/
 venv/
 env/
+
 
 # --- IDE and OS specific ---
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+
 
 # --- Custom / Local folders ---
 .kilo/
