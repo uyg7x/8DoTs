@@ -54,11 +54,12 @@ fn measure_once(
         if cfg!(windows) { "python".into() } else { "python3".into() }
     });
     let cmd = vec![py, script.to_string_lossy().into_owned()];
-    let (outcome, m, stderr) = meter::measure_target_captured(
+    let (outcome, m, stderr) = meter::measure_target_captured_interval(
         &|| detect::best_backend(info).0,
         &cmd,
         Some(folder),
         timeout,
+        Duration::from_millis(20), // fast ticks: sampled backends resolve short entries
     )
     .map_err(BackendError::Io)?;
     if outcome.status != 0 {

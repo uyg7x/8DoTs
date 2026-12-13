@@ -158,7 +158,22 @@ pub fn measure_target_captured(
     cwd: Option<&Path>,
     timeout: Duration,
 ) -> std::io::Result<(RunOutcome, Measurement, Vec<String>)> {
+    measure_target_captured_interval(factory, cmd, cwd, timeout, Duration::from_millis(100))
+}
+
+/// Same as measure_target_captured, but the meter ticks every `tick_interval`
+/// while the child runs. Sampled backends (NT estimate, powermetrics) need a
+/// fast tick to resolve short scripts; counter backends ignore ticks, so a
+/// small interval only costs idle loop wakeups there.
+pub fn measure_target_captured_interval(
+    factory: &dyn Fn() -> Backend,
+    cmd: &[String],
+    cwd: Option<&Path>,
+    timeout: Duration,
+    tick_interval: Duration,
+) -> std::io::Result<(RunOutcome, Measurement, Vec<String>)> {
     let mut meter = Meter::new(factory());
+    meter.set_interval(tick_interval);
     meter.begin().map_err(|e| {
         std::io::Error::new(
             std::io::ErrorKind::Other,

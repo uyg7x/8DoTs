@@ -217,14 +217,27 @@ fn cmd_run(
             }
         }
 
-        // 1) 5 s idle baseline (a RATE, subtracted later — same as v0.4)
-        let baseline_m = match meter::measure_for(rebuild(&info), || {
-            std::thread::sleep(Duration::from_secs(5))
-        }) {
-            Ok(m) => m,
-            Err(e) => {
-                eprintln!("DoL8 error: idle baseline failed: {e}");
-                return 2;
+        // 1) 5 s idle baseline (a RATE, subtracted later — same as v0.4).
+        //    Ticked so sampled backends (NT estimate, powermetrics) integrate
+        //    during the sleep; the tick is a no-op for counter backends, so
+        //    Linux RAPL numbers are unchanged.
+        let mut base_meter = meter::Meter::new(rebuild(&info));
+        let baseline_m = {
+            let measured: Result<backend::Measurement, backend::BackendError> = (|| {
+                base_meter.begin()?;
+                for _ in 0..50 {
+                    // 50 * 100ms = 5s
+                    let _ = base_meter.tick();
+                    std::thread::sleep(Duration::from_millis(100));
+                }
+                base_meter.end()
+            })();
+            match measured {
+                Ok(m) => m,
+                Err(e) => {
+                    eprintln!("DoL8 error: idle baseline failed: {e}");
+                    return 2;
+                }
             }
         };
         let idle_watts = baseline_m.total_joules / baseline_m.elapsed_s.max(1e-9);
@@ -261,11 +274,12 @@ fn cmd_run(
         for _ in 0..runs.max(1) {
             let cmd = command_for(script);
             let factory = || rebuild(&info);
-            let (outcome, meas, stderr_lines) = match meter::measure_target_captured(
+            let (outcome, meas, stderr_lines) = match meter::measure_target_captured_interval(
                 &factory,
                 &cmd,
                 None,
                 Duration::from_secs_f64(timeout),
+                Duration::from_millis(20), // fast ticks resolve short scripts
             ) {
                 Ok(r) => r,
                 Err(e) => {
