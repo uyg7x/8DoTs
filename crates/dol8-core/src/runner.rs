@@ -1,10 +1,3 @@
-//! Cross-platform target execution with honest timeout and kill-tree.
-//!
-//! Unix:    new process group + killpg(SIGKILL); prctl(PR_SET_CHILD_SUBREAPER)
-//!          on Linux so orphaned grandchildren cannot escape measurement.
-//! Windows: Job Object with JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE; the child is
-//!          assigned immediately after spawn — TerminateJobObject kills all,
-//!          and closing the job handle kills anything still in the job.
 
 use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
@@ -14,7 +7,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 pub struct RunOutcome {
-    pub status: i32, // 0 ok, 124 timeout-killed, negative = -signal (unix)
+    pub status: i32,
     pub duration_s: f64,
     pub killed_by_timeout: bool,
 }
@@ -39,7 +32,6 @@ fn enable_subreaper_linux() {
     }
 }
 
-/// Stream one pipe line-by-line, prefixing like the Python tool did.
 fn pump<R: Read + Send + 'static>(stream: R, prefix: &'static str, sink: Option<Sender<String>>) {
     std::thread::spawn(move || {
         let mut reader = BufReader::new(stream);
@@ -68,7 +60,7 @@ fn pump<R: Read + Send + 'static>(stream: R, prefix: &'static str, sink: Option<
 fn kill_tree(child: &mut Child) {
     let pid = child.id() as i32;
     unsafe {
-        libc::killpg(pid, libc::SIGKILL); // group was created with process_group(0)
+        libc::killpg(pid, libc::SIGKILL);
     }
     let _ = child.wait();
     reap_orphans();
@@ -76,7 +68,6 @@ fn kill_tree(child: &mut Child) {
 
 #[cfg(unix)]
 fn reap_orphans() {
-    // Reap adopted grandchildren (subreaper) — best effort, same as v0.4.
     unsafe {
         while libc::waitpid(-1, std::ptr::null_mut(), libc::WNOHANG) > 0 {}
     }
@@ -90,20 +81,14 @@ fn kill_tree(child: &mut Child, job: windows_sys::Win32::Foundation::HANDLE) {
     let _ = child.wait();
 }
 
-/// Run `cmd` in `cwd` with a hard timeout, streaming prefixed output.
-/// Mirrors TargetRunner.run() from runner.py.
 pub fn run_target(
     cmd: &[String],
     cwd: Option<&Path>,
     timeout: Duration,
 ) -> std::io::Result<RunOutcome> {
-    // The stderr receiver is dropped: nothing captures, nothing changes.
     run_target_inner(cmd, cwd, timeout).map(|(outcome, _rx)| outcome)
 }
 
-/// Same as run_target, but also returns the child's stderr lines so the
-/// Dependency Error Advisor can diagnose a non-zero exit. Lines are still
-/// streamed to the terminal as they arrive.
 pub fn run_target_captured(
     cmd: &[String],
     cwd: Option<&Path>,
@@ -114,9 +99,6 @@ pub fn run_target_captured(
     Ok((outcome, lines))
 }
 
-/// Wait up to a short deadline for the stderr pump thread to finish, then
-/// return whatever it captured. A grandchild holding stderr must not hang
-/// us, so the drain is bounded.
 fn drain_stderr(rx: std::sync::mpsc::Receiver<String>) -> Vec<String> {
     let deadline = Instant::now() + Duration::from_secs(2);
     let mut lines = vec![];
@@ -163,10 +145,6 @@ fn run_target_inner(
     #[cfg(unix)]
     command.process_group(0);
 
-    // Windows: create the job first, spawn, then assign the child to it.
-    // (Simple pattern: a child that spawns its own child within microseconds
-    // of start could escape the job; the suspended-spawn variant needs
-    // toolhelp32 walk and is deliberately avoided to stay dependency-light.)
     #[cfg(windows)]
     let job = {
         use windows_sys::Win32::System::JobObjects::*;
@@ -245,8 +223,6 @@ fn run_target_inner(
     };
     #[cfg(windows)]
     unsafe {
-        // KILL_ON_JOB_CLOSE: closing the handle also kills any grandchildren
-        // still living in the job.
         windows_sys::Win32::Foundation::CloseHandle(job);
     }
     Ok((

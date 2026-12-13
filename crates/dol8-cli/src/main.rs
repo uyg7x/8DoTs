@@ -1,6 +1,3 @@
-//! dol8 v0.5 — cross-platform energy profiler CLI.
-//! Exit codes preserved from v0.4: 0 pass / 1 regression / 2 error /
-//! 3 cross-tier comparison refused.
 
 use clap::{Parser, Subcommand};
 use dol8_core::{
@@ -18,7 +15,6 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Profile one or more targets sequentially
     Run {
         #[arg(required = true)]
         scripts: Vec<String>,
@@ -42,14 +38,11 @@ enum Commands {
         gate_baseline: Option<String>,
         #[arg(long, default_value_t = 15.0)]
         threshold: f64,
-        /// Dependency preflight (default on): scan imports, refuse a doomed run
         #[arg(long, overrides_with = "no_check_deps")]
         check_deps: bool,
-        /// Disable the dependency preflight
         #[arg(long)]
         no_check_deps: bool,
     },
-    /// Compare two targets with the statistical verdict layer
     Compare {
         first: String,
         second: String,
@@ -64,7 +57,6 @@ enum Commands {
         #[arg(long, default_value = "compare.json")]
         json: String,
     },
-    /// A/B test two project folders (replaces CompareFolder/compareJ.py)
     CompareFolders {
         old_dir: String,
         new_dir: String,
@@ -82,14 +74,11 @@ enum Commands {
         baseline_tier_check: Option<String>,
         #[arg(long)]
         json: Option<String>,
-        /// Dependency preflight (default on): scan imports, refuse a doomed run
         #[arg(long, overrides_with = "no_check_deps")]
         check_deps: bool,
-        /// Disable the dependency preflight
         #[arg(long)]
         no_check_deps: bool,
     },
-    /// Observe machine energy live
     Watch {
         #[arg(long)]
         attach: Option<u32>,
@@ -98,14 +87,11 @@ enum Commands {
         #[arg(long, default_value_t = 60)]
         duration: u64,
     },
-    /// Estimate energy since boot (refuses honestly where impossible)
     BootEnergy {
         #[arg(long, default_value = "boot.json")]
         json: String,
     },
-    /// Check measurement environment readiness
     Doctor,
-    /// Manage an energy baseline
     Gate {
         #[command(subcommand)]
         gate: GateCommands,
@@ -114,7 +100,6 @@ enum Commands {
 
 #[derive(Subcommand)]
 enum GateCommands {
-    /// Save a result JSON as a gate baseline
     Save {
         result_json: String,
         #[arg(long, default_value = "baseline.json")]
@@ -150,8 +135,6 @@ fn command_for(script: &str) -> Vec<String> {
     }
 }
 
-/// Fresh backend per meter (sampled backends own threads + state; reusing
-/// them across runs double-counts joules).
 fn rebuild(info: &detect::MachineInfo) -> backend::Backend {
     detect::best_backend(info).0
 }
@@ -175,7 +158,6 @@ fn cost_lines(price: Option<f64>, grid_factor: Option<f64>, kwh: f64) {
     }
 }
 
-// ------------------------------------------------------------------- run
 
 fn cmd_run(
     scripts: Vec<String>,
@@ -199,7 +181,6 @@ fn cmd_run(
 
     let mut all_status = 0;
     for script in &scripts {
-        // 0) dependency preflight (default on): a doomed run wastes joules.
         if check {
             let rep = deps::preflight(Path::new(script));
             if let Some(note) = &rep.skipped_note {
@@ -217,16 +198,11 @@ fn cmd_run(
             }
         }
 
-        // 1) 5 s idle baseline (a RATE, subtracted later — same as v0.4).
-        //    Ticked so sampled backends (NT estimate, powermetrics) integrate
-        //    during the sleep; the tick is a no-op for counter backends, so
-        //    Linux RAPL numbers are unchanged.
         let mut base_meter = meter::Meter::new(rebuild(&info));
         let baseline_m = {
             let measured: Result<backend::Measurement, backend::BackendError> = (|| {
                 base_meter.begin()?;
                 for _ in 0..50 {
-                    // 50 * 100ms = 5s
                     let _ = base_meter.tick();
                     std::thread::sleep(Duration::from_millis(100));
                 }
@@ -246,7 +222,6 @@ fn cmd_run(
             idle_watts, baseline_m.elapsed_s
         );
 
-        // 2) warmup (absorbs CPU boost transients)
         if !no_warmup {
             for _ in 0..warmup.max(0) {
                 match runner::run_target(
@@ -267,7 +242,6 @@ fn cmd_run(
             }
         }
 
-        // 3) measured runs
         let mut energies = vec![];
         let mut diagnostics: Vec<deps::Diagnostic> = vec![];
         let mut last_meas = None;
@@ -279,7 +253,7 @@ fn cmd_run(
                 &cmd,
                 None,
                 Duration::from_secs_f64(timeout),
-                Duration::from_millis(20), // fast ticks resolve short scripts
+                Duration::from_millis(20),
             ) {
                 Ok(r) => r,
                 Err(e) => {
@@ -300,8 +274,6 @@ fn cmd_run(
             }
             if outcome.status != 0 {
                 all_status = 2;
-                // Dependency Error Advisor: name the missing module and the
-                // joules the failed run wasted producing nothing.
                 let diags = deps::diagnose_stderr(&stderr_lines.join("\n"));
                 if !diags.is_empty() {
                     deps::print_diagnostics(&diags);
@@ -334,7 +306,6 @@ fn cmd_run(
         let kwh = s.mean / 3_600_000.0;
         cost_lines(price, grid_factor, kwh);
 
-        // JSON result
         let payload = serde_json::json!({
             "tool": "8DoTs",
             "schema_version": 3,
@@ -371,7 +342,6 @@ fn cmd_run(
             println!("Saved: {cp}");
         }
 
-        // Gate evaluation
         if let Some(bp) = &gate_baseline {
             match gate::load_baseline(Path::new(bp)) {
                 Ok(base) => {
@@ -397,7 +367,6 @@ fn cmd_run(
     all_status
 }
 
-// --------------------------------------------------------------- compare
 
 fn cmd_compare(
     first: String,
@@ -493,7 +462,6 @@ fn cmd_compare(
     }
 }
 
-// -------------------------------------------------------- compare-folders
 
 #[allow(clippy::too_many_arguments)]
 fn cmd_compare_folders(
@@ -511,8 +479,6 @@ fn cmd_compare_folders(
     let info = detect::machine_info();
     let (_backend, tier) = detect::best_backend(&info);
 
-    // Dependency preflight (default on): a side that would die on a missing
-    // module is a definite answer, not an energy inconclusive.
     if !no_check_deps {
         let mut invalid: Option<(&'static str, deps::Diagnostic)> = None;
         for (side, dir) in [("old", &old_dir), ("new", &new_dir)] {
@@ -549,7 +515,6 @@ fn cmd_compare_folders(
         }
     }
 
-    // Cross-tier baseline check: refuse exit 3, same as compareJ.py
     if let Some(base) = &baseline_tier_check {
         match gate::load_baseline(Path::new(base)) {
             Ok(b) => {
@@ -559,7 +524,6 @@ fn cmd_compare_folders(
                 }
             }
             Err(_) => {
-                // Fall back to the raw tier-string check for foreign baselines.
                 let data = std::fs::read_to_string(base).unwrap_or_default();
                 let tier_a = format!("\"tier\": \"{}\"", tier.tier);
                 let tier_b = format!("\"tier\":\"{}\"", tier.tier);
@@ -609,7 +573,6 @@ fn cmd_compare_folders(
     }
 }
 
-// ----------------------------------------------------------------- watch
 
 fn cmd_watch(attach: Option<u32>, out: String, duration: u64) -> i32 {
     let info = detect::machine_info();
@@ -655,7 +618,6 @@ fn cmd_watch(attach: Option<u32>, out: String, duration: u64) -> i32 {
     0
 }
 
-// ------------------------------------------------------------ boot-energy
 
 fn cmd_boot_energy(json: String) -> i32 {
     let info = detect::machine_info();
@@ -682,7 +644,6 @@ fn cmd_boot_energy(json: String) -> i32 {
     }
 }
 
-// ------------------------------------------------------------------ gate
 
 fn cmd_gate_save(result_json: String, out: String) -> i32 {
     let text = match std::fs::read_to_string(&result_json) {
@@ -714,7 +675,6 @@ fn cmd_gate_save(result_json: String, out: String) -> i32 {
     }
 }
 
-// ------------------------------------------------------------------ main
 
 fn main() {
     let cli = Cli::parse();

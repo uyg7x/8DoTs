@@ -1,15 +1,3 @@
-//! macOS Tier A: powermetrics power sampler.
-//!
-//! sudo powermetrics --samplers cpu_power,gpu_power -i 100 --format text
-//! runs forever and prints blocks like:
-//!     CPU Power: 234 mW          (Apple Silicon)
-//!     GPU Power: 45 mW
-//!     Combined Power (CPU + GPU + ANE): 290 mW
-//! or, on Intel:
-//!     CPU package power: 9.87 W
-//!     GPU package power: 1.23 W
-//! We integrate power × time → joules in the Meter. This is SAMPLED data, so
-//! the meter reports peak watts truthfully (unlike RAPL counters).
 
 use super::{BackendError, Confidence, SampledBackend};
 use std::collections::BTreeMap;
@@ -19,13 +7,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
-/// One complete powermetrics block (blank-line separated).
 #[derive(Default)]
 struct PmState {
-    pending: BTreeMap<String, f64>, // mW per domain, current block
+    pending: BTreeMap<String, f64>,
     last: Option<(std::time::Instant, BTreeMap<String, f64>)>,
     last_temp_c: Option<f32>,
-    prefer_combined: bool, // true once "Combined Power" seen (Apple Silicon)
+    prefer_combined: bool,
 }
 
 pub struct PowermetricsBackend {
@@ -45,7 +32,6 @@ fn command_exists(bin: &str) -> bool {
         .unwrap_or(false)
 }
 
-/// True if passwordless sudo works (sudo -n true). powermetrics needs root.
 fn sudo_ok() -> bool {
     Command::new("sudo")
         .args(["-n", "true"])
@@ -57,8 +43,6 @@ fn sudo_ok() -> bool {
 }
 
 fn samplers_for_arch() -> &'static str {
-    // Intel Macs expose package power through the smc sampler too; Apple
-    // Silicon exposes CPU/GPU/ANE power through cpu_power/gpu_power.
     if std::env::consts::ARCH == "aarch64" {
         "cpu_power,gpu_power"
     } else {
@@ -90,13 +74,9 @@ pub fn probe() -> Result<PowermetricsBackend, BackendError> {
     })
 }
 
-/// Parse one powermetrics text line into the pending block.
-/// Defensive about Apple Silicon vs Intel naming; keeps the first-seen
-/// "Combined Power" preference so CPU+GPU never double-counts.
 fn absorb_line(line: &str, state: &mut PmState) {
     let trimmed = line.trim_end();
     if trimmed.is_empty() {
-        // End of block: integrate the completed block against the previous one.
         flush_block(state);
         return;
     }
@@ -143,9 +123,6 @@ fn absorb_line(line: &str, state: &mut PmState) {
     state.pending.insert(domain, mw);
 }
 
-/// A block just completed: integrate pending power over the time since the
-/// previous complete block. (Used only for the shared-stream hooks; the Meter
-/// integrates `current_power_mw` itself for run measurements.)
 fn flush_block(state: &mut PmState) {
     if state.pending.is_empty() {
         return;
@@ -174,7 +151,7 @@ impl SampledBackend for PowermetricsBackend {
         "powermetrics"
     }
     fn confidence(&self) -> Confidence {
-        Confidence::Exact // sampled exact: see tier table
+        Confidence::Exact
     }
 
     fn start_sampling(&mut self) -> Result<(), BackendError> {
@@ -207,7 +184,7 @@ impl SampledBackend for PowermetricsBackend {
                 }
                 line.clear();
                 match reader.read_line(&mut line) {
-                    Ok(0) => break, // EOF: powermetrics died
+                    Ok(0) => break,
                     Ok(_) => {
                         if let Ok(mut s) = state.lock() {
                             absorb_line(&line, &mut s);
@@ -236,7 +213,7 @@ impl SampledBackend for PowermetricsBackend {
     fn stop_sampling(&mut self) -> Result<(), BackendError> {
         self.stop.store(true, Ordering::Relaxed);
         if let Some(mut c) = self.child.take() {
-            let _ = c.kill(); // sudo forwards SIGTERM to powermetrics
+            let _ = c.kill();
             let _ = c.wait();
         }
         if let Some(h) = self.reader.take() {
@@ -247,7 +224,6 @@ impl SampledBackend for PowermetricsBackend {
 }
 
 impl PowermetricsBackend {
-    /// CPU temperature from the same stream, for thermal.rs.
     pub fn last_temp_c(&self) -> Option<f32> {
         self.state.lock().ok().and_then(|s| s.last_temp_c)
     }

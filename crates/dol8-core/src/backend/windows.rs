@@ -1,10 +1,3 @@
-//! Windows: Tier A via Intel PCM (real RAPL MSRs through a kernel driver),
-//! Tier D via CallNtPowerInformation + GetSystemTimes (utilization × TDP).
-//!
-//! HONEST NOTE (replaces the "per-core mW" claim): the NT power API does
-//! NOT expose watts. It exposes per-processor frequency and idle states.
-//! We use it for the estimate model:   P ≈ util × TDP × (CurrentMhz / MaxMhz)
-//! Real joules on Windows come from Intel PCM only.
 
 use super::{BackendError, Confidence, CounterBackend, SampledBackend};
 use std::collections::BTreeMap;
@@ -19,13 +12,10 @@ use windows_sys::Win32::System::SystemInformation::{GetSystemInfo, SYSTEM_INFO};
 #[cfg(target_os = "windows")]
 use windows_sys::Win32::System::Threading::GetSystemTimes;
 
-// ---------------------------------------------------------------- PCM Tier A
 
 pub struct PcmBackend {
-    // PCM runs `pcm -csv` as a child; the reader thread keeps the latest
-    // cumulative per-socket Package/DRAM energy (Joules) from its CSV lines.
     child: Mutex<Option<std::process::Child>>,
-    latest: std::sync::Arc<Mutex<Option<(f64, f64)>>>, // (package_j_sum, dram_j_sum)
+    latest: std::sync::Arc<Mutex<Option<(f64, f64)>>>,
     stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
 
@@ -59,8 +49,6 @@ pub fn probe_pcm() -> Result<PcmBackend, BackendError> {
     })
 }
 
-/// Parse one PCM -csv line: columns align with the header tokens.
-/// Returns (package_j_sum, dram_j_sum) summed over sockets.
 fn parse_pcm_csv(header: &[&str], line: &str) -> Option<(f64, f64)> {
     let cols: Vec<&str> = line.split(';').collect();
     let mut pkg = 0.0;
@@ -90,7 +78,7 @@ impl CounterBackend for PcmBackend {
     fn activate(&self) -> Result<(), BackendError> {
         let mut guard = self.child.lock().map_err(|_| BackendError::Parse("pcm lock poisoned".into()))?;
         if guard.is_some() {
-            return Ok(()); // already running
+            return Ok(());
         }
         let mut child = std::process::Command::new("pcm")
             .args(["-csv"])
@@ -130,7 +118,6 @@ impl CounterBackend for PcmBackend {
     }
 
     fn snapshot_uj(&self) -> Result<BTreeMap<String, u64>, BackendError> {
-        // PCM emits one CSV line per second; wait briefly for the first sample.
         for _ in 0..20 {
             {
                 let guard = self
@@ -157,7 +144,7 @@ impl CounterBackend for PcmBackend {
     }
 
     fn max_range_uj(&self, _: &str) -> Option<u64> {
-        None // u64::MAX wrap is unreachable for f64-scaled joule snapshots
+        None
     }
 
     fn total_joules_between(
@@ -184,7 +171,6 @@ impl CounterBackend for PcmBackend {
     }
 }
 
-// ------------------------------------------------------- Tier D: NT estimate
 
 #[cfg(target_os = "windows")]
 #[derive(Default, Clone, Copy)]
@@ -225,11 +211,6 @@ fn cpu_utilization(prev: &mut CpuTimes) -> Option<f64> {
     Some((1.0 - d_idle as f64 / d_total as f64).clamp(0.0, 1.0))
 }
 
-/// One real GetSystemTimes reading, or None if the API fails. Used to prime
-/// the delta baseline so the FIRST current_power_mw() call diffs against
-/// reality instead of (0,0,0); without priming the first sample is garbage
-/// and short runs under-report. Callers must fail closed on None — priming
-/// with a zero baseline would reintroduce the garbage first delta.
 #[cfg(target_os = "windows")]
 fn prime_cpu_times() -> Option<CpuTimes> {
     let mut idle = windows_sys::Win32::Foundation::FILETIME {
@@ -274,7 +255,7 @@ fn avg_freq_ratio() -> Option<f64> {
         )
     };
     if status < 0 {
-        return None; // NTSTATUS: negative = error
+        return None;
     }
     let infos: &[PROCESSOR_POWER_INFORMATION] = unsafe {
         std::slice::from_raw_parts(buf.as_ptr() as *const _, n)
@@ -299,15 +280,10 @@ impl SampledBackend for NtEstimateBackend {
     fn start_sampling(&mut self) -> Result<(), BackendError> {
         #[cfg(target_os = "windows")]
         {
-            // Prime the delta baseline so the FIRST tick diffs against a real
-            // reading instead of (0,0,0). Fail closed if GetSystemTimes fails:
-            // priming with a zero baseline would produce a garbage first delta
-            // and short runs would under-report.
             let mut guard = self.prev.lock().map_err(|_| BackendError::Parse("lock poisoned".into()))?;
             *guard = prime_cpu_times().ok_or_else(|| {
                 BackendError::Unavailable("GetSystemTimes failed during start_sampling".into())
             })?;
-            // Let a little real time pass so the next tick has a measurable delta.
             std::thread::sleep(std::time::Duration::from_millis(50));
         }
         Ok(())

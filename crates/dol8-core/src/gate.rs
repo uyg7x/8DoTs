@@ -1,13 +1,8 @@
-//! Gate baselines: save/evaluate, plus boot-energy.
-//! Port of dol8/gate.py. Baselines carry their tier + source so a cross-tier
-//! comparison can be refused (exit 3) instead of silently comparing apples
-//! to oranges.
 
 use crate::stats;
 use serde_json::json;
 use std::path::Path;
 
-/// Baseline record saved by `dol8 gate save`.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct GateBaseline {
     pub mean_j: f64,
@@ -24,7 +19,6 @@ pub struct GateBaseline {
 }
 
 pub fn save_baseline(result: &serde_json::Value, out: &Path) -> Result<GateBaseline, String> {
-    // Accept either a run result (mean over samples) or a compare verdict.
     let (mean, stdev, runs) = if let Some(s) = result.get("samples").and_then(|s| s.as_array()) {
         let vals: Vec<f64> = s.iter().filter_map(|v| v.as_f64()).collect();
         let st = stats::compute_stats(&vals);
@@ -71,8 +65,6 @@ pub fn load_baseline(path: &Path) -> Result<GateBaseline, String> {
     serde_json::from_str(&text).map_err(|e| format!("parse {}: {e}", path.display()))
 }
 
-/// Evaluate a fresh run against a saved baseline.
-/// Fail-closed: refuse on missing/invalid data, never pass by default.
 pub fn evaluate(
     baseline: &GateBaseline,
     current: &stats::SampleStats,
@@ -95,8 +87,6 @@ pub fn evaluate(
     stats::regression_verdict(&base_stats, current, threshold_pct, min_confidence, tier_confidence)
 }
 
-/// Cross-tier refusal: the baseline's tier/source must match this machine's.
-/// Returns Err(reason) when the comparison must be refused (exit 3).
 pub fn check_tier_compatible(baseline: &GateBaseline, tier: &crate::detect::TierInfo) -> Result<(), String> {
     if let Some(base_tier) = &baseline.tier {
         if base_tier != &tier.tier.to_string() {
@@ -107,8 +97,6 @@ pub fn check_tier_compatible(baseline: &GateBaseline, tier: &crate::detect::Tier
         }
     }
     if let Some(base_src) = &baseline.source {
-        // A counter source (Linux RAPL) can never be compared to a sampled
-        // source (macOS powermetrics) even when both are labelled Tier A.
         let counter = base_src.contains("sysfs") || base_src.contains("pcm");
         let this_counter = tier.source.contains("sysfs") || tier.source.contains("pcm");
         if counter != this_counter {
@@ -122,7 +110,6 @@ pub fn check_tier_compatible(baseline: &GateBaseline, tier: &crate::detect::Tier
     Ok(())
 }
 
-// ------------------------------------------------------------ boot-energy
 
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct BootEnergy {
@@ -133,9 +120,6 @@ pub struct BootEnergy {
     pub notes: String,
 }
 
-/// Boot energy since machine start. Only honest where a cumulative counter
-/// exists. macOS REFUSES: powermetrics has no cumulative counter, and
-/// inventing one would violate the tool's core rule.
 pub fn boot_energy(info: &crate::detect::MachineInfo) -> Result<BootEnergy, String> {
     match std::env::consts::OS {
         #[cfg(target_os = "linux")]
@@ -213,7 +197,6 @@ fn boot_energy_windows(_info: &crate::detect::MachineInfo) -> Result<BootEnergy,
     Err("boot-energy is not supported on this OS".into())
 }
 
-/// JSON payload for `dol8 boot-energy --json out.json`.
 pub fn boot_energy_json(b: &BootEnergy) -> serde_json::Value {
     json!({
         "tool": "8DoTs",

@@ -1,7 +1,3 @@
-//! Statistical layer: 3*IQR outlier rejection, CoV confidence, 2-sigma
-//! inconclusive band, gate policy. Faithful port of dol8/stats.py.
-//! Contract preserved: high CoV and inconclusive verdicts are reported
-//! openly, never smoothed over; LOW_PROXY results can only advise.
 
 pub const COV_HIGH_MAX: f64 = 0.02;
 pub const COV_MEDIUM_MAX: f64 = 0.10;
@@ -131,7 +127,7 @@ pub struct RegressionVerdict {
     pub combined_stddev: f64,
     pub is_inconclusive: bool,
     pub confidence: String,
-    pub gate_action: String, // "pass" | "fail" | "advisory" | "refuse"
+    pub gate_action: String,
     pub reason: String,
 }
 
@@ -142,7 +138,6 @@ pub fn regression_verdict(
     min_confidence: &str,
     tier_confidence: &str,
 ) -> RegressionVerdict {
-    // Fail-closed: no valid measurement -> refuse, never pass.
     if old.n < 2
         || new.n < 2
         || (old.mean.abs() < 1e-12 && old.stddev == 0.0)
@@ -222,7 +217,6 @@ pub fn regression_verdict(
     }
 }
 
-/// Legacy v0.1 shape used by `dol8 compare` terminal output.
 pub struct Verdict {
     pub delta_j: f64,
     pub delta_pct: f64,
@@ -257,7 +251,6 @@ pub fn ab_compare(
     }
 }
 
-/// Idle-power baseline: a RATE, not a fixed amount (see stats.py docstring).
 pub struct Baseline {
     pub seconds: f64,
     pub energy_joules: f64,
@@ -266,5 +259,5 @@ pub struct Baseline {
 
 pub fn subtract_baseline(gross_j: f64, duration_s: f64, idle_watts: f64) -> (f64, f64, f64) {
     let removed = idle_watts * duration_s;
-    ((gross_j - removed).max(0.0), gross_j, removed) // (net, gross, removed)
+    ((gross_j - removed).max(0.0), gross_j, removed)
 }

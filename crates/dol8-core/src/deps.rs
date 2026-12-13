@@ -1,16 +1,3 @@
-//! Dependency Error Advisor.
-//!
-//! Two modes, both lookup-only (the tool never invents an install command
-//! and never installs anything):
-//!
-//!   * Preflight: statically scan the target's imports and refuse to burn a
-//!     measured run on a target that will die on a missing module.
-//!   * Post-run: parse the child's stderr and name the missing module, the
-//!     exact fix from `dol8/data/fixmap.json`, and how many joules the
-//!     failed run wasted.
-//!
-//! If a name is not in the fix database, the advisor says so and prints a
-//! search URL — a wrong guess here would be a supply-chain hazard.
 
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -26,21 +13,17 @@ pub struct FixEntry {
     pub source: String,
 }
 
-/// One diagnosed dependency problem, serializable into the report JSON.
 #[derive(Debug, Clone)]
 pub struct Diagnostic {
     pub error_type: String,
     pub missing: String,
     pub suggested_fix: String,
     pub fix_source: String,
-    pub confidence: String, // EXACT (precise match) | SUGGESTED (typo candidate)
-    /// Closest known database entry when `confidence` is SUGGESTED.
+    pub confidence: String,
     pub suggestion: String,
 }
 
 impl Diagnostic {
-    /// Report-contract JSON. `wasted_energy_j` is what 8DoTs adds that no
-    /// other tool does: the joules burned by the run that produced nothing.
     pub fn to_json(&self, wasted_energy_j: f64) -> serde_json::Value {
         serde_json::json!({
             "error_type": self.error_type,
@@ -52,7 +35,6 @@ impl Diagnostic {
         })
     }
 
-    /// One MISSING line (or search link when the database cannot help).
     pub fn print_line(&self) {
         if self.suggested_fix.is_empty() {
             println!(
@@ -73,7 +55,6 @@ impl Diagnostic {
     }
 }
 
-/// Print every diagnostic plus the one-line typosquatting warning.
 pub fn print_diagnostics(diags: &[Diagnostic]) {
     for d in diags {
         d.print_line();
@@ -83,12 +64,10 @@ pub fn print_diagnostics(diags: &[Diagnostic]) {
     );
 }
 
-// ------------------------------------------------------------- fix database
 
 fn fixmap() -> &'static BTreeMap<String, FixEntry> {
     static MAP: OnceLock<BTreeMap<String, FixEntry>> = OnceLock::new();
     MAP.get_or_init(|| {
-        // Optional user override; fall back to the embedded database on any error.
         if let Ok(path) = std::env::var("DOL8_FIXMAP") {
             if let Ok(text) = std::fs::read_to_string(&path) {
                 if let Ok(map) = serde_json::from_str::<BTreeMap<String, FixEntry>>(&text) {
@@ -113,12 +92,8 @@ fn search_url(ecosystem: &str, name: &str) -> String {
     }
 }
 
-/// Build a diagnostic for a missing module/crate/class: exact fix if the
-/// database knows the name, closest known entry if it looks like a typo,
-/// otherwise a search link (never an invented command).
 fn diag_for_missing(name: &str, ecosystem: &str, error_type: &str) -> Diagnostic {
     let map = fixmap();
-    // Java reports dotted class names; crates use `a::b`; take the leaf.
     let leaf = name.rsplit(['.', ':', '/', '\\']).next().unwrap_or(name);
     if let Some(e) = map.get(name).or_else(|| map.get(leaf)) {
         Diagnostic {
@@ -166,7 +141,6 @@ fn edit_distance(a: &str, b: &str) -> usize {
     prev[b.len()]
 }
 
-/// Closest fixmap key within a small edit distance (typo candidate).
 pub fn suggest<'a>(name: &str, map: &'a BTreeMap<String, FixEntry>) -> Option<(&'a str, &'a FixEntry)> {
     let lower = name.to_lowercase();
     let cap = (lower.len() / 2).clamp(1, 3);
@@ -180,17 +154,12 @@ pub fn suggest<'a>(name: &str, map: &'a BTreeMap<String, FixEntry>) -> Option<(&
     best.and_then(|(_, k)| map.get(k).map(|e| (k, e)))
 }
 
-// ------------------------------------------------------------ preflight scan
 
-/// Extract top-level module names from Python `import` / `from` lines.
-/// A line-based static scan (not a full AST) — good enough to catch the
-/// doomed-run case, and it never executes the target's code.
 pub fn scan_python_imports(source: &str) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     let mut in_triple: Option<&str> = None;
     for raw in source.lines() {
         let line = raw.trim();
-        // Track triple-quoted blocks so imports inside docstrings are ignored.
         if let Some(q) = in_triple {
             match (line.find(q), line[q.len()..].find(q)) {
                 (Some(p), Some(_)) if p > 0 => in_triple = None,
@@ -209,7 +178,6 @@ pub fn scan_python_imports(source: &str) -> Vec<String> {
         if line.starts_with('#') || line.is_empty() {
             continue;
         }
-        // Strip a trailing comment, then look at code only.
         let code = line.split('#').next().unwrap_or("").trim();
         let tokens: Vec<&str> = code.split_whitespace().collect();
         if tokens.is_empty() {
@@ -229,7 +197,7 @@ pub fn scan_python_imports(source: &str) -> Vec<String> {
 
 fn push_top(found: &mut Vec<String>, dotted: &str) {
     if dotted.is_empty() || dotted.starts_with('.') {
-        return; // relative import — nothing resolvable to check
+        return;
     }
     let top = dotted.split('.').next().unwrap_or(dotted);
     if !top.is_empty() && !found.iter().any(|m| m == top) {
@@ -243,9 +211,6 @@ fn python_bin() -> String {
     })
 }
 
-/// Resolve-check module names with the interpreter's own
-/// `importlib.util.find_spec`. Returns Err when no usable interpreter
-/// exists, so the caller can note "preflight skipped" instead of lying.
 fn check_python_modules(mods: &[String]) -> Result<Vec<String>, String> {
     if mods.is_empty() {
         return Ok(vec![]);
@@ -277,8 +242,6 @@ fn check_python_modules(mods: &[String]) -> Result<Vec<String>, String> {
         .collect())
 }
 
-/// Resolution result for a Node import: relative/builtin names are skipped.
-/// Scoped names (`@scope/pkg/sub`) resolve to `@scope/pkg`.
 fn node_top(name: &str) -> String {
     if let Some(rest) = name.strip_prefix('@') {
         if let Some((scope, pkg)) = rest.split_once('/') {
@@ -293,7 +256,6 @@ fn node_module_missing(name: &str, base: &Path) -> bool {
         return false;
     }
     let top = node_top(name);
-    // Walk up from the script directory: node resolves node_modules upward.
     let mut dir = Some(base);
     while let Some(d) = dir {
         if d.join("node_modules").join(&top).exists() {
@@ -313,7 +275,6 @@ fn node_module_missing(name: &str, base: &Path) -> bool {
     true
 }
 
-/// Extract top-level package names from JS require/import lines.
 pub fn scan_node_imports(source: &str) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     for raw in source.lines() {
@@ -335,7 +296,6 @@ pub fn scan_node_imports(source: &str) -> Vec<String> {
                 }
             }
         }
-        // bare `import 'pkg'`
         if line.starts_with("import ") && !line.contains(" from ") {
             let rest = line["import ".len()..].trim();
             let quote = rest.chars().next();
@@ -359,10 +319,6 @@ pub struct PreflightReport {
     pub skipped_note: Option<String>,
 }
 
-/// Statically check a target before a measured run. Python targets are
-/// import-scanned and resolved via find_spec; Node targets are checked
-/// against node_modules/package.json. Other ecosystems rely on post-run
-/// diagnosis (no trustworthy static check exists for them).
 pub fn preflight(target: &Path) -> PreflightReport {
     let text = match std::fs::read_to_string(target) {
         Ok(t) => t,
@@ -418,7 +374,6 @@ pub fn preflight(target: &Path) -> PreflightReport {
     }
 }
 
-// --------------------------------------------------------- post-run matchers
 
 fn quoted_after<'a>(line: &'a str, needle: &str) -> Option<&'a str> {
     let p = line.find(needle)?;
@@ -439,8 +394,6 @@ fn token_after(line: &str, needle: &str) -> Option<String> {
     }
 }
 
-/// Parse a failed run's stderr into diagnostics. All five ecosystems plus
-/// generic loader errors. Lookup-only: no fix is ever invented.
 pub fn diagnose_stderr(stderr: &str) -> Vec<Diagnostic> {
     let mut out: Vec<Diagnostic> = Vec::new();
     let mut push = |d: Diagnostic| {
@@ -453,23 +406,19 @@ pub fn diagnose_stderr(stderr: &str) -> Vec<Diagnostic> {
         if t.is_empty() {
             continue;
         }
-        // Python
         if let Some(m) = quoted_after(t, "No module named") {
             let error_type = if t.contains("ModuleNotFoundError") { "ModuleNotFoundError" } else { "ImportError" };
             push(diag_for_missing(m, "python", error_type));
             continue;
         }
-        // Node
         if let Some(m) = quoted_after(t, "Cannot find module") {
             push(diag_for_missing(&m.replace("node:", ""), "node", "Cannot find module"));
             continue;
         }
-        // Rust: `use of undeclared crate or module `x`` / unresolved import `a::b` / E0432
         if t.contains("use of undeclared crate or module") || t.contains("unresolved import") {
             let name = t.match_indices('`').next().and_then(|(i, _)| {
                 t[i + 1..].find('`').map(|e| &t[i + 1..i + 1 + e])
             });
-            // `a::b::c` -> the missing thing is the crate/module `a`
             let name = name
                 .unwrap_or("")
                 .split("::")
@@ -479,7 +428,6 @@ pub fn diagnose_stderr(stderr: &str) -> Vec<Diagnostic> {
             push(diag_for_missing(&name, "rust", "E0432 unresolved import"));
             continue;
         }
-        // Java
         if let Some(m) = token_after(t, "ClassNotFoundException:") {
             push(diag_for_missing(&m, "java", "ClassNotFoundException"));
             continue;
@@ -488,7 +436,6 @@ pub fn diagnose_stderr(stderr: &str) -> Vec<Diagnostic> {
             push(diag_for_missing(&m, "java", "NoClassDefFoundError"));
             continue;
         }
-        // Generic loader errors
         if t.contains("error while loading shared libraries:") {
             if let Some(m) = token_after(t, "error while loading shared libraries:") {
                 push(Diagnostic {
@@ -537,7 +484,6 @@ pub fn diagnose_stderr(stderr: &str) -> Vec<Diagnostic> {
 mod tests {
     use super::*;
 
-    // ---- python import scan ----
     #[test]
     fn scan_python_basic() {
         let src = "import os, sys\nimport pandas as pd\nfrom numpy.linalg import norm\nimport a.b.c\n";
@@ -554,7 +500,6 @@ mod tests {
         assert_eq!(scan_python_imports(src), vec!["os"]);
     }
 
-    // ---- fixmap lookup rules ----
     #[test]
     fn fixmap_lookup_only_exact() {
         let d = diag_for_missing("pandas", "python", "ModuleNotFoundError");
@@ -579,7 +524,6 @@ mod tests {
         assert!(fixmap().contains_key("express"));
     }
 
-    // ---- post-run stderr matchers, all 5 ecosystems + generic ----
     #[test]
     fn stderr_python_modulenotfound() {
         let d = diagnose_stderr("Traceback (most recent call last):\n  File \"app.py\", line 1\nModuleNotFoundError: No module named 'pandas'");
@@ -622,7 +566,6 @@ mod tests {
         assert!(diagnose_stderr("all good\nexit 0").is_empty());
     }
 
-    // ---- real interpreter checks (skipped when no python is present) ----
     #[test]
     fn find_spec_resolves_stdlib_and_flags_missing() {
         let r = check_python_modules(&["os".into(), "definitely_not_a_module_xyz".into()]);

@@ -1,5 +1,3 @@
-//! Tier A on Linux: RAPL via /sys/class/powercap (Intel AND AMD — the kernel
-//! driver registers AMD Zen under the same intel-rapl:* names).
 
 use super::{BackendError, Confidence, CounterBackend, delta_uj};
 use std::collections::{BTreeMap, HashMap};
@@ -14,16 +12,14 @@ pub enum Vendor {
 }
 
 pub struct Domain {
-    /// Pretty name from the `name` file, e.g. "package-0" or "dram".
     pub pretty: String,
-    /// Sysfs directory name, unique per domain, e.g. "intel-rapl:0:2".
     pub key: String,
     energy_uj: PathBuf,
 }
 
 pub struct RaplSysfsBackend {
     domains: Vec<Domain>,
-    max_range_uj: HashMap<String, u64>, // by key
+    max_range_uj: HashMap<String, u64>,
     vendor: Vendor,
 }
 
@@ -40,7 +36,7 @@ pub fn probe(root: &str) -> Result<RaplSysfsBackend, BackendError> {
         let entry = entry?;
         let name = entry.file_name().to_string_lossy().into_owned();
         if !name.starts_with("intel-rapl:") || name.matches(':').count() != 1 {
-            continue; // only package-level dirs at this level
+            continue;
         }
         let pkg = entry.path();
         add_domain(&mut domains, &pkg, name.clone());
@@ -68,8 +64,6 @@ pub fn probe(root: &str) -> Result<RaplSysfsBackend, BackendError> {
         max_range_uj.insert(d.key.clone(), m);
     }
 
-    // Readability probe: file exists != readable (the v0.1 bug from
-    // capabilities.py's docstring). One real read must succeed.
     let backend = RaplSysfsBackend {
         domains,
         max_range_uj,
@@ -125,14 +119,12 @@ impl CounterBackend for RaplSysfsBackend {
             let v: u64 = raw.trim().parse().map_err(|e| {
                 BackendError::Parse(format!("bad energy_uj in {}: {e}", d.energy_uj.display()))
             })?;
-            // Key by "pretty@sysfs-key" so dual-socket duplicate names survive.
             out.insert(format!("{}@{}", d.pretty, d.key), v);
         }
         Ok(out)
     }
 
     fn max_range_uj(&self, domain: &str) -> Option<u64> {
-        // domain is "pretty@key"; the map is keyed by key.
         let key = domain.rsplit('@').next().unwrap_or(domain);
         self.max_range_uj.get(key).copied().filter(|&m| m > 0)
     }

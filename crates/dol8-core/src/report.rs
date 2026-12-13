@@ -1,4 +1,3 @@
-//! Report rendering: terminal (same vocabulary as report.py), JSON, CSV.
 
 use crate::backend::Measurement;
 use serde_json::json;
@@ -32,7 +31,6 @@ pub fn terminal(meas: &Measurement, target: &str, tier_confidence: &str, cov_pct
     )
 }
 
-/// JSON schema compatible with v0.4's to_json() keys.
 pub fn json(meas: &Measurement, target: &str, tier: &serde_json::Value) -> serde_json::Value {
     json!({
         "tool": "8DoTs",
@@ -51,9 +49,7 @@ pub fn json(meas: &Measurement, target: &str, tier: &serde_json::Value) -> serde
     })
 }
 
-/// Timeline CSV identical in spirit to to_csv_timeline().
 pub fn csv_timeline(samples: &[(f64, f64, f64)]) -> String {
-    // (t, watts, temp_c)
     let mut s = String::from("t_seconds,watts,temp_c\n");
     for (t, w, c) in samples {
         s.push_str(&format!("{t:.3},{w:.3},{c:.1}\n"));
