@@ -1,13 +1,3 @@
-"""Fail-closed behavior tests: bad inputs must refuse, never pass.
-
-Covers the FIXES.md Phase 2 contract:
-  * empty / all-zero / single-sample inputs -> gate_action "refuse"
-  * Tier B is never detected (engine has no IPMI implementation)
-
-Run:
-
-    python -m pytest tests/test_fail_closed.py -q
-"""
 
 import os
 import sys
