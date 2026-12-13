@@ -1,4 +1,3 @@
-"""Optional CPU temperature and battery monitoring."""
 
 from __future__ import annotations
 

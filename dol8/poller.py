@@ -1,4 +1,3 @@
-"""Background sampler for energy, temperature, frequency, and timeline data."""
 
 from __future__ import annotations
 

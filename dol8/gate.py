@@ -1,4 +1,3 @@
-"""CI energy regression gate and boot-energy helpers."""
 
 from __future__ import annotations
 

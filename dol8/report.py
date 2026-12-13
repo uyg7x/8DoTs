@@ -1,4 +1,3 @@
-"""ASCII terminal, JSON, and CSV reporting helpers."""
 
 from __future__ import annotations
 

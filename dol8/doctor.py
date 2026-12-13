@@ -1,4 +1,3 @@
-"""Environment and measurement-sanity diagnostics for ``dol8 doctor``."""
 
 from __future__ import annotations
 

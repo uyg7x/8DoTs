@@ -1,34 +1,3 @@
-"""Statistical analysis for dol8 energy comparisons.
-
-This module is the rigorous statistical layer the comparison engine relies
-on for honest regression detection. The headline features:
-
-  * mean / stddev / CoV computed from raw per-run samples
-  * 3*IQR outlier rejection (drops runs derailed by GC pauses, OS scheduler
-    hiccups, thermal spikes - the things that wreck a 3-run average).
-    IQR is used instead of modified-z-score because z-score is unreliable
-    for the small N (10-30) we run, and breaks entirely when MAD==0
-    (which happens whenever more than half the samples are identical).
-  * confidence classification (LOW / MEDIUM / HIGH / EXACT) from CoV,
-    capped by the tier's intrinsic ceiling so a Tier E result can never
-    be promoted above LOW no matter how stable
-  * 2-sigma noise filter: if |delta| < 2 * combined_stddev the change is
-    inside the noise band and is marked INCONCLUSIVE
-  * gate decision: combines confidence + threshold + min_confidence policy
-    so a LOW_PROXY result can only advise, never fail a CI build
-
-Label conventions:
-  - `tier_confidence` (from capabilities.py): EXACT, HIGH_PROXY,
-    MEDIUM_PROXY, LOW_PROXY. Describes the *source* quality.
-  - `confidence` (computed here): EXACT, HIGH, MEDIUM, LOW. Describes the
-    *overall* trust in the reported number, which is the lower of the
-    source quality and the measured stability.
-
-This file replaces the previous stats.py. If other modules in your project
-(cli.py, gate.py, watch.py) imported the old API, port them to the new
-function names listed below, or keep both files side by side. compareJ.py
-only uses the API in this file.
-"""
 
 from __future__ import annotations
 
