@@ -4,6 +4,8 @@ version = "0.4.0"
 edition = "2021"
 description = "Hybrid Python/Rust energy profiler core for dol8"
 license = "MIT"
+repository = "https://github.com/uyg7x/8DoTs"
+homepage = "https://uyg7x.github.io/8DoTs/"
 
 [lib]
 name = "dol8_core"
@@ -11,7 +13,8 @@ name = "dol8_core"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-pyo3 = { version = "0.23", features = ["extension-module"] }
+# abi3-py39: one wheel works on Python 3.9 through 3.13+.
+pyo3 = { version = "0.23.5", features = ["extension-module", "abi3-py39"] }
 
 # No other dependencies. The reader, comparison engine, and timeout logic
 # all use std only, so there is nothing new to download or audit.
