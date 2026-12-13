@@ -9,6 +9,8 @@ resolver = "2"
 version = "0.5.0"
 edition = "2021"
 license = "MIT"
+repository = "https://github.com/uyg7x/8DoTs"
+homepage = "https://uyg7x.github.io/8DoTs/"
 
 [profile.release]
 opt-level = 3

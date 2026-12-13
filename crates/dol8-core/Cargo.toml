@@ -4,6 +4,8 @@ description = "Cross-platform hardware-level energy measurement core for 8DoTs"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
 
 [features]
 default = []

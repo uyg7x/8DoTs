@@ -4,6 +4,8 @@ description = "Cross-platform hardware-level energy profiling CLI (8DoTs v0.5)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
 
 [[bin]]
 name = "dol8"
