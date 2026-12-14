@@ -115,7 +115,6 @@ window.__8dots_analyze_page = function() {
 class AutoWebProfiler:
     def __init__(self):
         self.reader = RAPLReader()
-        self._file_handles = {}
         self._ranges = {}
         self.actions: List[Dict[str, Any]] = []
         self.page_analyses: Dict[str, Dict] = {}
@@ -127,21 +126,14 @@ class AutoWebProfiler:
     def _init_rapl(self):
         if not self.reader.available():
             raise RaplUnavailable(self.reader.unavailable_reason)
-        domains = self.reader.domains()
         self._ranges = self.reader.ranges()
-        for domain, path_str in domains.items():
-            self._file_handles[domain] = open(path_str, "r", encoding="ascii")
-        self.last_readings = self._read_rapl_now()
+        self.last_readings = self.reader.read_all()
         self.last_time = time.perf_counter()
         self.session_start_time = self.last_time
-        console.print("[bold green][SUCCESS][/bold green] RAPL initialized with zero-overhead cached handles.")
+        console.print("[bold green][SUCCESS][/bold green] RAPL initialized via the dol8 Rust reader.")
 
     def _read_rapl_now(self) -> Dict[str, int]:
-        readings = {}
-        for domain, handle in self._file_handles.items():
-            handle.seek(0)
-            readings[domain] = int(handle.read().strip())
-        return readings
+        return self.reader.read_all()
 
     def _record_event(self, event_name: str):
         current_time = time.perf_counter()
@@ -165,10 +157,7 @@ class AutoWebProfiler:
         self.page_analyses[tab_name] = analysis
 
     def _cleanup_rapl(self):
-        for handle in self._file_handles.values():
-            try: handle.close()
-            except Exception: pass
-        self._file_handles = {}
+        self.last_readings = {}
 
     def _generate_recommendations(self, analysis: Dict) -> List[str]:
         recs = []

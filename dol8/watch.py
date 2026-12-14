@@ -1,4 +1,3 @@
-"""Observe machine energy and report CPU-time-prorated attribution."""
 
 from __future__ import annotations
 

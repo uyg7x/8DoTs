@@ -4,7 +4,7 @@
 
                                            Every program leaves a delta. Measure it.
 
-                        > To measure time is to see the form. To measure energy is to know the                       truth.
+                        > To measure time is to see the form. To measure energy is to know the truth.
 
                                 **समय मापने से रूप दिखता है, ऊर्जा मापने से सत्य ज्ञात होता है।**
 
@@ -53,12 +53,13 @@
 14. [Understanding the Output](#understanding-the-output)
 15. [Measurement Tiers](#measurement-tiers)
 16. [More dol8 Commands](#more-dol8-commands)
-17. [Use Cases](#use-cases)
-18. [Future Vision](#future-vision)
-19. [Limitations and Solutions](#limitations-and-solutions)
-20. [FAQ](#faq)
-21. [Contributing](#contributing)
-22. [License](#license)
+17. [Dependency Error Advisor](#dependency-error-advisor)
+18. [Use Cases](#use-cases)
+19. [Future Vision](#future-vision)
+20. [Limitations and Solutions](#limitations-and-solutions)
+21. [FAQ](#faq)
+22. [Contributing](#contributing)
+23. [License](#license)
 
 ---
 
@@ -277,6 +278,40 @@ Before installing, ensure your environment meets these hardware and software req
 > [!NOTE]
 > Virtual machines (VMs) and Windows Subsystem for Linux (WSL2) cannot read physical RAPL counters. On such machines 8DoTs automatically falls back to proxy tiers (perf counters or wall-clock CPU time) with clearly capped confidence labels, and the Folder Comparison Engine refuses comparisons made across different tiers. The mocked test suite in `tests/` lets you develop and test the full logic on any OS.
 
+### v0.5: single cross-platform Rust binary
+
+Starting with v0.5 the tool ships as **one Rust binary (`dol8`) that auto-detects the OS** and picks the right energy backend — no Python or Rust toolchain needed to run it (install = download the binary from GitHub Releases):
+
+| OS | Setup | Tier | Metric |
+| --- | --- | --- | --- |
+| Linux bare metal | RAPL readable via `powercap` | A | exact joules |
+| Linux VM / WSL2 | no RAPL | D | util x TDP estimate (labeled) |
+| macOS | `powermetrics` available (sudo) | A | sampled watts integrated to joules |
+| Windows | Intel PCM driver running (admin) | A | exact joules |
+| Windows | no PCM driver | D | util x TDP estimate (labeled MEDIUM_PROXY) |
+| any | nothing usable | E | honest refusal, exit 2 — no number invented |
+
+| Platform | Tier A (EXACT) source | One-time setup |
+| --- | --- | --- |
+| Linux bare metal | RAPL sysfs counters (`/sys/class/powercap`) | `sudo groupadd powercap && sudo usermod -aG powercap $USER`, install `99-dol8.rules`, re-login |
+| macOS | `powermetrics` (sampled, integrated at 100 ms) | `sudo tee /etc/sudoers.d/dol8 <<< "$USER ALL=(root) NOPASSWD: /usr/bin/powermetrics"` |
+| Windows | Intel PCM (RAPL MSRs via kernel driver) | Install [Intel PCM](https://github.com/intel/pcm); admin shell: `pcm-driver.exe -install` |
+| VM / WSL / cloud | none — util×TDP estimate (Tier D) or wall time (Tier E) | nothing; reports carry MEDIUM_PROXY / LOW_PROXY labels |
+
+`dol8 doctor` prints which backend was detected and exactly what to fix if Tier A is unavailable. macOS `boot-energy` refuses honestly (no cumulative counters exist); cross-tier gate comparisons are refused with exit code 3.
+
+**Validated platforms (v0.5 status):**
+
+| Platform | Status |
+| --- | --- |
+| Windows (Tier D estimate) | tested by the v0.5 developer; CI green |
+| Linux bare metal (Tier A) | compiles in CI; **not yet hardware-validated** — golden test pending |
+| macOS (Tier A) | compiles in CI; **not yet hardware-validated** — golden test pending |
+
+Until the golden tests (dol8 vs raw RAPL counters, +/-2% on Linux; vs `powermetrics`, +/-10% on macOS; vs PCM's own counter, +/-5% on Windows) pass, Linux and macOS backends compile in CI but are not yet hardware-validated. Do not treat their numbers as joules yet. The full procedure is in [`TESTING.md`](TESTING.md).
+
+To build from source: `cargo build --release --workspace` (Rust 1.75+). The Python package (`pip install -e .` + `maturin develop`) remains available during the v0.5 transition for parity verification.
+
 ### Dependencies
 
 | Dependency | Required for | How it is installed |
@@ -291,6 +326,69 @@ Before installing, ensure your environment meets these hardware and software req
 ---
 
 ## Installation and Setup
+
+### Which do I install?
+
+| I want... | Install |
+| --- | --- |
+| One binary, 3 OSes, CI energy gate | Prebuilt binary from [Releases](https://github.com/uyg7x/8DoTs/releases) or `cargo install` (Rust v0.5 engine) |
+| Python API / dashboard / web profiler extras | `pip install dol8` (Python v0.4 engine + v0.4 Rust extension, abi3 wheel) |
+
+> [!NOTE]
+> Two generations share this repository and one version line. The **Rust
+> workspace (v0.5)** ships as the standalone `dol8` binary. The **pip package**
+> currently ships the Python v0.4 engine plus the v0.4 `dol8_core` Rust
+> extension — it is not the v0.5 engine. This is stated deliberately: we refuse
+> to claim otherwise until it is true.
+
+**One command (after the first v0.5 release exists):**
+
+```bash
+# Linux / macOS
+curl -fsSL https://raw.githubusercontent.com/uyg7x/8DoTs/rust-cross-platform/install.sh | sh
+```
+
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/uyg7x/8DoTs/rust-cross-platform/install.ps1 | iex
+```
+
+The script downloads the latest release, verifies the sha256 checksum against
+`checksums.txt` before executing anything, installs to `~/.local/bin`
+(Linux), `/usr/local/bin` (macOS, asks first if elevation is needed), or
+`%LOCALAPPDATA%\Programs\dol8` (Windows), then runs `dol8 doctor` so you can
+see what your machine can measure.
+
+**A. cargo (works today, no release needed):**
+
+```bash
+cargo install --git https://github.com/uyg7x/8DoTs --branch rust-cross-platform dol8-cli
+```
+
+**B. Prebuilt binary:**
+
+Download the matching `dol8-*` asset from
+[Releases](https://github.com/uyg7x/8DoTs/releases), verify it, and put it on
+PATH:
+
+```bash
+sha256sum -c checksums.txt
+```
+
+Windows: add the download folder to PATH via Settings > Environment Variables.
+
+**C. pip (Python engine + web profiler tooling):**
+
+> [!WARNING]
+> The pip package is wired for PyPI but not yet published. Do not trust a
+> `pip install dol8` instruction until <https://pypi.org/project/dol8/> exists;
+> until then use the binary or the cargo path above.
+
+```bash
+pip install dol8        # Python engine + web profiler tooling
+```
+
+### Build from source
 
 **1. Clone the repository:**
 
@@ -355,6 +453,14 @@ dol8 doctor
 ```
 
 If the doctor reports a missing RAPL interface, your machine is likely a VM or has RAPL disabled in BIOS. 8DoTs will fall back to a proxy tier - see [Measurement Tiers](#measurement-tiers) and the [Limitations and Solutions](#limitations-and-solutions) table.
+
+**6. Run the smoke test:**
+
+```bash
+# after cargo build --release
+```
+
+[`TESTING.md`](TESTING.md) is the 10-minute, checkbox-by-checkbox "works on my machine" checklist (doctor, one run, a comparison, the gate, and the Dependency Error Advisor) with expected output pasted in.
 
 ---
 
@@ -479,7 +585,7 @@ The GitHub Actions energy gate (see [`dol8-gate.yml`](.github/workflows/dol8-gat
    dol8 gate save results.json --out baseline.json
    ```
 
-2. Add the energy gate workflow to your repository, pointing at the baseline file and your threshold (default 15% for `dol8 run --gate-baseline`).
+2. Add the energy gate workflow to your repository, pointing at the baseline file and your threshold (default 5% for `dol8 run --gate-baseline`).
 3. Every subsequent pull request is measured against the baseline. A regression beyond the threshold fails the check, with the verdict output posted to the PR for review.
 
 The gate output uses the same verdict format as Pillar 2, so the engineering decision is explicit: pass, or fail with the exact delta and the threshold that was exceeded.
@@ -541,6 +647,35 @@ The unified `dol8` CLI ships more than the three pillars:
 
 ---
 
+## Dependency Error Advisor
+
+Large projects fail at runtime on missing libraries — after burning energy getting there. `dol8 run` and `dol8 compare-folders` scan the target's imports before measuring (`--check-deps`, on by default) and name the exact fix:
+
+    MISSING: pandas -> fix: pip install pandas (source: pypi.org/project/pandas)
+
+If the database doesn't know a package, 8DoTs says so and gives you a search link — it never invents an install command:
+
+    MISSING: somepkg -> not in fix database - search: https://pypi.org/search/?q=somepkg
+
+A near-miss name gets a "did you mean" suggestion plus a typosquatting warning; nothing is ever auto-installed, so you stay in control of your supply chain.
+
+If a target still fails at runtime (an import hidden inside a function, a DLL problem, a missing system library), the advisor parses the child's stderr and diagnoses it — Python `ModuleNotFoundError`, Node `Cannot find module`, Rust `E0432`, Java `NoClassDefFoundError`, and generic loader errors. Failed runs also report the joules they wasted producing nothing, in the JSON report's `diagnostics` array:
+
+```json
+"diagnostics": [{
+  "error_type": "ModuleNotFoundError",
+  "missing": "pandas",
+  "suggested_fix": "pip install pandas",
+  "fix_source": "pypi.org/project/pandas",
+  "confidence": "EXACT",
+  "wasted_energy_j": 3.42
+}]
+```
+
+In `compare-folders`, a side that dies on a missing dependency is marked `"invalid": "missing_dependency"` with the fix — a missing library is a definite answer, never an energy "inconclusive". Disable the preflight with `--no-check-deps`. The fix database ships embedded in the binary and can be extended or replaced with the `DOL8_FIXMAP` environment variable.
+
+---
+
 ## Use Cases
 
 - **Algorithm selection.** Compare sorting, parsing, or compression implementations on real hardware and pick the one that does the least work, not just the one with the best Big-O on paper.
@@ -577,6 +712,7 @@ We believe in transparent engineering. Below are the current limitations of the 
 | **Frontend vs. Backend** | HTML/CSS cannot be run directly via Python like backend scripts. | Use the Web Profiler (Pillar 3). It launches the page in a headless browser and measures the browser's CPU energy while rendering the DOM, providing frontend metrics. |
 | **Multi-tenant Noise** | RAPL measures at the CPU-socket level, not per individual process. | Run 8DoTs on a dedicated, idle machine. Use the `--runs` flag to average out background operating-system noise. Disable unnecessary background services during measurement. |
 | **Measurement Uncertainty** | Noisy results can tempt tools to hide uncertainty. | 8DoTs refuses to lie: high CoV values and inconclusive verdicts are reported openly rather than smoothed over. |
+| **Short Scripts on Estimate Tiers** | A script under ~100 ms cannot be reliably measured on sampled (estimate) backends such as Windows Tier D: the signal is below one tick and below idle-baseline noise, so net energy will read near zero. That is an honest answer, not a bug. | Use a longer, CPU-bound workload (see `busy.py`) and more `--runs`, or measure short scripts on Tier A (Linux RAPL / Intel PCM). Net energy = gross − idle: for I/O-bound scripts that mostly sleep, net staying near zero is the correct result. |
 | **CO2 Estimation** | Carbon intensity of electricity varies by region and time. | The SCI-aligned estimate is derived from measured energy with clearly stated assumptions, suitable for reporting with your own grid factors applied. |
 
 ---

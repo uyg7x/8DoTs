@@ -1,15 +1,3 @@
-"""Tests for the RAPL wraparound + vendor-aware domain math.
-
-The Python functions below are a REFERENCE MODEL of the Rust arithmetic,
-not proof the Rust is correct. The real wraparound logic lives in Rust
-(RaplReader::delta_uj and joules_between_impl in lib.rs); TestRealRustMath
-exercises the actual compiled extension via dol8_core._delta_uj_for_test and
-is skipped when the Rust extension is not built.
-
-Run:
-
-    python tests/test_rapl_math.py
-"""
 
 import os
 import sys

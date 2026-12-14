@@ -1,9 +1,7 @@
-//! Folder comparison engine.
 
 use pyo3::prelude::*;
 use pyo3::exceptions::{PyFileNotFoundError, PyRuntimeError, PyValueError};
 
-// THIS LINE imports the structs from lib.rs
 use crate::{RaplError, RaplReader};
 
 use std::fs;
@@ -23,8 +21,6 @@ pub fn run_comparison(
     tier: &str,
     timeout_secs: u64,
 ) -> PyResult<(Vec<f64>, Vec<f64>, String)> {
-    // The tier the measure_folder match arms will actually execute: an
-    // unknown tier string falls through to Tier E.
     let actual_tier = match tier {
         "A" => "A".to_string(),
         "D" => "D".to_string(),
@@ -127,8 +123,6 @@ fn measure_tier_d_perf(
         return Err(RaplError("perf binary not found; cannot measure Tier D".into()));
     }
 
-    // Write the perf output to a temp dir, NOT into folder_path: we must not
-    // modify the folder we are measuring.
     let out_file = std::env::temp_dir().join(".dol8_perf.out");
     let events = "instructions,cache-misses,cycles";
 

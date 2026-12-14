@@ -1,4 +1,3 @@
-"""Command-line interface for the DoL8 energy profiler."""
 
 from __future__ import annotations
 
@@ -44,7 +43,7 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser.add_argument("--runs-per-day", type=float, default=0.0)
     run_parser.add_argument("--grid-factor", type=float)
     run_parser.add_argument("--gate-baseline")
-    run_parser.add_argument("--threshold", type=float, default=15.0)
+    run_parser.add_argument("--threshold", type=float, default=5.0)
 
     compare_parser = commands.add_parser("compare", help="Compare two targets")
     compare_parser.add_argument("first")

@@ -92,8 +92,8 @@ new mean = 11.8427 (stddev=0.1187, CoV=1.00%, n=3)
 delta = -0.5586 (-4.49%)
 combined_stddev = 0.1915  inconclusive=False
 confidence = EXACT  gate_action = pass
-reason: regression -4.49% within threshold 15.00%
-[PASSED] regression -4.49% within threshold 15.00%</code></pre></div>
+reason: regression -4.49% within threshold 5.00%
+[PASSED] regression -4.49% within threshold 5.00%</code></pre></div>
             </article>
             <article class="slide" role="group" aria-roledescription="slide" aria-label="2 of 3" hidden>
               <div class="slide-terminal"><pre><code>$ python CheckUrl/URL_8DoTs.py https://example.com
@@ -264,7 +264,7 @@ CO2: 0.002 g per SCI-aligned estimation</code></pre></div>
     </section>
 
     <section id="feature" class="view" data-view-panel="feature" aria-labelledby="feature-title" hidden>
-      <p class="docs-updated">Engine Showcase &bull; v0.1.0</p>
+      <p class="docs-updated">Engine Showcase &bull; v0.5.0</p>
 
       <!-- Main Topics Quick Jump Navigation -->
       <nav class="feature-topic-nav" aria-label="Feature Topics Index">
@@ -425,7 +425,7 @@ Energy Delta:  <span class="good">-39.95% (-9.660 Joules)</span>
 
       <!-- Feature 02: 8DoTs Automated Web Energy Profiler -->
       <article class="feature-entry" aria-labelledby="feature-two-title">
-        <p class="docs-updated">Engine Showcase &bull; v0.1.0</p>
+        <p class="docs-updated">Engine Showcase &bull; v0.5.0</p>
 
         <!-- Main Topic 02 Highlight -->
         <div id="topic-02" class="main-topic-highlight-wrapper">
@@ -554,7 +554,7 @@ Energy Delta:  <span class="good">-39.95% (-9.660 Joules)</span>
 
       <!-- Feature 03: DoL8 High-Resolution Energy Profiler for Linux -->
       <article class="feature-entry" aria-labelledby="feature-three-title">
-        <p class="docs-updated">Engine Showcase &bull; v0.1.0</p>
+        <p class="docs-updated">Engine Showcase &bull; v0.5.0</p>
 
         <!-- Main Topic 03 Highlight -->
         <div id="topic-03" class="main-topic-highlight-wrapper">
@@ -572,7 +572,7 @@ Energy Delta:  <span class="good">-39.95% (-9.660 Joules)</span>
             <p class="eyebrow">Overview</p>
             <h3 id="dol8-overview-title" style="font-size: 18px;">Precision Bare-Metal Profiling</h3>
           </div>
-          <p class="lead">DoL8 (v0.1.0) is a precision energy profiling toolkit designed for Linux bare-metal environments. It provides high-resolution estimates of program energy consumption by leveraging Intel RAPL (Running Average Power Limit) counters via the powercap sysfs interface. Unlike generic power meters, DoL8 isolates workload-specific energy use through baseline subtraction, thermal-aware cooldowns, and rigorous process tree management.</p>
+          <p class="lead">DoL8 (v0.5.0) is a precision energy profiling toolkit designed for Linux bare-metal environments. It provides high-resolution estimates of program energy consumption by leveraging Intel RAPL (Running Average Power Limit) counters via the powercap sysfs interface. Unlike generic power meters, DoL8 isolates workload-specific energy use through baseline subtraction, thermal-aware cooldowns, and rigorous process tree management.</p>
         </section>
 
         <!-- Key Features -->
@@ -778,11 +778,11 @@ Energy Delta:  <span class="good">-39.95% (-9.660 Joules)</span>
           <tr><td><code>--price KWH</code></td><td>run, compare</td><td>off</td></tr>
           <tr><td><code>--runs-per-day N</code></td><td>run</td><td>0</td></tr>
           <tr><td><code>--grid-factor G</code></td><td>run, compare</td><td>off</td></tr>
-          <tr><td><code>--gate-baseline FILE</code> / <code>--threshold PCT</code></td><td>run</td><td>off / 15</td></tr>
+          <tr><td><code>--gate-baseline FILE</code> / <code>--threshold PCT</code></td><td>run</td><td>off / 5</td></tr>
         </tbody></table></div>
         <article class="command-entry"><h3><code>dol8 run TARGET [TARGET ...]</code></h3><p>Measure one or more scripts sequentially. Directories are invoked as pytest targets.</p><div class="code-wrap"><pre class="code-block">dol8 run train.py --runs 5 --warmup 1 --json run.json --csv timeline.csv
 --timeout 600 --price 0.15 --runs-per-day 20 --grid-factor 0.45
---gate-baseline baseline.json --threshold 15
+--gate-baseline baseline.json --threshold 5
 --no-warmup</pre></div><p><code>--runs</code> defaults to 1; use multiple runs to estimate variation. Warm-up defaults to 1 and is discarded.</p></article>
         <article class="command-entry"><h3><code>dol8 compare A.py B.py</code></h3><p>Run alternating target order, with a fresh baseline and discarded warm-up for each observation; compare means and noise.</p><div class="code-wrap"><pre class="code-block">dol8 compare before.py after.py --runs 5 --timeout 600
 --price 0.15 --grid-factor 0.45 --json compare.json</pre></div></article>
@@ -934,12 +934,19 @@ jobs:
       <ol class="steps" id="install-steps" tabindex="-1">
         <li><h3>Install system prerequisites</h3><p>Python, venv support, pip, and Git are required.</p><div class="code-wrap"><pre class="code-block">sudo apt update
 sudo apt install -y git python3 python3-venv python3-pip</pre><button class="copy-button" type="button" data-copy="sudo apt update&#10;sudo apt install -y git python3 python3-venv python3-pip">Copy</button></div></li>
-        <li><h3>Clone the repository</h3><p>Replace the organization in the URL with the actual repository owner.</p><div class="code-wrap"><pre class="code-block">git clone https://github.com/YOUR-ORG/DoL8.git
-cd DoL8</pre><button class="copy-button" type="button" data-copy="git clone https://github.com/YOUR-ORG/DoL8.git&#10;cd DoL8">Copy</button></div></li>
+        <li><h3>Clone the repository</h3><div class="code-wrap"><pre class="code-block">git clone https://github.com/uyg7x/8DoTs.git
+cd 8DoTs</pre><button class="copy-button" type="button" data-copy="git clone https://github.com/uyg7x/8DoTs.git&#10;cd 8DoTs">Copy</button></div></li>
         <li><h3>Create and activate a virtual environment</h3><div class="code-wrap"><pre class="code-block">python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip</pre><button class="copy-button" type="button" data-copy="python3 -m venv .venv&#10;source .venv/bin/activate&#10;python -m pip install --upgrade pip">Copy</button></div></li>
-        <li><h3>Install DoL8</h3><div class="code-wrap"><pre class="code-block">python -m pip install -e .</pre><button class="copy-button" type="button" data-copy="python -m pip install -e .">Copy</button></div></li>
+        <li><h3>Install DoL8</h3><p>Three ways in. Binary or cargo gives you the Rust v0.5 engine; pip gives the Python v0.4 engine plus web profiler tooling. Verify release downloads with <code>sha256sum -c checksums.txt</code>.</p><div class="code-wrap"><pre class="code-block"># One command (Linux/macOS) — downloads + sha256-verifies the latest release:
+curl -fsSL https://raw.githubusercontent.com/uyg7x/8DoTs/rust-cross-platform/install.sh | sh
+
+# or via cargo (works today, no release needed):
+cargo install --git https://github.com/uyg7x/8DoTs --branch rust-cross-platform dol8-cli
+
+# or from this clone (Python engine + extension):
+python -m pip install -e .</pre><button class="copy-button" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/uyg7x/8DoTs/rust-cross-platform/install.sh | sh">Copy</button></div></li>
         <li><h3>Check this machine</h3><p>Doctor reports readable RAPL, counter movement, wrap math, sensor availability, timing, and output access.</p><div class="code-wrap"><pre class="code-block">python -m dol8.cli doctor</pre><button class="copy-button" type="button" data-copy="python -m dol8.cli doctor">Copy</button></div></li>
         <li><h3>Fix RAPL permissions if needed</h3><p>Only apply a udev rule if the doctor reports permission denied. The repository ships a ready-made rule, <a href="https://github.com/uyg7x/8DoTs/blob/main/99-dol8.rules" target="_blank" rel="noopener noreferrer">99-dol8.rules</a>, which grants the <code>powercap</code> group read access to the RAPL energy counters (<code>0640</code> — group-readable, not world-readable):</p><div class="code-wrap"><pre class="code-block">sudo curl -L https://raw.githubusercontent.com/uyg7x/8DoTs/main/99-dol8.rules -o /etc/udev/rules.d/99-dol8.rules
 sudo udevadm control --reload

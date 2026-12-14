@@ -1,9 +1,3 @@
-"""Pure-Python unit tests for dol8.stats.
-
-Runs with the stdlib unittest runner (no pytest dependency):
-
-    python tests/test_stats.py
-"""
 
 import os
 import sys

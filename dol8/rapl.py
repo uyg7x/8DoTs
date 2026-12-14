@@ -98,7 +98,13 @@ class RAPLReader:
             if domain in end:
                 end_val = end[domain]
                 if end_val < start_val: # Wraparound
-                    max_val = ranges.get(domain, 262143328850)
+                    # Fail closed: never guess a counter width. The Rust backend
+                    # refuses too (RaplReader::delta_uj returns an error for max_range=0).
+                    if domain not in ranges or ranges[domain] <= 0:
+                        raise RaplUnavailable(
+                            f"counter wraparound in '{domain}' but max_energy_range_uj is unknown; refusing to guess"
+                        )
+                    max_val = ranges[domain]
                     delta_uj = (max_val - start_val) + end_val
                 else:
                     delta_uj = end_val - start_val

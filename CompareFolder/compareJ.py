@@ -1,25 +1,4 @@
-#!/usr/bin/env python3
-"""dol8 folder comparison CLI.
 
-Runs the Rust comparison engine on an "old" and a "new" project folder,
-applies the statistical layer from dol8.stats, and emits an honest JSON
-report. Designed for CI/CD gating.
-
-What is new vs v0.1:
-  * --runs default raised to 10 (3 is not enough for energy measurement)
-  * --timeout per-child, with the engine actually killing hung scripts
-  * --min-confidence gate policy: LOW_PROXY results never fail CI
-  * Richer JSON schema (schema_version 3): per-side samples, stddev, CoV,
-    dropped outliers, confidence, gate_action, commit_sha, timestamp
-  * Cross-tier baseline check still refuses with exit 3
-  * Honest null fields: energy_joules is null unless Tier A actually ran
-
-Exit codes:
-    0  pass or advisory
-    1  regression exceeded threshold (hard gate)
-    2  operational error (engine failure, bad args, IO)
-    3  cross-tier comparison attempted (cannot compare Joules to CPU time)
-"""
 
 from __future__ import annotations
 

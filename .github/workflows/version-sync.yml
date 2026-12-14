@@ -1,0 +1,33 @@
+name: version-sync
+
+# Fails CI if the Rust workspace version, the Python package version, the
+# Python __version__, or the git tag (on tag pushes) disagree.
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify version alignment
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo_ver=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+          py_ver=$(grep -m1 '^version' pyproject.toml | sed 's/.*"\(.*\)".*/\1/')
+          init_ver=$(grep -m1 '^__version__' dol8/__init__.py | sed 's/.*"\(.*\)".*/\1/')
+          echo "Cargo.toml       : $cargo_ver"
+          echo "pyproject.toml   : $py_ver"
+          echo "dol8/__init__.py : $init_ver"
+          [[ "$cargo_ver" == "$py_ver" ]] || { echo "FAIL: Cargo.toml ($cargo_ver) != pyproject.toml ($py_ver)"; exit 1; }
+          [[ "$cargo_ver" == "$init_ver" ]] || { echo "FAIL: Cargo.toml ($cargo_ver) != dol8/__init__.py ($init_ver)"; exit 1; }
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            tag_ver="${GITHUB_REF#refs/tags/v}"
+            echo "git tag          : $tag_ver"
+            [[ "$cargo_ver" == "$tag_ver" ]] || { echo "FAIL: Cargo.toml ($cargo_ver) != tag v$tag_ver"; exit 1; }
+          fi
+          echo "versions are in sync"
