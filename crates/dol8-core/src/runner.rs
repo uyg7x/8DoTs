@@ -1,8 +1,10 @@
-
+#[cfg(unix)]
+use std::os::unix::process::CommandExt;
 use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::mpsc::Sender;
+#[cfg(target_os = "linux")]
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 

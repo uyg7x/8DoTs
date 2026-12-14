@@ -1,4 +1,3 @@
-
 use crate::stats;
 use serde_json::json;
 use std::path::Path;
@@ -110,7 +109,6 @@ pub fn check_tier_compatible(baseline: &GateBaseline, tier: &crate::detect::Tier
     Ok(())
 }
 
-
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct BootEnergy {
     pub uptime_s: f64,
@@ -121,6 +119,10 @@ pub struct BootEnergy {
 }
 
 pub fn boot_energy(info: &crate::detect::MachineInfo) -> Result<BootEnergy, String> {
+    // Silence unused variable warning on Linux/macOS where `info` isn't used
+    #[cfg(not(target_os = "windows"))]
+    let _ = info;
+
     match std::env::consts::OS {
         #[cfg(target_os = "linux")]
         "linux" => boot_energy_linux(),
@@ -190,11 +192,6 @@ fn boot_energy_windows(info: &crate::detect::MachineInfo) -> Result<BootEnergy, 
             info.tdp_w.unwrap_or(65.0)
         )),
     }
-}
-
-#[cfg(not(any(target_os = "linux", target_os = "windows")))]
-fn boot_energy_windows(_info: &crate::detect::MachineInfo) -> Result<BootEnergy, String> {
-    Err("boot-energy is not supported on this OS".into())
 }
 
 pub fn boot_energy_json(b: &BootEnergy) -> serde_json::Value {
