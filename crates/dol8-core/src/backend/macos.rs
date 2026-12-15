@@ -3,9 +3,9 @@ use super::{BackendError, Confidence, SampledBackend};
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader};
 use std::process::{Child, ChildStdout, Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
+use std::time::Duration;
 
 #[derive(Default)]
 struct PmState {
@@ -13,12 +13,12 @@ struct PmState {
     last: Option<(std::time::Instant, BTreeMap<String, f64>)>,
     last_temp_c: Option<f32>,
     prefer_combined: bool,
+    saw_samples: bool,
 }
 
 pub struct PowermetricsBackend {
     child: Option<Child>,
     reader: Option<JoinHandle<()>>,
-    stop: Arc<AtomicBool>,
     state: Arc<Mutex<PmState>>,
 }
 
@@ -69,7 +69,6 @@ pub fn probe() -> Result<PowermetricsBackend, BackendError> {
     Ok(PowermetricsBackend {
         child: None,
         reader: None,
-        stop: Arc::new(AtomicBool::new(false)),
         state: Arc::new(Mutex::new(PmState::default())),
     })
 }
@@ -77,6 +76,12 @@ pub fn probe() -> Result<PowermetricsBackend, BackendError> {
 fn absorb_line(line: &str, state: &mut PmState) {
     let trimmed = line.trim_end();
     if trimmed.is_empty() {
+        flush_block(state);
+        return;
+    }
+    // A new sample header also finalizes the previous block: the last block
+    // before the sampler dies has no trailing blank line to flush it.
+    if trimmed.starts_with("*** Sampled system activity") {
         flush_block(state);
         return;
     }
@@ -90,6 +95,13 @@ fn absorb_line(line: &str, state: &mut PmState) {
         state.prefer_combined = true;
         ("package".into(), parse_mw(rest))
     } else if trimmed.starts_with("CPU package power:") {
+        if state.prefer_combined {
+            return;
+        }
+        ("package".into(), parse_w_or_mw(trimmed.rsplit(':').next().unwrap_or("0")))
+    } else if trimmed.starts_with("Package Power:")
+        || trimmed.starts_with("Intel energy model derived package power")
+    {
         if state.prefer_combined {
             return;
         }
@@ -127,7 +139,24 @@ fn flush_block(state: &mut PmState) {
     if state.pending.is_empty() {
         return;
     }
+    if state.prefer_combined {
+        // "Combined Power (CPU + GPU + ANE)" already includes the component
+        // lines, which powermetrics prints BEFORE the combined line (and GPU
+        // twice). Keep only the combined total (plus DRAM, which the combined
+        // line does not cover) so the meter's per-domain sum cannot double-count.
+        let keep: Vec<(String, f64)> = state
+            .pending
+            .iter()
+            .filter(|(k, _)| k.as_str() == "package" || k.as_str() == "dram")
+            .map(|(k, v)| (k.clone(), *v))
+            .collect();
+        state.pending.clear();
+        for (k, v) in keep {
+            state.pending.insert(k, v);
+        }
+    }
     let now = std::time::Instant::now();
+    state.saw_samples = true;
     state.last = Some((now, std::mem::take(&mut state.pending)));
 }
 
@@ -159,6 +188,11 @@ impl SampledBackend for PowermetricsBackend {
             .args([
                 "-n",
                 "powermetrics",
+                // Line-buffer stdout over the pipe (CRITICAL): without -b,
+                // powermetrics block-buffers ~4 KB and emits nothing for the
+                // whole measurement window on short runs.
+                "-b",
+                "1",
                 "--samplers",
                 samplers_for_arch(),
                 "-i",
@@ -174,14 +208,10 @@ impl SampledBackend for PowermetricsBackend {
             .take()
             .ok_or_else(|| BackendError::Unavailable("powermetrics stdout".into()))?;
         let state = self.state.clone();
-        let stop = self.stop.clone();
         let handle = std::thread::spawn(move || {
             let mut reader = BufReader::new(stdout);
             let mut line = String::new();
             loop {
-                if stop.load(Ordering::Relaxed) {
-                    break;
-                }
                 line.clear();
                 match reader.read_line(&mut line) {
                     Ok(0) => break,
@@ -192,6 +222,11 @@ impl SampledBackend for PowermetricsBackend {
                     }
                     Err(_) => break,
                 }
+            }
+            // The child is gone: finalize the last in-flight sample block so
+            // the final partial sample is not discarded.
+            if let Ok(mut s) = state.lock() {
+                flush_block(&mut s);
             }
         });
         self.child = Some(child);
@@ -211,13 +246,31 @@ impl SampledBackend for PowermetricsBackend {
     }
 
     fn stop_sampling(&mut self) -> Result<(), BackendError> {
-        self.stop.store(true, Ordering::Relaxed);
+        // Grace period: powermetrics may still have an in-flight sample block
+        // in flight; give the reader time to drain it before killing the child.
+        let already_exited = self
+            .child
+            .as_mut()
+            .and_then(|c| c.try_wait().ok())
+            .flatten()
+            .is_some();
+        if !already_exited {
+            std::thread::sleep(Duration::from_millis(300));
+        }
         if let Some(mut c) = self.child.take() {
             let _ = c.kill();
             let _ = c.wait();
         }
         if let Some(h) = self.reader.take() {
             let _ = h.join();
+        }
+        let saw_samples = self.state.lock().map(|s| s.saw_samples).unwrap_or(true);
+        if !saw_samples {
+            return Err(BackendError::Parse(
+                "powermetrics produced no samples; refusing to report 0 J as EXACT \
+                 (verify with: sudo -n powermetrics -b 1 -i 100 -n 1 --samplers cpu_power,gpu_power)"
+                    .into(),
+            ));
         }
         Ok(())
     }
@@ -226,5 +279,102 @@ impl SampledBackend for PowermetricsBackend {
 impl PowermetricsBackend {
     pub fn last_temp_c(&self) -> Option<f32> {
         self.state.lock().ok().and_then(|s| s.last_temp_c)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn feed(state: &mut PmState, lines: &[&str]) {
+        for l in lines {
+            absorb_line(l, state);
+        }
+    }
+
+    /// Real Apple Silicon sample block: GPU Power is printed twice (once under
+    /// the CPU section, once under the GPU section) and Combined Power arrives
+    /// after the component lines. The combined total must win and components
+    /// must not double-count.
+    #[test]
+    fn apple_silicon_block_combined_wins_no_double_count() {
+        let mut s = PmState::default();
+        feed(
+            &mut s,
+            &[
+                "*** Sampled system activity (2026-12-16 10:00:00 +0000) (500.02ms elapsed)",
+                "",
+                "CPU Power: 85 mW",
+                "GPU Power: 40 mW",
+                "ANE Power: 0 mW",
+                "Combined Power (CPU + GPU + ANE): 125 mW",
+                "GPU Power: 40 mW",
+                "",
+            ],
+        );
+        let (_, power) = s.last.expect("block flushed");
+        assert_eq!(power.len(), 1, "only the combined total survives: {power:?}");
+        assert_eq!(power.get("package"), Some(&125.0));
+        assert!(s.saw_samples);
+    }
+
+    /// The next sample's header line must finalize the previous block even
+    /// when powermetrics emits no blank line between blocks.
+    #[test]
+    fn sample_header_finalizes_previous_block() {
+        let mut s = PmState::default();
+        feed(
+            &mut s,
+            &[
+                "CPU Power: 100 mW",
+                "*** Sampled system activity (2026-12-16 10:00:01 +0000) (100.01ms elapsed)",
+            ],
+        );
+        let (_, power) = s.last.expect("previous block flushed by new header");
+        assert_eq!(power.get("package"), Some(&100.0));
+    }
+
+    /// The reader's EOF final flush must keep the last in-flight partial block.
+    #[test]
+    fn final_partial_block_is_flushable() {
+        let mut s = PmState::default();
+        feed(&mut s, &["CPU Power: 90 mW"]);
+        assert!(s.last.is_none(), "not flushed yet");
+        flush_block(&mut s);
+        let (_, power) = s.last.expect("EOF flush keeps the final partial block");
+        assert_eq!(power.get("package"), Some(&90.0));
+    }
+
+    #[test]
+    fn intel_package_power_watts() {
+        let mut s = PmState::default();
+        feed(&mut s, &["Package Power: 4.25 W", ""]);
+        let (_, power) = s.last.expect("block flushed");
+        assert_eq!(power.get("package"), Some(&4250.0)); // stored in mW
+    }
+
+    #[test]
+    fn intel_energy_model_line_watts() {
+        let mut s = PmState::default();
+        feed(
+            &mut s,
+            &["Intel energy model derived package power (CPUs+GT+SA): 6.50 W", ""],
+        );
+        let (_, power) = s.last.expect("block flushed");
+        assert_eq!(power.get("package"), Some(&6500.0));
+    }
+
+    #[test]
+    fn parse_mw_units() {
+        assert_eq!(parse_mw(" 85 mW"), 85.0);
+        assert_eq!(parse_mw(" 4.25 W"), 4250.0);
+        assert!(parse_mw(" garbage").is_nan());
+    }
+
+    #[test]
+    fn cpu_die_temperature_parsed() {
+        let mut s = PmState::default();
+        feed(&mut s, &["CPU die temperature: 45.12 C"]);
+        assert_eq!(s.last_temp_c, Some(45.12));
     }
 }
