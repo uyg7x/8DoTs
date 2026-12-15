@@ -1,8 +1,5 @@
 name: release
 
-# Fires on v* tags. Builds 4 binaries, generates checksums.txt, and attaches
-# everything to a GitHub Release marked prerelease until Linux/macOS golden
-# tests pass (Windows Tier D validated; Linux/macOS hardware validation pending).
 on:
   push:
     tags: ["v*"]
@@ -13,19 +10,28 @@ permissions:
 jobs:
   binaries:
     strategy:
+      fail-fast: false   # if one OS fails, others still build
       matrix:
         include:
-          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, name: dol8-linux-amd64 }
-          - { os: macos-latest, target: aarch64-apple-darwin, name: dol8-macos-arm64 }
-          - { os: macos-latest, target: x86_64-apple-darwin, name: dol8-macos-amd64 }
-          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: dol8-windows-amd64.exe }
+          # Linux
+          - { os: ubuntu-latest,  target: x86_64-unknown-linux-gnu, name: dol8-linux-amd64 }
+          # macOS Apple Silicon (M1/M2/M3/M4) — macos-latest runner IS arm64
+          - { os: macos-latest,   target: aarch64-apple-darwin,     name: dol8-macos-arm64 }
+          # macOS Intel — cross-compiles fine from the arm64 runner
+          - { os: macos-latest,   target: x86_64-apple-darwin,      name: dol8-macos-amd64 }
+          # Windows
+          - { os: windows-latest, target: x86_64-pc-windows-msvc,     name: dol8-windows-amd64.exe }
+
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+
       - run: cargo build --release --target ${{ matrix.target }}
+
       - name: Rename binary
         shell: bash
         run: |
@@ -34,6 +40,7 @@ jobs:
           else
             mv "target/${{ matrix.target }}/release/dol8" "${{ matrix.name }}"
           fi
+
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
@@ -48,19 +55,22 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+
       - name: Generate checksums
         working-directory: dist
         run: sha256sum dol8-* > checksums.txt
+
       - name: Show checksums (release-notes proof)
         working-directory: dist
         run: cat checksums.txt
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*
           prerelease: true
           body: |
-            Cross-platform Rust binaries for 8DoTs v0.5.0.
+            Cross-platform Rust binaries for 8DoTs.
 
             Verify before use:
             ```
