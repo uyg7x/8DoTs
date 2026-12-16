@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "dol8"
-version = "0.5.0"
+version = "0.9.1"
 description = "8DoTs (codename DoL8) - hardware-level energy profiler for Python applications"
 readme = "README.md"
 requires-python = ">=3.9"
