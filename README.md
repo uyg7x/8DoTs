@@ -1,3 +1,4 @@
+
 # 8DoTs
 
                      **Hardware-level energy profiling suite for software. Measure the work, not just the runtime.**
@@ -66,9 +67,10 @@
 
 ---
 
-   <a href="https://www.youtube.com/watch?v=1Yq9ke75LEI">
-  <img src="https://youtube.com" width="600" height="338" alt="Measure the Work, Not Just the Runtime | 8DoTs / DoL8" />
+  <a href="https://www.youtube.com/watch?v=1Yq9ke75LEI">
+  <img src="https://github.com/user-attachments/assets/55cf7bc0-60e7-4b84-91dd-d9cbaf52ec7e" width="600" height="338" alt="Measure the Work, Not Just the Runtime | 8DoTs / DoL8" />
 </a>
+
 
 
 ## Overview
