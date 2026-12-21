@@ -66,6 +66,11 @@
 
 ---
 
+   <a href="https://www.youtube.com/watch?v=1Yq9ke75LEI">
+  <img src="https://youtube.com" width="600" height="338" alt="Measure the Work, Not Just the Runtime | 8DoTs / DoL8" />
+</a>
+
+
 ## Overview
 
 8DoTs (internally codenamed **DoL8**) is a comprehensive, hardware-level energy profiling suite designed to measure, compare, and optimize the energy consumption of software. It reads Intel and AMD RAPL (Running Average Power Limit) energy counters, Apple `powermetrics`, and Windows Intel PCM directly from the hardware, converts the counter deltas into exact joules and watts for your run, adds thermal context, and reports the results with statistical confidence labels.
