@@ -1,11 +1,11 @@
 name: pypi
 
-# Builds abi3 wheels (one wheel serves Python 3.9-3.13+) for every v* tag and
+# Builds abi3 wheels (one wheel serves Python 3.9-3.13+) for stable version tags and
 # publishes them to PyPI via trusted publishing (OIDC). No API tokens live in
 # repo secrets; configure a "dol8" trusted publisher on pypi.org instead.
 on:
   push:
-    tags: ["v*"]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
 jobs:
   verify:
