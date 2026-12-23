@@ -8,6 +8,10 @@ on:
     tags: ["v*"]
 
 jobs:
+  verify:
+    uses: ./.github/workflows/dol8-gate.yml
+    permissions:
+      contents: read
   build-wheels:
     strategy:
       matrix:
@@ -37,15 +41,15 @@ jobs:
       - name: Build sdist
         uses: PyO3/maturin-action@v1
         with:
-          command: build
-          args: --sdist --out dist --manifest-path rust_core/Cargo.toml
+          command: sdist
+          args: --out dist --manifest-path rust_core/Cargo.toml
       - uses: actions/upload-artifact@v4
         with:
-          name: sdist
+          name: wheel-sdist
           path: dist
 
   publish:
-    needs: [build-wheels, build-sdist]
+    needs: [verify, build-wheels, build-sdist]
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -54,6 +58,7 @@ jobs:
       - name: Download all distributions
         uses: actions/download-artifact@v4
         with:
+          pattern: wheel-*
           path: dist
           merge-multiple: true
       - name: Publish to PyPI (trusted publishing)

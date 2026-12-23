@@ -18,6 +18,7 @@ def rows(report):
             "variant"
         ]
     yield "Quality gate", s["quality_gate"]
+    yield "Timing gate", s.get("timing_gate", "UNASSESSED")
     if s["quality_failures"]:
         yield "Failed checks", ", ".join(s["quality_failures"])
     yield "Session duration", fmt(report["duration_s"], " s")

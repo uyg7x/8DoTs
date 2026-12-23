@@ -73,7 +73,7 @@ def request(
 ):
     """Call once per final response or failed attempt. started uses time.monotonic()."""
     if (
-        provider not in ("openai", "local")
+        provider not in ("openai", "local", "anthropic", "gemini")
         or not isinstance(model, str)
         or not model.strip()
     ):
@@ -124,6 +124,58 @@ def openai_response(response, *, prompt_id, started, energy=None):
         output_tokens=usage.get("output_tokens"),
         cached_tokens=(usage.get("input_tokens_details") or {}).get("cached_tokens"),
         energy=energy,
+    )
+
+
+def anthropic_message(message, *, prompt_id, started, energy=None):
+    """Final Messages API response. Cache reads and cache writes are disjoint."""
+    if not isinstance(message, dict):
+        message = message.model_dump()
+    usage = message.get("usage") or {}
+    counts = [
+        usage.get("input_tokens"),
+        usage.get("cache_creation_input_tokens", 0),
+        usage.get("cache_read_input_tokens", 0),
+    ]
+    total = None if None in counts else sum(_count(x) for x in counts)
+    request(
+        prompt_id=prompt_id,
+        attempt_id=message["id"],
+        model=message["model"],
+        provider="anthropic",
+        started=started,
+        energy=energy,
+        success=message.get("stop_reason") in ("end_turn", "stop_sequence", "tool_use"),
+        input_tokens=total,
+        output_tokens=usage.get("output_tokens"),
+        cached_tokens=usage.get("cache_read_input_tokens"),
+    )
+
+
+def gemini_response(response, *, prompt_id, started, energy=None):
+    """Final generateContent REST response. Cached tokens are included in promptTokenCount."""
+    usage = response.get("usageMetadata") or {}
+    candidates = response.get("candidates") or []
+    count = usage.get("candidatesTokenCount")
+    thoughts = usage.get("thoughtsTokenCount", 0)
+    extra = usage.get("toolUsePromptTokenCount", 0)
+    inputs = usage.get("promptTokenCount")
+    request(
+        prompt_id=prompt_id,
+        attempt_id=response["responseId"],
+        model=response["modelVersion"],
+        provider="gemini",
+        started=started,
+        energy=energy,
+        success=bool(candidates)
+        and all(c.get("finishReason") == "STOP" for c in candidates),
+        input_tokens=(
+            None if None in (inputs, extra) else _count(inputs) + _count(extra)
+        ),
+        output_tokens=(
+            None if None in (count, thoughts) else _count(count) + _count(thoughts)
+        ),
+        cached_tokens=usage.get("cachedContentTokenCount"),
     )
 
 
@@ -189,7 +241,7 @@ def _parse(path, start, end):
             ):
                 event[key] = raw[key]
             if (
-                event["provider"] not in ("local", "openai")
+                event["provider"] not in ("openai", "local", "anthropic", "gemini")
                 or type(event["success"]) is not bool
                 or (event["correct"] is not None and type(event["correct"]) is not bool)
                 or not re.fullmatch("[a-f0-9]{64}", event["prompt"])
@@ -214,7 +266,7 @@ def _parse(path, start, end):
                 _count(event[key])
         elif event["kind"] not in ("tool", "retrieval", "execution"):
             raise ValueError("unknown event")
-        key = (event["kind"], event["id"])
+        key = (event["kind"], event.get("provider"), event["id"])
         if key in attempts:
             if any(
                 value != attempts[key][k]

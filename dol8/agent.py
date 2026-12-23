@@ -25,6 +25,9 @@ def configure(commands):
     p.set_defaults(handler=run)
     p.add_argument("--json", type=Path)
     p.add_argument("--html", type=Path)
+    p.add_argument(
+        "--history", type=Path, help="Append a summary to this SQLite database"
+    )
     p.add_argument("--timeout", type=float, default=600)
     g = p.add_mutually_exclusive_group()
     g.add_argument("--gpu", action="append", default=[], metavar="GPU-UUID")
@@ -94,6 +97,8 @@ def summarize(events, devices, duration, status, args, assumptions):
     checks = []
     if status:
         checks.append("execution_failed")
+    if args.max_seconds is not None and not n:
+        checks.append("missing_request_telemetry")
     if expected and n != expected:
         checks.append("prompt_count_mismatch")
     if any(not c["success"] for c in final.values()):
@@ -154,9 +159,14 @@ def summarize(events, devices, duration, status, args, assumptions):
         quality_gate=(
             "FAIL"
             if checks
-            else "PASS" if expected or args.max_seconds is not None else "UNASSESSED"
+            else "PASS" if args.min_accuracy is not None else "UNASSESSED"
         ),
         quality_failures=checks,
+        timing_gate=(
+            "UNASSESSED"
+            if args.max_seconds is None
+            else "FAIL" if duration > args.max_seconds or status else "PASS"
+        ),
         min_accuracy=args.min_accuracy,
         max_seconds=args.max_seconds,
         local_j=local,
@@ -206,7 +216,10 @@ def run(args):
         not re.fullmatch(r"GPU-[0-9a-fA-F-]{36}", u) for u in args.gpu
     ):
         raise ValueError("expected distinct full physical GPU UUIDs")
-    if args.html and args.json and args.html.resolve() == args.json.resolve():
+    paths = [
+        p.resolve() for p in (args.html, args.json, args.history, args.factors) if p
+    ]
+    if len(set(paths)) != len(paths):
         raise ValueError("choose distinct report paths")
     assumptions = factors(args.factors)
     with tempfile.TemporaryDirectory() as tmp:
@@ -243,6 +256,10 @@ def run(args):
         args.json.write_text(data + "\n", encoding="utf-8")
     if args.html:
         args.html.write_text(render(report, data), encoding="utf-8")
+    if args.history:
+        from .dashboard import history
+
+        history(args.history, report)
     print("AI Agent Energy Report")
     for label, value in rows(report):
         print(f"{label}: {value}")
