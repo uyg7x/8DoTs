@@ -32,14 +32,16 @@
       <header class="feature-hero">
         <p class="eyebrow">06 / AUTOMATION</p>
         <h1 id="feature-title">CI energy gates</h1>
-        <p class="feature-summary">Compare against a saved baseline, require comparable measurement tiers, and fail only when a sufficiently confident regression clears the threshold.</p>
+<p class="feature-summary">Rust and Python <code>run</code> use a 5% threshold and advisory mode by default. On qualified hardware, <code>--strict-gate</code> returns exit code 1 for a regression or a refused comparison. Execution errors take precedence.</p>
         <a class="feature-back" href="../../index.html#home">&#8592; Back to overview</a>
       </header>
       <div class="feature-sections">
         <section class="feature-section"><h2>Save a baseline</h2>
-          <p>Generate a result on the reference machine, then save it as a reusable baseline. Keep the workload, machine context, and measurement tier comparable when collecting future results.</p>
+<p>Regenerate legacy baselines using schema 2. Keep the target path, inputs and measurement source fixed. Failed runs and timeouts cannot establish a baseline.</p>
           <div class="code-wrap"><pre class="code-block">dol8 run my_script.py --runs 10 --json results.json
-dol8 gate save results.json --out baseline.json</pre></div>
+dol8 gate save results.json --out baseline.json
+# Switch to the candidate revision before comparing
+dol8 run my_script.py --runs 10 --gate-baseline baseline.json</pre></div>
         </section>
         <section class="feature-section"><h2>Tier-aware verdicts</h2>
           <p>The folder comparison engine compares repeated-run means and combined deviation. Cross-tier baselines are refused; too few or all-zero samples are refused; deltas inside the noise band are inconclusive. A configured confidence floor can make a result advisory rather than blocking.</p>
@@ -47,8 +49,8 @@ dol8 gate save results.json --out baseline.json</pre></div>
   --entry main.py --runs 10 --threshold 5 --min-confidence HIGH</pre></div>
         </section>
         <section class="feature-section"><h2>Hosted CI versus controlled hardware</h2>
-          <p>The repository workflow runs Rust tests and builds on Linux, macOS, and Windows. Its hosted energy step is advisory because hosted workers are virtual machines and may only provide proxy data. Use a stable, self-hosted machine with a supported Tier A backend and a same-tier baseline when energy regressions must block a build.</p>
-          <p>Do not regenerate the baseline automatically for every pull request: that can normalize a regression as the new reference.</p>
+<p>The paired workflow runs the base and candidate statistics code on identical input for same-repository pull requests. Check <code>paired.json</code> for output agreement and timing. Missing CPU counters leave the energy comparison unresolved.</p>
+<p>Keep the reference fixed until you intentionally accept a new baseline. <a href="https://github.com/uyg7x/8DoTs/blob/0.10.0-rc.1/docs/measurement.md">Read the measurement protocol</a>.</p>
         </section>
       </div>
     </article>
