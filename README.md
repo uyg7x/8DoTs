@@ -32,10 +32,35 @@
 [![Rust](https://img.shields.io/badge/rust-1.75%2B-orange.svg)](https://www.rust-lang.org/)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
 
-> [!TIP]
-> Measure energy in joules, detect thermal impact, compare implementations, fail CI on energy regressions, and uncover frontend bloat — from a single self-contained binary.
+## AI Agent Energy Report
 
----
+**Unreleased Python feature.** The [v0.9.1 download](RELEASE_NOTES.md) contains the Rust CLI. For agent reporting, run from this source checkout.
+
+```bash
+python -m dol8.cli agent --help
+python -m dol8.cli agent --json session.json --html session.html -- python your_agent.py
+```
+
+[Instrument your agent and reproduce the local test](examples/README.md) · [Raw session JSON](examples/results/base.json) · [Release notes](RELEASE_NOTES.md)
+
+The report shows each local counter, provider estimates when documented, tokens, retries, latency and quality. Missing evidence leaves energy and its 10 W LED equivalent unknown. Local electricity costs and operational carbon need explicit factors. Without instrumentation the tool cannot see prompts or usage.
+
+**What we tested.** SmolLM2-135M-Instruct classified 12 lines from this repository. The base session processed 803 input tokens and produced 12 label tokens. It scored 6/12 and failed the 75% requirement. Two other prompts also scored 6/12. The test host exposed no CPU energy counters. These runs support no energy savings claim.
+
+```mermaid
+flowchart TD
+  A[Application or agent] --> B[Python session monitor]
+  B --> C[CPU package counters]
+  B --> D[Selected NVIDIA GPU counters]
+  B --> E[Instrumented calls and provider evidence]
+  C --> F[Session report]
+  D --> F
+  E --> F
+  F --> G[Offline HTML and JSON]
+  F --> H[Optional electricity cost and carbon]
+  F --> I[Recommendations]
+  F --> J[CI quality checks]
+```
 
 ## Table of Contents
 
@@ -95,16 +120,12 @@ The toolkit is built around three engines (pillars), each addressing a distinct 
 
 Together they form an end-to-end energy observability pipeline: profile a single function, validate a full project refactor, and audit the energy cost your website imposes on every visitor's device.
 
-### Two engines, one repository — stated honestly
+### Choose an engine
 
-This repository deliberately carries **two engine generations** side by side. We refuse to pretend otherwise:
-
-| Engine | Lives in | Ships as | Status |
-| --- | --- | --- | --- |
-| **Rust v0.5** | `crates/` | One standalone `dol8` binary — auto-detects the OS, zero runtime dependencies | **Current generation**, cross-platform |
-| **Python v0.4** | `dol8/` + `rust_core/` | `pip install dol8` package (Python engine + v0.4 Rust extension, abi3 wheels) | Kept for **parity verification** until the Rust engine is fully hardware-validated; also powers the web dashboard and GPU (NVML) sampling, which the Rust engine does not have yet |
-
-The pip package currently ships the Python v0.4 engine — **not** the v0.5 engine. That is stated deliberately: we will not claim otherwise until it is true.
+| Engine | How to use it | Scope |
+| --- | --- | --- |
+| Rust | Download the v0.9.1 binary or build `crates/` | Cross-platform profiling, folder comparisons and diagnostics |
+| Python | Run `python -m dol8.cli` from source | Agent reporting, Linux RAPL profiling and Python gates. The classic profiler uses the PyO3 extension in `rust_core/`. |
 
 ---
 
@@ -241,8 +262,8 @@ The Web Energy Profiler takes a different route because a browser page cannot be
 
 | Component | Language / Technology | Purpose |
 | --- | --- | --- |
-| Core engine + CLI (v0.5) | **Rust** (workspace: `dol8-core`, `dol8-cli`) | Standalone `dol8` binary: OS backends, statistics, gate, dep advisor |
-| Python engine (v0.4) | **Python 3.9+** | CLI, runner, poller, stats, FastAPI dashboard, web profiler |
+| Core engine + CLI | **Rust** (workspace: `dol8-core`, `dol8-cli`) | Standalone `dol8` binary: OS backends, statistics, gate, dep advisor |
+| Python engine | **Python 3.9+** | CLI, runner, poller, stats, FastAPI dashboard, web profiler |
 | Rust extension (v0.4) | **Rust + PyO3** (maturin, abi3-py39) | Compiled `dol8_core` extension: RAPL I/O from Python |
 | DOM analyzer | **JavaScript** (injected) | In-browser energy-relevant pattern detection |
 | Browser automation | **Playwright** (headless Chromium) | Pillar 3 web profiling |
@@ -280,11 +301,11 @@ dol8 compare-folders old_version/ new_version/ --entry main.py --runs 10 --thres
 dol8 watch
 dol8 watch --attach 1234
 
-# 5. Run the built-in regression demo — identical output, ~2x energy apart
+# 5. Run the built-in regression demo — compare two fixture projects
 dol8 compare-folders tests/baseline/old_project tests/baseline/new_project --runs 10 --threshold 50
 ```
 
-Step 5 is real and verified on this repository: the two fixture projects produce **bit-identical output** while `new_project` consumes **~2.06× the energy** (measured delta **+105.65%**). The gate reports a conclusive FAIL over the 50% threshold — that is the CI energy gate catching a regression, demonstrated on hardware.
+Step 5 exercises the comparison code on repository fixtures. Output equality is testable. Energy and the verdict depend on the host.
 
 ---
 
@@ -295,8 +316,8 @@ Step 5 is real and verified on this repository: the two fixture projects produce
 | I want... | Install |
 | --- | --- |
 | One binary, 3 OSes, CI energy gate — **no clone, no Python, no Rust toolchain** | **One-command installer** below, or prebuilt binary from [Releases](https://github.com/uyg7x/8DoTs/releases) |
-| Build from source today (no release needed) | `cargo install --git https://github.com/uyg7x/8DoTs --branch rust-cross-platform dol8-cli` |
-| Python API / web dashboard / GPU sampling | `pip install dol8` (v0.4 engine) — see the warning below |
+| Build from source today (no release needed) | `cargo install --git https://github.com/uyg7x/8DoTs --branch main dol8` |
+| Python API and GPU sampling | See Python from source below |
 
 ### One command (recommended)
 
@@ -304,37 +325,30 @@ The script downloads the latest release binary for your OS and architecture, **v
 
 ```bash
 # Linux / macOS
-curl -fsSL https://raw.githubusercontent.com/uyg7x/8DoTs/rust-cross-platform/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/uyg7x/8DoTs/main/install.sh | sh
 ```
 
 ```powershell
 # Windows (PowerShell)
-irm https://raw.githubusercontent.com/uyg7x/8DoTs/rust-cross-platform/install.ps1 | iex
+irm https://raw.githubusercontent.com/uyg7x/8DoTs/main/install.ps1 | iex
 ```
 
 > [!NOTE]
-> Releases are published as **prerelease** until the golden hardware validation passes (see [Validation Status](#validation-status)). The installers work identically with prereleases.
+> See the [release notes](RELEASE_NOTES.md) for v0.9.1 filenames and hardware validation limits.
 
 ### Prebuilt binary (manual)
 
-Download the matching `dol8-*` asset from [Releases](https://github.com/uyg7x/8DoTs/releases) — `dol8.exe` (Windows x86_64), `dol8-linux-x86_64` / `-aarch64`, `dol8-macos-aarch64` / `-x86_64` — then verify and place it on PATH:
+Download your binary and `checksums.txt` from [v0.9.1](https://github.com/uyg7x/8DoTs/releases/tag/v0.9.1). On Linux x86-64, verify the selected entry before installation.
 
 ```bash
-sha256sum -c checksums.txt        # or: certutil -hashfile dol8.exe SHA256 on Windows
-chmod +x dol8-linux-x86_64        # Linux/macOS only
-sudo mv dol8-linux-x86_64 /usr/local/bin/dol8
+grep '  dol8-linux-amd64$' checksums.txt | sha256sum -c -
+chmod +x dol8-linux-amd64
+./dol8-linux-amd64 --version
 ```
 
-On Windows: add the download folder to PATH via Settings → Environment Variables.
+### Python from source
 
-### pip (Python engine + web profiler tooling)
-
-> [!WARNING]
-> The pip package is wired for PyPI (`publish-pypi.yml`, OIDC trusted publishing — no stored tokens) but **not yet published**. Do not trust a `pip install dol8` instruction until <https://pypi.org/project/dol8/> exists; until then use the binary or the cargo path above.
-
-```bash
-pip install dol8        # Python v0.4 engine + web profiler tooling (once published)
-```
+Use `python -m dol8.cli agent --help` from the checkout. Building the native extension for classic profiling requires Rust and maturin.
 
 ### Tier A one-time setup (exact measurement)
 
@@ -470,22 +484,7 @@ python CompareFolder/compareJ.py old_version/ new_version/ --entry main.py --run
 4. **CPU cooldown.** A five-second pause normalizes temperature, eliminating order-dependent bias.
 5. **Test new + verdict.** Same measurement, then the statistical verdict.
 
-**Example verdict output:**
-
-```text
-=== VERDICT ===
-{
-  "delta": 307.55,
-  "delta_pct": 105.65,
-  "combined_stddev": 246.10,
-  "confidence": "MEDIUM",
-  "inconclusive": false,
-  "gate_action": "fail",
-  "reason": "regression +105.65% exceeds threshold 50.00%"
-}
-```
-
-(This is the real, measured output of running this repository's own demo fixtures — see [Testing](#testing).)
+See [Testing](#testing) for fixture checks. No fixed energy ratio is expected.
 
 **Reading the verdict:**
 
@@ -604,12 +603,12 @@ Disable the preflight with `--no-check-deps`.
 ## Repository Structure
 
 ```text
-8DoTs/                                (branch: rust-cross-platform)
+8DoTs/                                (branch: main)
 │
-├── Cargo.toml / Cargo.lock        Rust workspace v0.5.0 (members: dol8-core, dol8-cli)
+├── Cargo.toml / Cargo.lock        Rust workspace v0.9.1 (members: dol8-core, dol8-cli)
 ├── pyproject.toml                 Python package config (pip, maturin, entrypoint)
 ├── README.md / CONTRIBUTING.md    You are here / contribution guidelines
-├── TESTING.md                     10-minute hardware verification checklist
+├── RELEASE_NOTES.md               Asset list and unreleased changes
 ├── LICENSE                        MIT
 ├── .gitignore                     deduped; ignores *.exe/*.pyd/*.pdb/target-next//*_result.json
 ├── 99-dol8.rules                  udev rule: powercap group reads RAPL counters
@@ -618,7 +617,7 @@ Disable the preflight with `--no-check-deps`.
 ├── install.sh                     Linux/macOS installer (sha256-verify-before-run)
 ├── install.ps1                    Windows installer (sha256-verify-before-run)
 │
-├── crates/                        ★ RUST v0.5 ENGINE (current generation)
+├── crates/                        ★ RUST ENGINE (current generation)
 │   ├── dol8-cli/
 │   │   └── src/main.rs            the `dol8` binary: run, compare, compare-folders,
 │   │                              watch, boot-energy, doctor, gate save (exit 0/1/2/3)
@@ -642,7 +641,7 @@ Disable the preflight with `--no-check-deps`.
 ├── rust_core/                     RUST PyO3 EXTENSION for the Python engine (maturin, abi3-py39)
 │   └── src/                       RaplReader: RAPL sysfs I/O + wrap math → Python
 │
-├── dol8/                          ★ PYTHON v0.4 ENGINE (pip package)
+├── dol8/                          ★ PYTHON ENGINE (pip package)
 │   ├── cli.py                     unified CLI (run/compare/watch/boot-energy/doctor/gate)
 │   ├── rapl.py                    RAPL façade over the Rust extension
 │   ├── runner.py                  TargetRunner + PowerProfiler context manager
@@ -665,7 +664,7 @@ Disable the preflight with `--no-check-deps`.
 │   ├── test_fail_closed.py        all-zero/empty/single-sample must refuse
 │   └── baseline/                  CI-gate demo fixtures
 │       ├── old_project/main.py    efficient reference implementation
-│       └── new_project/main.py    identical output, deliberate ~2× energy regression
+│       └── new_project/main.py    identical output, additional work
 │
 ├── docs/                          GitHub Pages site (hand-authored, no build step)
 │   ├── index.html                 home / features / docs / install views
@@ -685,14 +684,13 @@ The compiled `dol8_core` extension is built from `rust_core/` during installatio
 
 ## Testing
 
-- **Rust:** 28 unit tests in `crates/dol8-core/src/tests.rs`, run on Linux / macOS / Windows in CI.
-- **Python (mocked, any OS):**
-  - `test_stats.py` — outliers, confidence tiers, verdict ladder
-  - `test_rapl_math.py` — wraparound math reference model (real-Rust cases skip if the extension isn't built)
-  - `test_fail_closed.py` — **the honesty guarantee**: all-zero / empty / single-sample inputs must *refuse*; Tier B is never claimed
-- **Baseline fixtures:** `tests/baseline/old_project` vs `new_project` — bit-identical output, deliberate ~2× energy regression. Verified on real hardware: **+105.65%** delta, conclusive FAIL at a 50% threshold.
+```bash
+cargo test --workspace --locked
+python -m pip install pytest
+python -m pytest -q tests
+```
 
-[`TESTING.md`](TESTING.md) is the 10-minute, checkbox-by-checkbox "works on my machine" checklist — doctor, one run, a comparison, the gate, and the Dependency Error Advisor — with expected output pasted in.
+Python tests cover statistics, failed runs, multi-target baselines, domain tracking, agent usage and coverage. Three native tests skip without the PyO3 extension. Counter and provider fixtures exercise accounting only. The [local model exercise](examples/README.md) records actual inference results separately.
 
 ---
 
@@ -700,7 +698,7 @@ The compiled `dol8_core` extension is built from `rust_core/` during installatio
 
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
-| [`dol8-gate.yml`](.github/workflows/dol8-gate.yml) | PR / push | `cargo test` on a 3-OS matrix + advisory energy gate (deliberately non-blocking on VM runners) |
+| [`dol8-gate.yml`](.github/workflows/dol8-gate.yml) | PR / push | `cargo test` on a 3-OS matrix + Python tests and a fixture smoke test |
 | [`release.yml`](.github/workflows/release.yml) | `v*` tags | builds 4 release binaries + sha256 checksums, publishes a GitHub **prerelease** |
 | [`publish-pypi.yml`](.github/workflows/publish-pypi.yml) | release | maturin abi3 wheels → PyPI via OIDC trusted publishing (no stored tokens) |
 | [`version-sync.yml`](.github/workflows/version-sync.yml) | PR | fails the build if Cargo / pyproject / `__init__` versions disagree |
@@ -718,7 +716,7 @@ Stated plainly, because overselling measurement is the one thing this project re
 | Linux bare metal (Tier A, RAPL) | Compiles in CI; **not yet hardware-validated** — golden test pending (target ±2% vs raw counters) |
 | macOS (Tier A, powermetrics) | Compiles in CI; **not yet hardware-validated** — golden test pending (target ±10%) |
 
-Until those golden tests pass, treat Linux/macOS Tier A numbers as prerelease. Releases are marked **prerelease** for exactly this reason, and [`TESTING.md`](TESTING.md) contains the full validation procedure.
+Treat energy accuracy as unqualified until matched hardware tests are published. A GitHub release label does not certify a backend.
 
 ---
 
@@ -795,17 +793,17 @@ Yes. The shipped `99-dol8.rules` grants read access (0640) to RAPL counters for 
 
 **Windows user here — what do I download?**
 
-`dol8.exe` (x86_64) from [Releases](https://github.com/uyg7x/8DoTs/releases), or run the one-line `install.ps1`. No Python, no clone. You'll get Tier D estimates out of the box; `dol8 doctor` shows the Intel PCM setup for Tier A.
+`dol8-windows-amd64.exe` (x86_64) from [Releases](https://github.com/uyg7x/8DoTs/releases), or run the one-line `install.ps1`. No Python, no clone. You'll get Tier D estimates out of the box; `dol8 doctor` shows the Intel PCM setup for Tier A.
 
 **Where is the CI gate demo?**
 
-`tests/baseline/` contains two tiny projects with identical output and a deliberate ~2× energy difference (`new_project` is the "regression"). Run:
+The two fixtures perform different amounts of work. Run the comparison locally.
 
 ```bash
 dol8 compare-folders tests/baseline/old_project tests/baseline/new_project --runs 10 --threshold 50
 ```
 
-A conclusive `gate_action: fail` at ~+105% is the expected, verified result.
+Inspect the confidence and coverage before interpreting the verdict.
 
 ---
 

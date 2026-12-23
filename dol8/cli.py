@@ -32,6 +32,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="dol8", description="High-resolution estimate of program energy use")
     commands = parser.add_subparsers(dest="command", required=True)
 
+    from .agent import configure
+    configure(commands)
+
     run_parser = commands.add_parser("run", help="Profile one or more scripts sequentially")
     run_parser.add_argument("scripts", nargs="+")
     run_parser.add_argument("--runs", type=int, default=1)
@@ -89,6 +92,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 0 if result.ready else 1
     
     try:
+        if args.command == "agent":
+            return args.handler(args)
         if args.command == "gate":
             return _gate_save(args.result_json, args.out)
         if args.command == "run":

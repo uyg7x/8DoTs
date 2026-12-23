@@ -35,7 +35,7 @@ class RunResult:
 class TargetRunner:
     """Run a target sequentially and stream its standard output."""
 
-    def run(self, cmd: Sequence[str], timeout_s: float = 600.0) -> RunResult:
+    def run(self, cmd: Sequence[str], timeout_s: float = 600.0, *, env=None, quiet=False) -> RunResult:
         """Execute one command, killing its process group on timeout."""
         if not cmd:
             raise ValueError("cmd must contain an executable")
@@ -44,12 +44,12 @@ class TargetRunner:
         started = time.perf_counter()
         process = subprocess.Popen(
             list(cmd),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            stdout=subprocess.DEVNULL if quiet else subprocess.PIPE,
+            stderr=subprocess.DEVNULL if quiet else subprocess.PIPE,
             text=True,
             bufsize=1,
             start_new_session=(os.name == "posix"),
-            env=self._environment_for(cmd),
+            env=env if env is not None else self._environment_for(cmd),
         )
         stdout_lines: List[str] = []
         stderr_lines: List[str] = []
