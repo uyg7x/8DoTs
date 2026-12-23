@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="304" viewBox="0 0 1200 304" role="img" aria-labelledby="title desc">
+  <title id="title">8DoTs — Software energy profiling</title>
+  <desc id="desc">A signal moves along circuit traces into an eight-dot processor. Decorative diagram.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".4">
+      <stop stop-color="#071421"/><stop offset="1" stop-color="#0a2936"/>
+    </linearGradient>
+    <linearGradient id="top" x2=".9" y2="1">
+      <stop stop-color="#285f72"/><stop offset="1" stop-color="#0a1d38"/>
+    </linearGradient>
+    <linearGradient id="signal"><stop stop-color="#50eabe"/><stop offset="1" stop-color="#64b8ff"/></linearGradient>
+    <pattern id="grid" width="48" height="24" patternUnits="userSpaceOnUse">
+      <path d="M0 12 24 0 48 12 24 24Z" fill="none" stroke="#559baf" stroke-opacity=".13"/>
+    </pattern>
+    <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white"/></linearGradient>
+    <mask id="m"><rect x="470" width="280" height="304" fill="url(#fade)"/><rect x="750" width="450" height="304" fill="white"/></mask>
+    <g id="pins" fill="none" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M-125 -10l-75 -37h-70l-160 -80M-96 -28l-76 -38v-23l-165 -82M-68 -44l-77 -38v-28l-120 -60M-38 -57l-65 -33v-30l-110 -55M-12 -70l-43 -21v-40l-90 -45"/>
+      <circle cx="-270" cy="-47" r="4"/><circle cx="-172" cy="-89" r="4"/>
+    </g>
+    <g id="board">
+      <path d="M-144 0v16l144 72 144 -72V0Z" fill="#103b54" stroke="#5eb1e4" stroke-width="2"/>
+      <path d="M0 72v16l144 -72V0Z" fill="#092338"/>
+      <path d="M-144 0 0 -72 144 0 0 72Z" fill="url(#top)" stroke="url(#signal)" stroke-width="2"/>
+    </g>
+    <ellipse id="dot" rx="11" ry="11" fill="#7effda"/>
+    <g id="row"><use href="#dot" x="-63"/><use href="#dot" x="-21"/><use href="#dot" x="21"/><use href="#dot" x="63"/></g>
+    <g id="network"><use href="#pins"/><use href="#pins" transform="scale(-1 1)"/><use href="#pins" transform="scale(1 -1)"/><use href="#pins" transform="scale(-1 -1)"/></g>
+    <style>
+      .flow{stroke-dasharray:26 290; animation:travel 4.6s linear 1}
+      .chip{animation:lift 4.6s ease-in-out 1}
+      @keyframes travel{to{stroke-dashoffset:316}}
+      @keyframes lift{50%{transform:translateY(-9px)}}
+      @media (prefers-reduced-motion:reduce){.flow,.chip{animation:none}}
+    </style>
+  </defs>
+  <rect width="1200" height="304" rx="22" fill="url(#bg)"/>
+  <g mask="url(#m)">
+    <rect width="1200" height="304" fill="url(#grid)" rx="22"/>
+    <g transform="translate(892 160)">
+      <use href="#network" stroke="#24667c" stroke-width="2"/>
+      <use class="flow" href="#network" stroke="url(#signal)" stroke-width="3"/>
+      <use href="#board" y="26"/><use href="#board" y="-1"/>
+      <g class="chip"><use href="#board" y="-35"/>
+        <path d="M-116 -35 0 -93 116 -35 0 23Z" fill="#071e2c" stroke="#61e5ce"/>
+        <g transform="translate(0 -35) matrix(.72 .36 -.72 .36 0 0)">
+          <use href="#row" y="-19"/><use href="#row" y="19"/>
+        </g>
+      </g>
+    </g>
+  </g>
+  <g font-family="Arial,Helvetica,sans-serif">
+    <text x="61" y="70" font-family="monospace" font-size="18" letter-spacing="4" fill="#6df0c6">SOFTWARE ENERGY PROFILER</text>
+    <text x="54" y="184" font-weight="bold" font-size="116" letter-spacing="-5" fill="#f5faff">8DoTs</text>
+    <text x="61" y="246" font-size="32" fill="#c0dae7">Measure the energy behind each run.</text>
+  </g>
+</svg>

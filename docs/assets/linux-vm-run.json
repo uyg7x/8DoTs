@@ -1,0 +1,95 @@
+{
+  "backend": "cpu-utilization-x-tdp",
+  "cov_pct": 5.6701651508381055,
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "diagnostics": [],
+  "dropped_outliers": [],
+  "energy_basis": "net_of_idle_estimate",
+  "idle_watts": 0.2514291367670074,
+  "mean_joules": 120.89510832171418,
+  "measurement": {
+    "confidence": "MEDIUM_PROXY",
+    "is_vm": true,
+    "name": "util-x-tdp",
+    "notes": "no hardware counters; estimate only, do not hard-gate",
+    "source": "cpu-utilization-x-tdp",
+    "tier": "D"
+  },
+  "partial": false,
+  "returncode": 0,
+  "runs": 5,
+  "samples": [
+    128.8479138953715,
+    115.42328783192224,
+    118.63285315235188,
+    127.48021229033282,
+    114.09127443859246
+  ],
+  "schema_version": 2,
+  "scope": [
+    "package"
+  ],
+  "source_confidence": "LOW",
+  "statistics": {
+    "mean_j": 120.89510832171418,
+    "runs": 5,
+    "stdev_j": 6.854952301125815
+  },
+  "stddev_joules": 6.854952301125815,
+  "target": "busy.py",
+  "tool": "8DoTs",
+  "traces": [
+    {
+      "baseline_removed_joules": 1.4921299925629898,
+      "domains_match": true,
+      "duration_seconds": 5.934594581,
+      "energy_joules": 128.8479138953715,
+      "energy_joules_gross": 130.34004388793448,
+      "residual_joules": 128.8479138953715,
+      "returncode": 0,
+      "timed_out": false
+    },
+    {
+      "baseline_removed_joules": 1.3686658645538874,
+      "domains_match": true,
+      "duration_seconds": 5.443545176,
+      "energy_joules": 115.42328783192224,
+      "energy_joules_gross": 116.79195369647613,
+      "residual_joules": 115.42328783192224,
+      "returncode": 0,
+      "timed_out": false
+    },
+    {
+      "baseline_removed_joules": 1.3728546078465627,
+      "domains_match": true,
+      "duration_seconds": 5.460204913,
+      "energy_joules": 118.63285315235188,
+      "energy_joules_gross": 120.00570776019845,
+      "residual_joules": 118.63285315235188,
+      "returncode": 0,
+      "timed_out": false
+    },
+    {
+      "baseline_removed_joules": 1.4847368573338104,
+      "domains_match": true,
+      "duration_seconds": 5.9051901319999995,
+      "energy_joules": 127.48021229033282,
+      "energy_joules_gross": 128.96494914766663,
+      "residual_joules": 127.48021229033282,
+      "returncode": 0,
+      "timed_out": false
+    },
+    {
+      "baseline_removed_joules": 1.3322743195503524,
+      "domains_match": true,
+      "duration_seconds": 5.298806402,
+      "energy_joules": 114.09127443859246,
+      "energy_joules_gross": 115.42354875814281,
+      "residual_joules": 114.09127443859246,
+      "returncode": 0,
+      "timed_out": false
+    }
+  ],
+  "valid": true,
+  "version": "0.10.0"
+}
