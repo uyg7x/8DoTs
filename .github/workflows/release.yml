@@ -51,7 +51,7 @@ jobs:
         run: |
           expected=x86_64
           if [[ "${{ matrix.target }}" == aarch64-* ]]; then expected=arm64; fi
-          lipo -verify_arch "$expected" "${{ matrix.name }}"
+          lipo "${{ matrix.name }}" -verify_arch "$expected"
 
       - uses: actions/upload-artifact@v4
         with:
