@@ -5,11 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0A1428">
   <meta name="description" content="8DoTs profiles software energy across Linux, macOS, and Windows, with hardware backends, honest proxy tiers, comparisons, and frontend audits.">
-  <title>8DoTs / DoL8 v0.9.1 | Measure the work, not just the runtime</title>
+  <title>8DoTs / DoL8 | Measure the work, not just the runtime</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <style>
+    #install [tabindex] { scroll-margin-top: 9rem; overflow-wrap:anywhere }
+    #install article { min-width:0; margin-block:1.25rem }
+    #install .spec-card { margin:0 }
+    #install h2 { margin:2rem 0 1rem }
+    #install .code-block { white-space:pre-wrap; overflow-wrap:anywhere }
+    #install .code-wrap { max-width:100%; margin:1rem 0 2rem }
+    #install p a:not(.video-watch-btn) { text-decoration:underline; text-underline-offset:4px }
+  </style>
 </head>
 <body>
   <div class="site-shell">
@@ -1135,157 +1144,92 @@ Saved: results.json</pre>
 
     <section id="install" class="view" data-view-panel="install" aria-labelledby="install-title" hidden>
       <header class="view-hero">
-        <p class="docs-updated">Current release: v0.9.1</p>
+        <p class="docs-updated">0.10.0 RC1 · Pre-release</p>
         <p class="eyebrow">Linux / macOS / Windows</p>
         <h1 id="install-title">Install 8DoTs</h1>
-        <p class="lead">The recommended install is the standalone Rust CLI. It detects the best backend your machine can provide; run <code>dol8 doctor</code> first to see the measurement tier and any required setup.</p>
+        <p class="lead">Choose the standalone CLI for your computer. Download the file, then follow the matching guide below. No compiler required.</p>
+        <p><a href="https://github.com/uyg7x/8DoTs/releases/tag/0.10.0-rc.1">RC1 release notes</a> · <a href="https://github.com/uyg7x/8DoTs/releases/tag/v0.9.1">Stable v0.9.1</a> · <a href="https://github.com/uyg7x/8DoTs/releases/download/0.10.0-rc.1/checksums.txt">SHA-256 checksums</a></p>
       </header>
-
-      <section class="section-block" aria-labelledby="release-install-title">
-        <div class="section-intro"><p class="eyebrow">Recommended / standalone CLI</p><h2 id="release-install-title">Install a verified release binary</h2><p>Release assets are provided for Linux, macOS, and Windows. The installer detects your OS and architecture, verifies the SHA-256 checksum before running anything, installs the binary, then launches <code>dol8 doctor</code>.</p><p><a class="video-watch-btn" href="https://github.com/uyg7x/8DoTs/releases/tag/v0.9.1" target="_blank" rel="noopener noreferrer">Download v0.9.1</a></p></div>
+      <section class="section-block">
+        <h2>Download the CLI</h2>
         <div class="feature-spec-grid feature-spec-grid--pair">
-          <article class="spec-card"><span class="spec-badge">LINUX / MACOS</span><h3>One-command installer</h3><div class="code-wrap"><pre class="code-block">curl -fsSL https://raw.githubusercontent.com/uyg7x/8DoTs/main/install.sh | sh</pre></div><p>Installs to <code>~/.local/bin</code> on Linux and <code>/usr/local/bin</code> on macOS. If <code>/usr/local/bin</code> is not writable, it falls back to <code>~/.local/bin</code> — add that to your PATH if needed.</p></article>
-          <article class="spec-card"><span class="spec-badge">WINDOWS</span><h3>PowerShell installer</h3><div class="code-wrap"><pre class="code-block">irm https://raw.githubusercontent.com/uyg7x/8DoTs/main/install.ps1 | iex</pre></div><p>Installs under <code>%LOCALAPPDATA%\Programs\dol8</code> and verifies the SHA-256 checksum before running.</p></article>
+          <article class="spec-card">
+            <span class="spec-badge">Apple Silicon</span><h3>macOS</h3>
+            <p><a class="video-watch-btn" href="https://github.com/uyg7x/8DoTs/releases/download/0.10.0-rc.1/dol8-macos-arm64" aria-label="Download macOS Apple Silicon">Download · 1.2 MB</a></p>
+            <p><a href="#guide-macos-arm64" data-install-section="guide-macos-arm64">Install guide ↘</a></p>
+          </article>
+          <article class="spec-card">
+            <span class="spec-badge">Intel</span><h3>macOS</h3>
+            <p><a class="video-watch-btn" href="https://github.com/uyg7x/8DoTs/releases/download/0.10.0-rc.1/dol8-macos-amd64" aria-label="Download macOS Intel">Download · 1.4 MB</a></p>
+            <p><a href="#guide-macos-amd64" data-install-section="guide-macos-amd64">Install guide ↘</a></p>
+          </article>
+          <article class="spec-card">
+            <span class="spec-badge">x86-64</span><h3>Linux</h3>
+            <p><a class="video-watch-btn" href="https://github.com/uyg7x/8DoTs/releases/download/0.10.0-rc.1/dol8-linux-amd64" aria-label="Download Linux x86-64">Download · 1.5 MB</a></p>
+            <p><a href="#guide-linux-amd64" data-install-section="guide-linux-amd64">Install guide ↘</a></p>
+          </article>
+          <article class="spec-card">
+            <span class="spec-badge">x64</span><h3>Windows</h3>
+            <p><a class="video-watch-btn" href="https://github.com/uyg7x/8DoTs/releases/download/0.10.0-rc.1/dol8-windows-amd64.exe" aria-label="Download Windows x64">Download · 1.6 MB</a></p>
+            <p><a href="#guide-windows-amd64.exe" data-install-section="guide-windows-amd64.exe">Install guide ↘</a></p>
+          </article>
         </div>
-        <p class="small-note">Prefer to install manually, or using the installer through a pipe where it cannot prompt for sudo? Follow the step-by-step macOS or Linux procedure below.</p>
+        <p>Prefer source? <a href="https://github.com/uyg7x/8DoTs/archive/refs/tags/0.10.0-rc.1.zip">Download ZIP</a> · <a href="https://github.com/uyg7x/8DoTs/archive/refs/tags/0.10.0-rc.1.tar.gz">Download tar.gz</a></p>
       </section>
-
-      <section class="section-block" aria-labelledby="macos-install-procedure">
-        <div class="section-intro"><p class="eyebrow">Manual procedure / macOS</p><h2 id="macos-install-procedure">Install dol8 on macOS</h2><p>Pick the prebuilt binary that matches your Mac. Run <code>uname -m</code> first: <code>arm64</code> means Apple Silicon, <code>x86_64</code> means Intel. The examples below use the Apple Silicon build.</p></div>
-        <ol class="steps">
-          <li>
-            <h3>Check your architecture</h3>
-            <div class="code-wrap"><pre class="code-block">uname -m
-# arm64  -> dol8-macos-arm64
-# x86_64 -> dol8-macos-amd64</pre></div>
-          </li>
-          <li>
-            <h3>Download the v0.9.1 binary and verify its checksum</h3>
-            <div class="code-wrap"><pre class="code-block">cd ~/Downloads
-curl -fL -O https://github.com/uyg7x/8DoTs/releases/download/v0.9.1/dol8-macos-arm64
-curl -fL -O https://github.com/uyg7x/8DoTs/releases/download/v0.9.1/checksums.txt
-grep ' dol8-macos-arm64$' checksums.txt | shasum -a 256 -c -
-# expected: dol8-macos-arm64: OK</pre></div>
-            <p class="small-note">On an Intel Mac, replace <code>dol8-macos-arm64</code> with <code>dol8-macos-amd64</code> in the two download/checksum commands above, and use the same name in step 3.</p>
-          </li>
-          <li>
-            <h3>Make it executable and install it on your PATH</h3>
-            <div class="code-wrap"><pre class="code-block">chmod +x dol8-macos-arm64
-sudo mv dol8-macos-arm64 /usr/local/bin/dol8
-dol8 --version
-# expected: dol8 0.9.1</pre></div>
-            <p class="small-note">No-sudo alternative: move the binary to <code>~/.local/bin/dol8</code> and add <code>export PATH="$HOME/.local/bin:$PATH"</code> to <code>~/.zshrc</code>, then restart the terminal. If Gatekeeper blocks the binary, clear the quarantine flag with <code>xattr -d com.apple.quarantine /usr/local/bin/dol8</code>.</p>
-          </li>
-          <li>
-            <h3>Enable Tier A hardware energy with powermetrics</h3>
-            <div class="code-wrap"><pre class="code-block">echo "$USER ALL=(root) NOPASSWD: /usr/bin/powermetrics, /usr/bin/true" | sudo tee /etc/sudoers.d/dol8
-sudo chmod 440 /etc/sudoers.d/dol8
-sudo visudo -cf /etc/sudoers.d/dol8
-# expected: parsed OK</pre></div>
-            <p class="small-note"><code>dol8</code> runs <code>sudo -n powermetrics</code> for sampled watts, and v0.9.1 probes readiness with <code>sudo -n true</code>. The rule grants sudo only to those two binaries — <code>/usr/bin/true</code> just exits 0, so no shell or root capability is given. Without this rule the CLI falls back to Tier E wall-time and reports <code>0 J</code> with a <code>LOW_PROXY</code> label.</p>
-          </li>
-          <li>
-            <h3>Confirm the backend and run a test</h3>
-            <div class="code-wrap"><pre class="code-block">dol8 doctor
-# expected: [PASS] energy backend: powermetrics (powermetrics-cpu_power-gpu_power)
-#           ENVIRONMENT: READY
-
-# Create a ~2-second workload so powermetrics can capture samples
-cat > bench_demo.py &lt;&lt;'EOF'
-import time
-end = time.time() + 2.0
-x = 0
-while time.time() &lt; end:
-    x += 1
-print("work done:", x)
-EOF
-
-dol8 run bench_demo.py --runs 5 --warmup 1 --json results.json
-# expected: tier A via powermetrics, non-zero gross/net joules, EXACT confidence</pre></div>
-            <p class="small-note">Once verified, replace <code>bench_demo.py</code> with your own script. macOS <code>powermetrics</code> needs about 0.6 s before its first sample, so each measured run should last at least 1–2 seconds — a ~0.5 s script like <code>main.py</code> can report <code>0 J</code> even at Tier A. Wrap short scripts in a loop (for example, run <code>main.py</code> five times with <code>runpy.run_path</code>) to measure them.</p>
-          </li>
-        </ol>
+      <section class="section-block">
+        <p class="eyebrow">Setup / RC1</p>
+        <h2>Verify and install</h2>
+        <p>Save the binary in Downloads with its original name. Each block checks SHA-256 before copying it to 8DoTs-RC1 in your home folder and running <code>doctor</code>. If verification fails, stop and download again.</p>
+        <h2 id="mac-install" tabindex="-1">Install on macOS</h2><p>Open Apple menu → About This Mac. Choose Apple Silicon for an M-series chip or Intel for an Intel processor. Run the matching block in Terminal.</p>
+        <article id="guide-macos-arm64" tabindex="-1">
+          <h3>Apple Silicon · dol8-macos-arm64</h3>
+          <div class="code-wrap"><pre class="code-block">cd "$HOME/Downloads" &amp;&amp;
+echo "868919fcf70e5cc90d11033aa56fe8c2289ecaf62c10be7313e55718e373f1fc  dol8-macos-arm64" | shasum -a 256 -c - &amp;&amp;
+mkdir -p "$HOME/8DoTs-RC1" &amp;&amp;
+install -m 755 dol8-macos-arm64 "$HOME/8DoTs-RC1/dol8" &amp;&amp;
+export PATH="$HOME/8DoTs-RC1:$PATH" &amp;&amp;
+"$HOME/8DoTs-RC1/dol8" doctor</pre></div>
+        </article>
+        <article id="guide-macos-amd64" tabindex="-1">
+          <h3>Intel · dol8-macos-amd64</h3>
+          <div class="code-wrap"><pre class="code-block">cd "$HOME/Downloads" &amp;&amp;
+echo "0450d060c952725de5bfcaf7ac4806c14705133e6a3b8643b7a2bf799e6c0271  dol8-macos-amd64" | shasum -a 256 -c - &amp;&amp;
+mkdir -p "$HOME/8DoTs-RC1" &amp;&amp;
+install -m 755 dol8-macos-amd64 "$HOME/8DoTs-RC1/dol8" &amp;&amp;
+export PATH="$HOME/8DoTs-RC1:$PATH" &amp;&amp;
+"$HOME/8DoTs-RC1/dol8" doctor</pre></div>
+        </article><h2 id="linux-install" tabindex="-1">Install on Linux</h2><p>Check that <code>uname -m</code> prints <code>x86_64</code>. Run this block in Bash.</p>
+        <article id="guide-linux-amd64" tabindex="-1">
+          <h3>x86-64 · dol8-linux-amd64</h3>
+          <div class="code-wrap"><pre class="code-block">cd "$HOME/Downloads" &amp;&amp;
+echo "b21a5a1179cd1bed99d9ba73d3bf89dfd0e41759fe63a461cd6d4667563133aa  dol8-linux-amd64" | sha256sum -c - &amp;&amp;
+mkdir -p "$HOME/8DoTs-RC1" &amp;&amp;
+install -m 755 dol8-linux-amd64 "$HOME/8DoTs-RC1/dol8" &amp;&amp;
+export PATH="$HOME/8DoTs-RC1:$PATH" &amp;&amp;
+"$HOME/8DoTs-RC1/dol8" doctor</pre></div>
+        </article><h2 id="windows-install" tabindex="-1">Install on Windows</h2><p>On 64-bit Intel or AMD Windows, open PowerShell and paste this block. Git Bash and GitHub CLI are optional.</p>
+        <article id="guide-windows-amd64.exe" tabindex="-1">
+          <h3>x64 · dol8-windows-amd64.exe</h3>
+          <div class="code-wrap"><pre class="code-block">$file = Join-Path "$HOME\Downloads" "dol8-windows-amd64.exe"
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $file -ErrorAction Stop).Hash -ne "1dcddface2b05ad8cc220b377b65a11a4ebe3cd6897980ece3d18272f32aa2f1") {
+  throw "Checksum mismatch. Stop and download again."
+}
+$dir = Join-Path $HOME "8DoTs-RC1"
+New-Item -ItemType Directory -Force -Path $dir -ErrorAction Stop | Out-Null
+Copy-Item $file "$dir\dol8.exe" -ErrorAction Stop
+$env:Path = "$dir;$env:Path"
+&amp; "$dir\dol8.exe" doctor</pre></div>
+        </article>
+        <h2>Check your hardware</h2>
+        <p>Read the backend in the doctor output. Linux RAPL requires readable power counters, macOS uses powermetrics when permitted, and Windows can use Intel PCM. A proxy indicates an estimate. Independent accuracy testing is ongoing.</p>
+        <p>The PATH change lasts for this terminal session. In a new terminal use <code>~/8DoTs-RC1/dol8 doctor</code> or <code>~\8DoTs-RC1\dol8.exe doctor</code> in PowerShell.</p>
+        <div class="code-wrap"><pre class="code-block">dol8 --version
+dol8 run --help</pre></div>
+        <h2>AI reports and dashboard</h2>
+        <p>The Rust agent command also requires the matching Python package. Follow the <a href="https://github.com/uyg7x/8DoTs/tree/0.10.0-rc.1#python">RC1 Python setup</a> using the extracted source, Python 3.9+ and Rust. In the activated environment, run the dashboard and open <a href="http://127.0.0.1:8765">localhost on port 8765</a>.</p>
+        <div class="code-wrap"><pre class="code-block">python -m dol8.cli dashboard --history sessions.sqlite</pre></div>
       </section>
-
-      <section class="section-block" aria-labelledby="linux-install-procedure">
-        <div class="section-intro"><p class="eyebrow">Manual procedure / Linux</p><h2 id="linux-install-procedure">Install dol8 on Linux</h2><p>Download the prebuilt x86-64 binary, verify its checksum, then grant read-only access to RAPL counters through the <code>powercap</code> group. No root is needed to run the binary itself.</p></div>
-        <ol class="steps">
-          <li>
-            <h3>Check your architecture</h3>
-            <div class="code-wrap"><pre class="code-block">uname -m
-# x86_64 -> dol8-linux-amd64</pre></div>
-          </li>
-          <li>
-            <h3>Download the v0.9.1 binary and verify its checksum</h3>
-            <div class="code-wrap"><pre class="code-block">cd ~/Downloads
-curl -fL -O https://github.com/uyg7x/8DoTs/releases/download/v0.9.1/dol8-linux-amd64
-curl -fL -O https://github.com/uyg7x/8DoTs/releases/download/v0.9.1/checksums.txt
-grep ' dol8-linux-amd64$' checksums.txt | sha256sum -c -
-# expected: dol8-linux-amd64: OK</pre></div>
-          </li>
-          <li>
-            <h3>Make it executable and install it in ~/.local/bin</h3>
-            <div class="code-wrap"><pre class="code-block">chmod +x dol8-linux-amd64
-mkdir -p ~/.local/bin
-mv dol8-linux-amd64 ~/.local/bin/dol8
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
-source ~/.bashrc
-dol8 --version
-# expected: dol8 0.9.1</pre></div>
-            <p class="small-note">Using zsh? Append the same <code>export</code> line to <code>~/.zshrc</code> instead.</p>
-          </li>
-          <li>
-            <h3>Grant read-only RAPL counter access</h3>
-            <div class="code-wrap"><pre class="code-block"># Download the read-only udev rule
-curl -fL -O https://raw.githubusercontent.com/uyg7x/8DoTs/main/99-dol8.rules
-
-# Create the powercap group, add yourself, install the rule
-sudo groupadd powercap
-sudo usermod -aG powercap "$USER"
-sudo cp 99-dol8.rules /etc/udev/rules.d/
-sudo udevadm control --reload-rules && sudo udevadm trigger
-
-# Log out and back in, then verify group membership
-groups | grep powercap</pre></div>
-            <p class="small-note">The udev rule grants read-only (0640) access to the RAPL counters for the <code>powercap</code> group; it does not make them world-readable. If the group already exists, skip <code>groupadd</code>. On VMs, WSL2, or cloud runners where counters stay hidden, the CLI falls back to a labeled proxy tier instead of inventing hardware data.</p>
-          </li>
-          <li>
-            <h3>Confirm the backend and run a test</h3>
-            <div class="code-wrap"><pre class="code-block">dol8 doctor
-# expected: hardware energy backend is available, not wall_time
-
-dol8 run my_script.py --runs 10 --warmup 1 --json results.json</pre></div>
-          </li>
-        </ol>
-      </section>
-
-      <section class="section-block" aria-labelledby="tier-setup-title">
-        <div class="section-intro"><p class="eyebrow">Hardware setup / optional</p><h2 id="tier-setup-title">Choose the best available measurement tier</h2><p>You can run the CLI without Tier A hardware access. The doctor command tells you which backend is active and what is needed for higher-confidence hardware measurements.</p></div>
-        <div class="table-wrap"><table><thead><tr><th>Platform</th><th>Tier A source</th><th>Setup</th></tr></thead><tbody>
-          <tr id="linux-install" tabindex="-1"><td>Linux bare metal</td><td>RAPL powercap counters</td><td>Read access to <code>/sys/class/powercap</code>. The repository's <code>99-dol8.rules</code> grants read-only access to the <code>powercap</code> group; re-login after adding the user.</td></tr>
-          <tr id="mac-install" tabindex="-1"><td>macOS</td><td><code>powermetrics</code>, sampled and integrated</td><td>Requires permission to run <code>powermetrics</code> with sudo. Without access, the CLI reports a lower proxy tier.</td></tr>
-          <tr id="windows-install" tabindex="-1"><td>Windows</td><td>Intel PCM</td><td>Install Intel PCM and install its driver from an elevated shell. Without PCM, the CLI can use a Tier D proxy estimate.</td></tr>
-          <tr><td>VM / WSL / cloud</td><td>Usually no hardware counters</td><td>The CLI may select Tier D or E. Cross-tier comparisons are refused.</td></tr>
-        </tbody></table></div>
-        <p class="small-note">Avoid broad, world-readable permission changes. Follow the repository's least-privilege udev instructions and review platform-specific security requirements.</p>
-      </section>
-
-      <section class="section-block" aria-labelledby="source-install-title">
-        <div class="section-intro"><p class="eyebrow">Build from source</p><h2 id="source-install-title">Rust CLI</h2><p>Install from the cross-platform development branch with Rust 1.75 or later.</p></div>
-        <div class="code-wrap"><pre class="code-block">cargo install --git https://github.com/uyg7x/8DoTs --branch rust-cross-platform dol8-cli</pre></div>
-      </section>
-
-      <section class="section-block" aria-labelledby="python-install-title">
-        <div class="section-intro"><p class="eyebrow">Python package / separate engine</p><h2 id="python-install-title">Install Python tooling</h2><p>The Python distribution is available on PyPI and is separate from the standalone Rust CLI. The repository uses Python 3.9+ and a Rust extension; the web profiler also needs its optional packages and Playwright's Chromium browser.</p></div>
-        <div class="code-wrap"><pre class="code-block">python -m pip install dol8
-python -m pip install rich playwright fpdf2
-playwright install chromium</pre></div>
-        <p>For a source checkout, follow the Python engine instructions in the <a href="https://github.com/uyg7x/8DoTs#installation" target="_blank" rel="noopener noreferrer">repository README</a>. Use the Python tools when you need the dashboard, web profiler, or Python-specific features; use the release binary for the current standalone CLI.</p>
-      </section>
-
-      <section class="section-block" aria-labelledby="install-links-title"><p class="eyebrow">More information</p><h2 id="install-links-title">Check the source before setup</h2><p><a href="https://github.com/uyg7x/8DoTs/blob/main/README.md" target="_blank" rel="noopener noreferrer">README and complete installation guide</a> · <a href="https://github.com/uyg7x/8DoTs/blob/main/99-dol8.rules" target="_blank" rel="noopener noreferrer">Linux read-only udev rule</a> · <a href="https://github.com/uyg7x/8DoTs/releases" target="_blank" rel="noopener noreferrer">All release assets</a></p></section>
     </section>
-
   </main>
 
   <footer class="site-footer">
