@@ -163,7 +163,7 @@ As systems scale, small inefficiencies compound into enormous waste. Energy-awar
 
 ### For developers
 
-- **Catch energy regressions in CI/CD.** The GitHub Actions energy gate compares each pull request against a recorded baseline and fails the check when energy use exceeds your defined threshold. Energy bugs get caught before they reach production, in the same way test failures and lint errors already do.
+- **Catch energy regressions in CI/CD.** Compare a local candidate against a recorded baseline. Hosted CI exercises fixtures only.
 
 - **A/B test refactors with mathematical evidence.** Compare an old version of a project against a new one in a single command and get a statistical verdict (delta percentage, combined standard deviation, confidence label) on which version is measurably more energy-efficient. No more "it feels faster."
 
@@ -534,23 +534,19 @@ python CheckUrl/URL_8DoTs.py
 
 ## CI/CD Energy Regression Gate
 
-**Blocks PRs that increase CPU energy. Refuses to lie about what it measured.**
+The hosted [workflow](.github/workflows/dol8-gate.yml) runs correctness checks and a folder fixture demonstration. It does not measure the energy impact of a pull request.
 
-The GitHub Actions energy gate (see [`dol8-gate.yml`](.github/workflows/dol8-gate.yml)) compares your pull request against a recorded baseline and fails the check when energy use exceeds your threshold — making energy efficiency an enforceable quality gate, like test coverage or linting.
+For a local Python comparison on the same dedicated Linux machine, run the first two commands on the base revision and the third on the candidate. Keep workload paths, inputs, device configuration and power settings unchanged.
 
-**How a team adopts it:**
+```bash
+python -m dol8.cli run my_script.py --runs 10 --json results.json
+python -m dol8.cli gate save results.json --out baseline.json
+python -m dol8.cli run my_script.py --runs 10 --gate-baseline baseline.json --json candidate.json
+```
 
-1. Run Pillar 1 with `--json` on your main branch and save the baseline:
+Schema 2 uses the exact target argument as its workload ID. Supply multiple targets together before the flags. Regenerate older baselines because they lack provenance. Each target needs two or more retained runs, matching CPU, backend, domains and energy basis. Reports include gross RAPL energy, idle subtraction and signed residuals. GPU samples are excluded from these totals.
 
-   ```bash
-   dol8 run my_script.py --runs 10 --json results.json
-   dol8 gate save results.json --out baseline.json
-   ```
-
-2. Add the energy gate workflow to your repository, pointing at the baseline file and your threshold (default 5% for `dol8 run --gate-baseline`).
-3. Every subsequent pull request is measured against the baseline. A regression beyond the threshold fails the check, with the verdict output posted to the PR.
-
-**Honest scope:** the gate workflow on this repository runs `cargo test` on a 3-OS matrix plus an *advisory* energy step — shared CI runners are VMs (Tier D at best), so by design the hosted gate advises rather than blocks. On your own bare-metal/self-hosted runners with Tier A, the same verdict drives a hard fail.
+The default is advisory. Read the per-target JSON `gate` and terminal reason. Invalid evidence yields REFUSED, low confidence yields ADVISORY and changes within combined noise yield INCONCLUSIVE. Eligible increases above 5% (configurable with `--threshold`) yield REGRESSION, otherwise PASS. Opting into `--strict-gate` returns 1 for REFUSED or REGRESSION. Execution errors still take precedence. Qualify the hardware and workload before enabling enforcement. See #58 for remaining validation.
 
 ---
 

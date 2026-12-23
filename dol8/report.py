@@ -9,7 +9,7 @@ import textwrap
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Mapping, Optional
 
-TOOL_VERSION = "0.4.0"
+from . import __version__ as TOOL_VERSION
 
 
 def render_terminal(result: Mapping[str, Any]) -> str:
@@ -31,7 +31,11 @@ def render_terminal(result: Mapping[str, Any]) -> str:
     if isinstance(domains, Mapping):
         for name, value in domains.items():
             joules = float(value)
-            ratio = joules / energy if energy > 0 else 0.0
+            gross = result.get("energy_joules_gross", energy)
+            if name not in result.get("scope", domains):
+                domain_lines.append(f"  {name}: {joules:.3f} J (excluded from total)")
+                continue
+            ratio = joules / gross if gross > 0 else 0.0
             filled = max(0, min(20, round(ratio * 20)))
             domain_lines.append("  {}: {:.3f} J [{}{}] {:.1f}%".format(
                 name, joules, "#" * filled, "." * (20 - filled), ratio * 100.0
@@ -48,10 +52,12 @@ def render_terminal(result: Mapping[str, Any]) -> str:
             energy, energy / 3_600_000.0, float(result.get("baseline_removed_joules", 0.0))
         ),
     ]
+    if "energy_joules_gross" in result:
+        lines.append(f"GROSS: {result['energy_joules_gross']:.3f} J (domain shares below)")
     if result.get("partial"):
         lines.insert(
             0,
-            "PARTIAL REPORT (interrupted at t={:.1f}s)".format(
+            "PARTIAL REPORT (incomplete execution, t={:.1f}s)".format(
                 float(result.get("duration_seconds", 0.0))
             ),
         )
@@ -106,22 +112,27 @@ def to_json(result: Mapping[str, Any]) -> Dict[str, Any]:
     """Convert a measurement result to the documented JSON schema."""
     thermal = result.get("thermal", {})
     stats = result.get("statistics", {})
-    energy = float(result.get("energy_joules", 0.0))
+    energy = result.get("energy_joules")
     payload: Dict[str, Any] = {
+        "schema_version": 2,
+        **{key: result[key] for key in ("target", "cpu", "backend", "scope", "energy_basis",
+            "source_confidence", "valid", "partial", "returncode", "samples", "gate") if key in result},
         "metadata": {
             "tool": "DoL8",
             "version": TOOL_VERSION,
             "timestamp": result.get("timestamp", datetime.now(timezone.utc).isoformat()),
             "cpu": result.get("cpu", "unknown"),
             "os": result.get("os", platform.platform()),
-            "measurement": "high-resolution estimate",
+            "measurement": result.get("energy_basis", "unknown"),
         },
         "metrics": {
-            "duration_seconds": float(result.get("duration_seconds", 0.0)),
+            "duration_seconds": result.get("duration_seconds"),
             "energy_joules": energy,
-            "energy_kwh": energy / 3_600_000.0,
-            "avg_watts": float(result.get("avg_watts", 0.0)),
-            "peak_watts": float(result.get("peak_watts", 0.0)),
+            "energy_kwh": energy / 3_600_000.0 if energy is not None else None,
+            **{key: result[key] for key in ("energy_joules_gross", "idle_watts",
+                "baseline_removed_joules", "residual_joules", "energy_basis") if key in result},
+            "avg_watts": result.get("avg_watts"),
+            "peak_watts": result.get("peak_watts"),
         },
         "per_domain": dict(result.get("per_domain", {})),
         "thermal": {
@@ -131,14 +142,7 @@ def to_json(result: Mapping[str, Any]) -> Dict[str, Any]:
             "rise_c": thermal.get("rise_c"),
             "throttling": thermal.get("throttling", "unknown (no frequency sensor)"),
         },
-        "statistics": {
-            "runs": int(stats.get("runs", 1)),
-            "warmup_discarded": int(stats.get("warmup_discarded", 0)),
-            "mean_j": float(stats.get("mean_j", energy)),
-            "stdev_j": float(stats.get("stdev_j", 0.0)),
-            "cov_pct": float(stats.get("cov_pct", 0.0)),
-            "confidence": stats.get("confidence", "LOW"),
-        },
+        "statistics": dict(stats),
     }
     if result.get("battery") is not None:
         payload["metadata"]["battery"] = {
@@ -167,6 +171,7 @@ def to_json(result: Mapping[str, Any]) -> Dict[str, Any]:
             "watts": result.get("gpu", {}).get("watts") if result.get("gpu") else None,
             "temperature_c": result.get("gpu", {}).get("temperature_c") if result.get("gpu") else None,
         }
+    json.dumps(payload, allow_nan=False)
     return payload
 
 
@@ -183,7 +188,7 @@ def to_csv_timeline(samples: Iterable[Mapping[str, Any]]) -> str:
 def write_json(path: str, result: Mapping[str, Any]) -> None:
     """Write a result using the public JSON schema."""
     with open(path, "w", encoding="utf-8") as output:
-        json.dump(to_json(result), output, indent=2, sort_keys=True)
+        json.dump(to_json(result), output, indent=2, sort_keys=True, allow_nan=False)
         output.write("\n")
 
 

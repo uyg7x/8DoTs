@@ -1,56 +1,177 @@
-
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, Mapping
+from typing import Any, Dict, Mapping, Optional
 
 from .rapl import RAPLReader
-from .stats import Stats
+from .stats import SampleStats, regression_verdict, _CONFIDENCE_RANK
 
 
-@dataclass
+@dataclass(frozen=True)
 class GateResult:
-    """Outcome and values for one baseline comparison."""
+    verdict: str
+    reason: str
+    baseline_j: Optional[float] = None
+    current_j: Optional[float] = None
+    delta_pct: Optional[float] = None
+    threshold_pct: Optional[float] = None
+    beyond_noise: bool = False
 
-    baseline_j: float
-    current_j: float
-    delta_pct: float
-    threshold_pct: float
-    beyond_noise: bool
-    passed: bool
+    @property
+    def passed(self):
+        return self.verdict == "PASS"
 
 
-def evaluate_gate(current: Any, baseline: Mapping[str, Any], threshold_pct: float = 5.0) -> GateResult:
-    """Fail only for a threshold-exceeding increase outside combined noise."""
-    current_mean, current_stdev = _mean_stdev(current)
-    baseline_mean = float(baseline["mean_j"])
-    baseline_stdev = float(baseline.get("stdev_j", 0.0))
-    current_runs = _sample_count(current)
-    baseline_runs = int(baseline.get("runs", 1))
-    delta = current_mean - baseline_mean
-    delta_pct = delta / baseline_mean * 100.0 if baseline_mean else (0.0 if delta == 0 else float("inf"))
-    combined_std = (current_stdev ** 2 + baseline_stdev ** 2) ** 0.5
-    beyond_noise = (
-        current_runs >= 2 and baseline_runs >= 2 and delta > 2.0 * combined_std
+def number(value, field):
+    if type(value) not in (float, int) or not math.isfinite(value) or value < 0:
+        raise ValueError(f"{field} must be finite and nonnegative")
+    return value
+
+
+def sample(row):
+    if not isinstance(row, Mapping):
+        raise ValueError("expected a measurement record")
+    if (
+        type(row.get("returncode")) is not int
+        or row.get("partial") is not False
+        or row.get("returncode") != 0
+        or row.get("valid") is not True
+    ):
+        raise ValueError("incomplete, failed or unresolved measurement")
+    for key in ("target", "cpu", "backend", "energy_basis", "source_confidence"):
+        if not isinstance(row.get(key), str) or row[key].strip().lower() in (
+            "",
+            "unknown",
+        ):
+            raise ValueError(f"missing {key}")
+    if row["source_confidence"] not in _CONFIDENCE_RANK:
+        raise ValueError("unknown source confidence")
+    scope = row.get("scope")
+    if (
+        not isinstance(scope, list)
+        or not scope
+        or not all(isinstance(x, str) and x.strip() for x in scope)
+        or len(set(scope)) != len(scope)
+    ):
+        raise ValueError("missing or duplicate measurement domains")
+    n = row.get("runs")
+    if type(n) is not int or n < 2:
+        raise ValueError("need at least two retained runs")
+    mean = number(row.get("mean_j"), "mean_j")
+    deviation = number(row.get("stdev_j"), "stdev_j")
+    if mean <= 1e-12:
+        raise ValueError("energy unresolved, increase workload duration")
+    return SampleStats(mean, deviation, deviation / mean, n, [], [])
+
+
+def evaluate_gate(current, baseline, threshold_pct=5.0) -> GateResult:
+    try:
+        number(threshold_pct, "threshold_pct")
+        old, new = sample(baseline), sample(current)
+        for field in ("target", "cpu", "backend", "scope", "energy_basis"):
+            if current[field] != baseline[field]:
+                raise ValueError(f"incompatible {field}")
+        tier = min(
+            (r["source_confidence"] for r in (baseline, current)),
+            key=_CONFIDENCE_RANK.get,
+        )
+        decision = regression_verdict(old, new, threshold_pct, "MEDIUM", tier)
+    except (ValueError, OverflowError) as error:
+        return GateResult("REFUSED", str(error))
+    if decision.gate_action == "refuse":
+        return GateResult("REFUSED", decision.reason)
+    label = {
+        "advisory": "ADVISORY",
+        "fail": "REGRESSION",
+        "pass": "INCONCLUSIVE" if decision.is_inconclusive else "PASS",
+    }[decision.gate_action]
+    return GateResult(
+        label,
+        decision.reason,
+        old.mean,
+        new.mean,
+        decision.delta_pct,
+        threshold_pct,
+        not decision.is_inconclusive,
     )
-    passed = not (delta_pct > threshold_pct and beyond_noise)
-    return GateResult(baseline_mean, current_mean, delta_pct, threshold_pct, beyond_noise, passed)
 
 
-def save_baseline(path: str, stats: Any) -> None:
-    """Persist a baseline's energy mean and standard deviation."""
-    mean, deviation = _mean_stdev(stats)
+def record(result):
+    if not isinstance(result, dict) or not isinstance(result.get("statistics"), dict):
+        raise ValueError("expected a schema 2 run report, regenerate legacy data")
+    return {
+        **result["statistics"],
+        **{
+            k: result.get(k)
+            for k in (
+                "target",
+                "cpu",
+                "backend",
+                "scope",
+                "energy_basis",
+                "source_confidence",
+                "valid",
+                "partial",
+                "returncode",
+            )
+        },
+    }
+
+
+def save_baseline(path: str, report: dict) -> None:
+    if (
+        not isinstance(report, dict)
+        or report.get("partial")
+        or report.get("schema_version") != 2
+    ):
+        raise ValueError("need a complete schema 2 report, rerun legacy measurements")
+    files = report.get("files", [report])
+    if not isinstance(files, list) or not files:
+        raise ValueError("no measurements")
+    targets = {}
+    for result in files:
+        row = record(result)
+        sample(row)
+        if row["target"] in targets:
+            raise ValueError("duplicate workload ID")
+        targets[row["target"]] = row
+    data = json.dumps(
+        {"schema_version": 2, "targets": targets}, indent=2, allow_nan=False
+    )
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    payload = {"mean_j": mean, "stdev_j": deviation, "runs": _sample_count(stats)}
-    with target.open("w", encoding="utf-8") as output:
-        json.dump(payload, output, indent=2)
-        output.write("\n")
+    target.write_text(data + "\n", encoding="utf-8")
 
 
-def boot_energy(reader: RAPLReader, uptime_path: str = "/proc/uptime") -> Dict[str, Any]:
+def unique_keys(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError(f"duplicate baseline key {key}")
+        obj[key] = value
+    return obj
+
+
+def load_baseline(path):
+    with open(path, encoding="utf-8") as source:
+        data = json.load(source, object_pairs_hook=unique_keys)
+    if (
+        not isinstance(data, dict)
+        or data.get("schema_version") != 2
+        or not isinstance(data.get("targets"), dict)
+    ):
+        raise ValueError("regenerate baseline with gate save from a schema 2 report")
+    if data.get("partial"):
+        raise ValueError("partial baseline")
+    return data["targets"]
+
+
+def boot_energy(
+    reader: RAPLReader, uptime_path: str = "/proc/uptime"
+) -> Dict[str, Any]:
     """Estimate energy since boot from current counters and report wrap risk."""
     with open(uptime_path, "r", encoding="ascii") as uptime_file:
         uptime = float(uptime_file.read().split()[0])
@@ -65,8 +186,13 @@ def boot_energy(reader: RAPLReader, uptime_path: str = "/proc/uptime") -> Dict[s
     else:
         current_watts = average_watts
     wrap_windows = {
-        name: (ranges[name] / 1_000_000.0 / current_watts) if current_watts > 0 else float("inf")
-        for name in per_domain if name in ranges
+        name: (
+            (ranges[name] / 1_000_000.0 / current_watts)
+            if current_watts > 0
+            else float("inf")
+        )
+        for name in per_domain
+        if name in ranges
     }
     warning = any(uptime > window for window in wrap_windows.values())
     return {
@@ -79,30 +205,3 @@ def boot_energy(reader: RAPLReader, uptime_path: str = "/proc/uptime") -> Dict[s
         "wrap_warning": warning,
         "wrap_window_seconds": wrap_windows,
     }
-
-
-def _mean_stdev(stats: Any) -> tuple[float, float]:
-    """Extract mean and deviation from a Stats object or JSON-like mapping."""
-    if isinstance(stats, Stats):
-        return stats.mean_j, stats.stdev_j
-    if isinstance(stats, Mapping):
-        return float(stats["mean_j"]), float(stats.get("stdev_j", 0.0))
-    if isinstance(stats, list):
-        values = [float(value) for value in stats]
-        if not values:
-            raise ValueError("At least one energy value is required")
-        mean = sum(values) / len(values)
-        deviation = (sum((value - mean) ** 2 for value in values) / (len(values) - 1)) ** 0.5 if len(values) > 1 else 0.0
-        return mean, deviation
-    raise TypeError("stats must be a Stats object, mapping, or list")
-
-
-def _sample_count(stats: Any) -> int:
-    """Return the available sample count, defaulting unknown data to one."""
-    if isinstance(stats, Stats):
-        return stats.runs
-    if isinstance(stats, Mapping):
-        return int(stats.get("runs", 1))
-    if isinstance(stats, list):
-        return len(stats)
-    return 1

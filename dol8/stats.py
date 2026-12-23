@@ -189,10 +189,11 @@ def regression_verdict(
          on noise.
     """
     if (
-        old.n < 2
-        or new.n < 2
-        or (abs(old.mean) < 1e-12 and old.stddev == 0.0)
-        or (abs(new.mean) < 1e-12 and new.stddev == 0.0)
+        type(threshold_pct) not in (int, float)
+        or not math.isfinite(threshold_pct) or threshold_pct < 0
+        or any(type(side.n) is not int or side.n < 2 or side.mean <= 1e-12
+               or any(not math.isfinite(x) or x < 0 for x in (side.mean, side.stddev, side.cov))
+               for side in (old, new))
     ):
         return RegressionVerdict(
             delta=0.0,
@@ -207,7 +208,9 @@ def regression_verdict(
     delta = new.mean - old.mean
     delta_pct = (delta / old.mean * 100.0) if abs(old.mean) > 1e-12 else 0.0
 
-    combined_stddev = math.sqrt(old.stddev ** 2 + new.stddev ** 2)
+    combined_stddev = math.hypot(old.stddev, new.stddev)
+    if not math.isfinite(delta_pct) or not math.isfinite(combined_stddev):
+        return RegressionVerdict(0, 0, 0, True, "LOW", "refuse", "numeric overflow")
     is_inconclusive = abs(delta) < 2.0 * combined_stddev
 
     confidence = classify_confidence(max(old.cov, new.cov), tier_confidence)
@@ -301,7 +304,10 @@ class Verdict:
 def aggregate(runs: Sequence[Mapping[str, Any]]) -> Stats:
     values = [float(r["energy_joules"]) for r in runs]
     s = compute_stats(values)
-    return Stats(s.mean, s.stddev, s.cov, classify_confidence(s.cov, "EXACT"), s.n)
+    tiers = [r.get("source_confidence", "LOW") for r in runs]
+    tier = min(tiers, key=lambda t: _CONFIDENCE_RANK.get(t, 0), default="LOW")
+    confidence = classify_confidence(s.cov, tier) if s.mean > 0 and s.n >= 2 else "LOW"
+    return Stats(s.mean, s.stddev, s.cov, confidence, s.n)
 
 
 def _as_sample(st: Stats) -> SampleStats:
@@ -340,16 +346,23 @@ def measure_baseline(reader, thermal=None, seconds: float = 5.0) -> dict:
     end = reader.read_all()
     elapsed = max(_time.perf_counter() - t0, 1e-9)
     idle_j = total_energy_joules(reader.delta(start, end, reader.ranges()))
-    return {"seconds": elapsed, "energy_joules": idle_j, "idle_watts": idle_j / elapsed}
+    return {"domains": sorted(start), "seconds": elapsed, "energy_joules": idle_j, "idle_watts": idle_j / elapsed}
 
 
 def subtract_baseline(result: Mapping[str, Any], baseline: Mapping[str, Any]) -> dict:
     """Report BOTH gross and net. Idle power is not strictly additive: loading
     the CPU changes C-state residency. Never publish net alone."""
     out = dict(result)
-    gross = float(out.get("energy_joules", 0.0))
-    duration = float(out.get("duration_seconds", 0.0))
-    removed = float(baseline.get("idle_watts", 0.0)) * duration
+    gross = float(out["energy_joules"])
+    duration = float(out["duration_seconds"])
+    idle = float(baseline["idle_watts"])
+    removed = idle * duration
+    if duration <= 0 or not all(math.isfinite(v) and v >= 0 for v in (gross, duration, idle, removed)):
+        raise ValueError("invalid energy, duration or idle power")
+    out["idle_watts"] = idle
+    out["residual_joules"] = gross - removed
+    out["valid"] = gross - removed > 1e-12
+    out["source_confidence"] = "MEDIUM" if out["valid"] else "LOW"
     out["energy_joules_gross"] = gross
     out["baseline_removed_joules"] = removed
     out["energy_joules"] = max(0.0, gross - removed)

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict
 import json
 import os
 import platform
@@ -16,12 +17,12 @@ from . import __version__
 from .compare import compare as compare_targets
 from .compare import scan
 from .doctor import run_doctor
-from .gate import evaluate_gate, save_baseline, boot_energy
+from .gate import GateResult, record, load_baseline, evaluate_gate, save_baseline, boot_energy
 from .poller import PollingThread
-from .rapl import RAPLReader, RaplUnavailable
+from .rapl import energy_scope, RAPLReader, RaplUnavailable
 from .report import render_terminal, to_csv_timeline, to_json, write_json
 from .runner import PowerProfiler, RunResult, TargetRunner, map_exit
-from .stats import aggregate, measure_baseline, subtract_baseline
+from .stats import compute_stats, aggregate, measure_baseline, subtract_baseline
 from .thermal import ThermalMonitor
 from .watch import run_watch
 
@@ -43,6 +44,7 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser.add_argument("--runs-per-day", type=float, default=0.0)
     run_parser.add_argument("--grid-factor", type=float)
     run_parser.add_argument("--gate-baseline")
+    run_parser.add_argument("--strict-gate", action="store_true", help="exit 1 for a regression or refusal")
     run_parser.add_argument("--threshold", type=float, default=5.0)
 
     compare_parser = commands.add_parser("compare", help="Compare two targets")
@@ -77,8 +79,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     """Parse arguments, run the selected command, and map failures to exit codes."""
     parser = build_parser()
     args = parser.parse_args(argv)
-    if args.command == "gate":
-        return _gate_save(args.result_json, args.out)
     if args.command == "doctor":
         try:
             result = run_doctor(output_directory=args.output_dir)
@@ -89,6 +89,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 0 if result.ready else 1
     
     try:
+        if args.command == "gate":
+            return _gate_save(args.result_json, args.out)
         if args.command == "run":
             return _run_command(args)
         if args.command == "compare":
@@ -118,12 +120,14 @@ def _run_command(args: argparse.Namespace) -> int:
         raise ValueError("price must be non-negative")
     if args.runs_per_day < 0 or (args.grid_factor is not None and args.grid_factor < 0):
         raise ValueError("runs-per-day and grid-factor must be non-negative")
+    scripts = _expand_scripts(args.scripts)
+    if args.gate_baseline and len(set(scripts)) != len(scripts):
+        raise ValueError("REFUSED duplicate workload ID")
     reader = RAPLReader()
     thermal = ThermalMonitor()
     if not reader.available():
         raise RaplUnavailable(reader.unavailable_reason)
     print("DoL8 high-resolution estimates")
-    scripts = _expand_scripts(args.scripts)
     all_results: List[Dict[str, Any]] = []
     all_run_statuses: List[int] = []
     interrupted = False
@@ -143,6 +147,7 @@ def _run_command(args: argparse.Namespace) -> int:
             phase = "BASELINE"
             phase_started = time.perf_counter()
             baseline = measure_baseline(reader, thermal, seconds=5.0)
+            warmup_failed = False
             if not args.no_warmup:
                 phase = "WARMUP"
                 phase_started = time.perf_counter()
@@ -151,42 +156,67 @@ def _run_command(args: argparse.Namespace) -> int:
                     _print_survivor_warning(warmup.survivors)
                     if warmup.returncode == 130:
                         raise KeyboardInterrupt
-                    if warmup.returncode != 0:
+                    if warmup.returncode != 0 or warmup.killed_by_timeout:
+                        warmup_failed = True
                         print("Warmup for {} exited {}; continuing.".format(script, warmup.returncode), file=sys.stderr)
             phase = "MEASURED"
             phase_started = time.perf_counter()
             run_results: List[Dict[str, Any]] = []
-            run_statuses: List[int] = []
+            run_statuses: List[int] = [2] if warmup_failed else []
+            traces = []
             for _ in range(args.runs):
                 measurement, run_result = _measure_target(script, reader, args.timeout)
                 measurement["returncode"] = run_result.returncode
-                run_results.append(measurement)
+                measurement["timed_out"] = run_result.killed_by_timeout
                 status = map_exit(run_result, interrupted=run_result.returncode == 130)
                 run_statuses.append(status)
+                traces.append(measurement)
+                if status == 0:
+                    run_results.append(measurement)
                 if status == 130:
                     interrupted = True
                     skip_from = index + 1
                     break
+            all_run_statuses.extend(run_statuses)
+            if not run_results:
+                all_results.append(dict(target=script, partial=True, valid=False,
+                                        returncode=run_statuses[-1], samples=traces))
+                print(f"{script}: no successful measurements")
+                if interrupted:
+                    break
+                continue
             adjusted = [subtract_baseline(result, baseline) for result in run_results]
-            energy_stats = aggregate([
-                {"energy_joules": float(cast(float, result["energy_joules"]))}
-                for result in adjusted
-            ])
-            result = _combine_runs(script, adjusted, energy_stats)
-            result["baseline_removed_joules"] = statistics.mean(
-                float(cast(float, value.get("baseline_removed_joules", 0.0))) for value in adjusted
-            )
+            domains = sorted(adjusted[0]["per_domain"])
+            if any(sorted(run["per_domain"]) != baseline["domains"] for run in adjusted):
+                raise RaplUnavailable("idle and workload domains differ")
+            sample_stats = compute_stats([run["energy_joules"] for run in adjusted])
+            kept = set(sample_stats.samples)
+            retained = []
+            for raw, run in zip(run_results, adjusted):
+                raw.update(run)
+                raw["retained"] = run["energy_joules"] in kept
+                if raw["retained"]:
+                    retained.append(run)
+            energy_stats = aggregate(adjusted)
+            result = _combine_runs(script, retained, energy_stats)
+            result.update(backend="linux-rapl", scope=energy_scope(domains),
+                          energy_basis="net_of_idle_estimate", source_confidence="MEDIUM",
+                          valid=all(run["valid"] for run in adjusted) and not any(run_statuses),
+                          samples=traces, idle_watts=baseline["idle_watts"])
+            for key in ("energy_joules_gross", "baseline_removed_joules", "residual_joules"):
+                result[key] = statistics.mean(run[key] for run in retained)
             result["price_per_kwh"] = args.price
             result["runs_per_day"] = args.runs_per_day
             result["grid_factor"] = args.grid_factor
             result["statistics"]["warmup_discarded"] = 0 if args.no_warmup else args.warmup
             result["returncode"] = 0 if all(status == 0 for status in run_statuses) else 2
-            result["partial"] = 130 in run_statuses
+            result["partial"] = any(run_statuses)
             result["cpu"] = _cpu_name()
             result["os"] = platform.platform()
             result["timestamp"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            if not result["valid"]:
+                print(f"{script}: invalid execution or unresolved energy, excluded from gating")
             all_results.append(result)
-            all_run_statuses.extend(run_statuses)
             phase = "BETWEEN_FILES"
             phase_started = time.perf_counter()
             skip_from = index + 1
@@ -238,6 +268,25 @@ def _run_command(args: argparse.Namespace) -> int:
             price_per_kwh=args.price,
         )
         _print_scan_summary(combined)
+    blocking = False
+    if args.gate_baseline:
+        load_error = None
+        try:
+            baselines = load_baseline(args.gate_baseline)
+        except (OSError, ValueError) as error:
+            baselines = {}
+            load_error = str(error)
+        for item in all_results:
+            target = item["target"]
+            if interrupted or item["partial"]:
+                decision = GateResult("REFUSED", "failed, timed out or interrupted workload")
+            elif target not in baselines:
+                decision = GateResult("REFUSED", load_error or "missing workload baseline")
+            else:
+                decision = evaluate_gate(record(item), baselines[target], args.threshold)
+            item["gate"] = asdict(decision)
+            print(f"ENERGY GATE {target}: {decision.verdict} ({decision.reason})")
+            blocking |= decision.verdict in ("REFUSED", "REGRESSION")
     if args.json_path:
         if not all_results:
             payload: Any = {"files": [], "summary": None}
@@ -252,6 +301,7 @@ def _run_command(args: argparse.Namespace) -> int:
                     price_per_kwh=args.price,
                 )["summary"]
             payload = {
+                "schema_version": 2,
                 "files": [to_json(result) for result in all_results],
                 "summary": scan_summary,
             }
@@ -259,24 +309,15 @@ def _run_command(args: argparse.Namespace) -> int:
             payload["partial"] = True
             payload["skipped_targets"] = scripts[skip_from:] if skip_from is not None else []
         with open(args.json_path, "w", encoding="utf-8") as output:
-            json.dump(payload, output, indent=2, sort_keys=True)
+            json.dump(payload, output, indent=2, sort_keys=True, allow_nan=False)
             output.write("\n")
         print("Saved: {}".format(args.json_path))
     if args.csv_path and all_results:
         timeline = all_results[-1].get("timeline", [])
         with open(args.csv_path, "w", encoding="utf-8", newline="") as output:
             output.write(to_csv_timeline(timeline))
-    if args.gate_baseline and all_results:
-        with open(args.gate_baseline, "r", encoding="utf-8") as source:
-            baseline_data = json.load(source)
-        gate_result = evaluate_gate(all_results[0]["statistics"], baseline_data, args.threshold)
-        print("ENERGY GATE: baseline {:.3f} J, current {:.3f} J, delta {:+.2f}%, threshold {:.2f}%: {}".format(
-            gate_result.baseline_j, gate_result.current_j, gate_result.delta_pct,
-            gate_result.threshold_pct, "PASS" if gate_result.passed else "FAIL",
-        ))
-        if not gate_result.passed:
-            return 1
-    return _map_run_exit(all_run_statuses, len(scripts), interrupted)
+    exit_code = _map_run_exit(all_run_statuses, len(scripts), interrupted)
+    return exit_code or int(blocking and args.strict_gate)
 
 
 def _map_run_exit(statuses: List[int], target_count: int, interrupted: bool = False) -> int:
@@ -286,7 +327,7 @@ def _map_run_exit(statuses: List[int], target_count: int, interrupted: bool = Fa
     if not statuses:
         return 1
     if target_count == 1:
-        return 0 if statuses[0] == 0 else 2
+        return 2 if any(statuses) else 0
     if all(status == 0 for status in statuses):
         return 0
     return 2 if any(status == 0 for status in statuses) else 1
@@ -358,8 +399,10 @@ def _measure_target(script: str, reader: RAPLReader, timeout: float) -> tuple[Di
 def _combine_runs(script: str, runs: List[Dict[str, Any]], stats: Any) -> Dict[str, Any]:
     """Combine baseline-adjusted runs into one report model."""
     keys = set().union(*(run.get("per_domain", {}).keys() for run in runs))
+    if any(set(run["per_domain"]) != keys for run in runs):
+        raise RaplUnavailable("inconsistent workload domains")
     per_domain = {
-        key: statistics.mean(float(run.get("per_domain", {}).get(key, 0.0)) for run in runs)
+        key: statistics.mean(float(run["per_domain"][key]) for run in runs)
         for key in keys
     }
     thermal_values = {}
@@ -522,8 +565,7 @@ def _gate_save(result_path: str, output_path: str) -> int:
     """Convert a DoL8 result JSON into a reusable gate baseline."""
     with open(result_path, "r", encoding="utf-8") as source:
         result = json.load(source)
-    stats = result.get("statistics", result)
-    save_baseline(output_path, stats)
+    save_baseline(output_path, result)
     print("Saved baseline: {}".format(output_path))
     return 0
 

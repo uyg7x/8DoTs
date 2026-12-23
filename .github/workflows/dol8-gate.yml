@@ -15,13 +15,24 @@ jobs:
       - run: cargo test --workspace
       - run: cargo build --release --workspace
 
-  gate:
+  python-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m pip install pytest
+      - run: python tests/test_stats.py
+      - run: python tests/test_fail_closed.py
+      - run: python -m pytest -q tests/test_gate.py
+
+  fixture-smoke:
     needs: test
     runs-on: ubuntu-latest   # GitHub runners are VMs → Tier D/E advisory only
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Advisory comparison
+      - name: Fixture smoke test (no PR energy measurement)
         run: |
           cargo build --release
           ./target/release/dol8 compare-folders \
@@ -30,4 +41,4 @@ jobs:
             --min-confidence HIGH --timeout 60 --json result.json
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: dol8-result, path: result.json }
+        with: { name: fixture-smoke-result, path: result.json }
