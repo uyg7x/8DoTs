@@ -70,12 +70,10 @@ jobs:
           files: dist/*
           prerelease: true
           body: |
-            Cross-platform Rust binaries for 8DoTs.
+            8DoTs ${{ github.ref_name }} · standalone Rust CLI
 
-            Verify before use:
-            ```
-            sha256sum -c checksums.txt
-            ```
+            Download the matching asset and checksums.txt. Verify the selected
+            file before use. Run dol8 doctor to check measurement availability.
+            Hardware accuracy depends on the backend and requires calibration.
 
-            Status: **prerelease** — Windows Tier D validated; Linux/macOS
-            Tier A compile-clean, hardware validation pending.
+            [Notes for this source revision](https://github.com/${{ github.repository }}/blob/${{ github.sha }}/RELEASE_NOTES.md)
