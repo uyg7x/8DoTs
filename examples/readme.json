@@ -1,0 +1,62 @@
+[
+  {
+    "line": 90,
+    "command": false,
+    "text": "The toolkit is built around three engines (pillars), each addressing a distinct profiling need:"
+  },
+  {
+    "line": 271,
+    "command": true,
+    "text": "dol8 doctor"
+  },
+  {
+    "line": 236,
+    "command": false,
+    "text": "The Web Energy Profiler takes a different route because a browser page cannot be \"run\" like a Python script. It launches headless Chromium via Playwright, injects a custom DOM analyzer written in JavaScript, and measures the browser's CPU energy while the page renders and while it auto-clicks up to 10 interactive elements (tabs, buttons — mimicking a real user). The DOM analyzer counts energy-relevant patterns: oversized images, concurrent CSS animations, layout thrashing, third-party script weight, and more. These are combined with per-action measured energy — any action costing more than 2 J gets a screenshot — to produce findings such as \"8 large image(s) found. Use responsive images\" or \"47 CSS animations running. Reduce or use prefers-reduced-motion.\""
+  },
+  {
+    "line": 274,
+    "command": true,
+    "text": "dol8 run my_script.py --runs 10 --warmup 1 --json results.json"
+  },
+  {
+    "line": 277,
+    "command": true,
+    "text": "dol8 compare-folders old_version/ new_version/ --entry main.py --runs 10 --threshold 5"
+  },
+  {
+    "line": 303,
+    "command": false,
+    "text": "The script downloads the latest release binary for your OS and architecture, **verifies the sha256 checksum before executing anything**, installs it to a standard location (`~/.local/bin` on Linux, `/usr/local/bin` on macOS — asking first if elevation is needed — `%LOCALAPPDATA%\\Programs\\dol8` on Windows), and then runs `dol8 doctor` so you immediately see what your machine can measure."
+  },
+  {
+    "line": 341,
+    "command": false,
+    "text": "The binary auto-detects everything, but hardware-exact (Tier A) measurement needs read access to the counters:"
+  },
+  {
+    "line": 280,
+    "command": true,
+    "text": "dol8 watch"
+  },
+  {
+    "line": 357,
+    "command": true,
+    "text": "git clone https://github.com/uyg7x/8DoTs.git && cd 8DoTs"
+  },
+  {
+    "line": 396,
+    "command": false,
+    "text": "8DoTs never fabricates hardware data. Before every measurement it detects what the machine can actually provide and selects the best available tier:"
+  },
+  {
+    "line": 459,
+    "command": true,
+    "text": "python CompareFolder/compareJ.py old_version/ new_version/ --entry main.py --runs 10"
+  },
+  {
+    "line": 78,
+    "command": false,
+    "text": "8DoTs (internally codenamed **DoL8**) is a comprehensive, hardware-level energy profiling suite designed to measure, compare, and optimize the energy consumption of software. It reads Intel and AMD RAPL (Running Average Power Limit) energy counters, Apple `powermetrics`, and Windows Intel PCM directly from the hardware, converts the counter deltas into exact joules and watts for your run, adds thermal context, and reports the results with statistical confidence labels."
+  }
+]

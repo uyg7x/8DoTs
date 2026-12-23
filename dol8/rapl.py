@@ -50,7 +50,18 @@ class RAPLReader:
     def read_all(self) -> Dict[str, int]:
         if not self._rust_reader:
             return {}
-        return self._rust_reader.read_all()
+        raw = self._rust_reader.read_all()
+        if not hasattr(self, "_labels"):
+            self._labels = {}
+            for directory in Path(self.root).glob("intel-rapl:*"):
+                for zone in [directory, *directory.glob("intel-rapl:*")]:
+                    if zone.name in self._labels:
+                        continue
+                    name = (zone / "name").read_text().strip()
+                    self._labels[zone.name] = f"{name}@{zone.name}"
+        if raw.keys() != self._labels.keys():
+            raise RaplUnavailable("RAPL domain inventory changed")
+        return {self._labels[key]: value for key, value in raw.items()}
 
     def measure(self, seconds: float) -> Dict:
         if not self._rust_reader:
@@ -86,13 +97,15 @@ class RAPLReader:
                 name = name_f.read_text().strip() if name_f.exists() else d.name
                 if not max_f.exists():
                     raise RaplUnavailable(f"max_energy_range_uj missing for {d}")
-                out[name] = int(max_f.read_text().strip())
+                out[f"{name}@{d.name}"] = int(max_f.read_text().strip())
         if not out:
             raise RaplUnavailable("no RAPL domains found")
         return out
 
     @staticmethod
     def delta(start: Dict[str, int], end: Dict[str, int], ranges: Dict[str, int]) -> Dict[str, float]:
+        if not start or start.keys() != end.keys():
+            raise RaplUnavailable("missing or changed RAPL domains")
         deltas = {}
         for domain, start_val in start.items():
             if domain in end:
@@ -126,7 +139,13 @@ def total_energy_joules(per_domain_joules: Dict[str, float], vendor: Optional[st
     """Mirror lib.rs: package-* plus dram on Intel only. Summing core/uncore
     on top of package double-counts."""
     vendor = vendor or _vendor()
-    total = sum(v for k, v in per_domain_joules.items() if k.startswith("package"))
-    if vendor == "intel":
-        total += sum(v for k, v in per_domain_joules.items() if k == "dram")
-    return total
+    return sum(per_domain_joules[key] for key in energy_scope(per_domain_joules, vendor))
+
+
+def energy_scope(domains, vendor=None):
+    packages = [key for key in domains if key.startswith("package")]
+    if not packages:
+        raise RaplUnavailable("no CPU package counter")
+    if (vendor or _vendor()) == "intel":
+        packages.extend(key for key in domains if key.split("@")[0] == "dram")
+    return sorted(packages)

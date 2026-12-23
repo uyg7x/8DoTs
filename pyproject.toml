@@ -32,6 +32,7 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest"]
+gpu = ["nvidia-ml-py>=12"]
 
 [project.urls]
 Homepage = "https://uyg7x.github.io/8DoTs/"

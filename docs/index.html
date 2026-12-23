@@ -420,6 +420,15 @@ python CheckUrl/URL_8DoTs.py</pre></div>
         </div>
       </nav>
 
+      <section class="section-block" aria-labelledby="agent-title">
+        <div class="section-intro">
+          <p class="eyebrow">Python source · unreleased</p>
+          <h2 id="agent-title">AI Agent Energy Report</h2>
+          <p>Track requests, retries, tokens and quality alongside device coverage. The local classifier scored 6 of 12 on README lines. It failed the 75% check. CPU energy was unavailable, so the report shows no energy total.</p>
+          <p><a href="https://github.com/uyg7x/8DoTs/blob/main/examples/README.md">Reproduce the test and review the session traces</a></p>
+        </div>
+        <div class="code-wrap"><pre class="code-block">python -m dol8.cli agent --help</pre></div>
+      </section>
       <section id="core-profiler" class="section-block" aria-labelledby="core-profiler-title">
         <div class="section-intro">
           <p class="eyebrow">01 / Core Profiler</p>
@@ -453,25 +462,15 @@ dol8 watch --attach 1234</pre></div>
           <article class="spec-card"><span class="spec-badge">THERMAL</span><h3>Cool down between versions</h3><p>If the CPU is above 60 °C before testing, the tool warns because a hot CPU behaves differently. After measuring the old version, it pauses 5 seconds to let temperature normalize before measuring the new version, eliminating order-dependent bias.</p></article>
           <article class="spec-card"><span class="spec-badge">VERDICT</span><h3>Statistical, not vibes</h3><p>The verdict reports signed <code>delta</code> and <code>delta_pct</code>, combined standard deviation, confidence, and <code>gate_action</code>. A delta inside the 2σ noise band is inconclusive instead of being called a regression. Cross-tier comparisons are refused with exit code 3.</p></article>
           <article class="spec-card"><span class="spec-badge">HONESTY</span><h3>Noise is never hidden</h3><p>Verdicts follow a strict ladder: refuse, inconclusive, advisory, then pass or fail. Exit codes are 0/1/2/3 for CI decisions, and cross-tier or insufficient data never becomes a fake winner. Each baseline carries its measurement tier.</p></article>
-          <article class="spec-card"><span class="spec-badge">VERIFIED DEMO</span><h3>A real ~2× regression caught</h3><p>The repository ships two fixture projects that produce bit-identical output while the new one consumes about 2.06× the energy. Measured result: <strong>+105.65%</strong> delta with a conclusive <code>gate_action: fail</code> at a 50% threshold.</p></article>
-          <article class="spec-card"><span class="spec-badge">PYTHON PARITY</span><h3>Same methodology in Python</h3><p>The Python v0.4 package includes <code>CompareFolder/compareJ.py</code> with the same black-box A/B approach and CI-oriented exit codes 0/1/2/3. The Rust CLI remains the recommended current-generation engine.</p></article>
+          <article class="spec-card"><span class="spec-badge">FIXTURES</span><h3>Compare two workloads</h3><p>The hosted smoke test checks fixture behavior. Energy depends on the measurement host.</p></article>
+          <article class="spec-card"><span class="spec-badge">PYTHON PARITY</span><h3>Same methodology in Python</h3><p>The Python package includes <code>CompareFolder/compareJ.py</code> with the same black-box A/B approach and CI-oriented exit codes 0/1/2/3. The Rust CLI remains the recommended current-generation engine.</p></article>
         </div>
         <div class="code-wrap"><pre class="code-block">dol8 compare-folders old_version/ new_version/ --entry main.py --runs 10 --threshold 5
 
-# Verified repository demo fixture: identical output, ~2x energy use
-dol8 compare-folders tests/baseline/old_project tests/baseline/new_project \
-  --runs 10 --threshold 50
+# Repository fixture smoke test
+dol8 compare-folders tests/baseline/old_project tests/baseline/new_project --runs 10 --threshold 50
 
-=== VERDICT ===
-{
-  "delta": 307.55,
-  "delta_pct": 105.65,
-  "combined_stddev": 246.10,
-  "confidence": "MEDIUM",
-  "inconclusive": false,
-  "gate_action": "fail",
-  "reason": "regression +105.65% exceeds threshold 50.00%"
-}</pre></div>
+</pre></div>
       </section>
 
       <section id="web-profiler" class="section-block" aria-labelledby="web-profiler-title">
@@ -553,8 +552,8 @@ MISSING: somepkg -> not in fix database - search: https://pypi.org/search/?q=som
 
         <h3>Two engine generations, stated honestly</h3>
         <div class="feature-spec-grid feature-spec-grid--pair">
-          <article class="spec-card"><span class="spec-badge">RUST v0.5 / CURRENT</span><h3>Standalone binary engine</h3><p>The Rust workspace under <code>crates/</code> is the current generation: one self-contained <code>dol8</code> binary with zero runtime dependencies that auto-detects Linux, macOS, and Windows. It powers the Core Profiler, folder comparison, watch, boot-energy, doctor, and gate commands.</p></article>
-          <article class="spec-card"><span class="spec-badge">PYTHON v0.4 / SEPARATE</span><h3>Pip package and tooling</h3><p><code>pip install dol8</code> currently ships the Python v0.4 engine with its PyO3 Rust extension for parity verification until the Rust engine is fully hardware-validated. It powers the web dashboard, Web Energy Profiler, and NVIDIA GPU sampling via NVML — it is not the v0.5 Rust engine.</p></article>
+          <article class="spec-card"><span class="spec-badge">RUST / RELEASE</span><h3>Standalone binary engine</h3><p>The Rust workspace under <code>crates/</code> is the current generation: one self-contained <code>dol8</code> binary with zero runtime dependencies that auto-detects Linux, macOS, and Windows. It powers the Core Profiler, folder comparison, watch, boot-energy, doctor, and gate commands.</p></article>
+          <article class="spec-card"><span class="spec-badge">PYTHON / SOURCE</span><h3>Pip package and tooling</h3><p>Use the source checkout for Python instrumentation and the optional PyO3 extension.</p></article>
         </div>
 
         <p class="small-note">Validation status: the Windows Tier D estimate path is developer-tested. Tier A golden hardware checks for Linux RAPL (±2%), macOS powermetrics (±10%), and Windows Intel PCM (±5%) are still pending, so releases remain prerelease until they pass. The Rust and mocked Python test suites run on all three operating systems without requiring energy-counter hardware.</p>
