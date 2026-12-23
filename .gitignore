@@ -43,4 +43,7 @@ result.json
 dol8_result_*.json
 .fix-baseline-sha
 dol8/calibration.json
-*.whl gitignre fie
+*.whl
+*.sqlite
+*.sqlite-journal
+dol8/*.so

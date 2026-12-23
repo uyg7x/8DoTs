@@ -6,7 +6,7 @@ exclude = ["rust_core"]
 resolver = "2"
 
 [workspace.package]
-version = "0.9.1"
+version = "0.10.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/uyg7x/8DoTs"

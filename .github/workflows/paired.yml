@@ -1,0 +1,34 @@
+name: Paired statistics benchmark
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  paired:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Alternate actual base and head implementations on one runner
+        run: |
+          # Prefer the harness from main after the initial rollout.
+          harness=base
+          if [ ! -f base/dol8/benchmark.py ]; then harness=candidate; fi
+          PYTHONPATH="$PWD/$harness" python -B -m dol8.benchmark base candidate --out paired.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paired-stats
+          path: paired.json
+          retention-days: 14

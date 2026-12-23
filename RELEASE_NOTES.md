@@ -1,11 +1,12 @@
 # 8DoTs release notes
 
-## Unreleased · Python source
+## 0.10.0 release candidate
 
-- Run an instrumented command with `python -m dol8.cli agent`. Terminal, local JSON and offline HTML reports show usage, device coverage and quality checks. Provider energy needs independent request-level evidence.
-- Linux RAPL package and explicitly selected NVIDIA cumulative energy counters cover shared devices. Physical calibration is pending. There is no measured energy result for the [local classification exercise](examples/README.md).
-- Python `run` now evaluates each target and excludes failed executions from aggregation. Recreate legacy baselines using schema 2 reports. The default comparison is advisory. Use `--strict-gate` only on qualified hardware.
-- Hosted checks exercise correctness and fixtures. They do not measure PR energy savings.
+- **Compatibility change.** Rust and Python `run` now use a 5% default and an advisory policy. Use `--strict-gate` for blocking. Regenerate baselines with schema 2. Single-target and folder comparison commands have distinct contracts.
+- **Failed runs.** The Rust CLI excludes failed and timed-out samples, records failures and refuses incomplete baselines. Schema 2 preserves per-target decisions.
+- **AI reporting.** A passing timing check alone cannot establish quality. OpenAI, Anthropic and Gemini usage adapters process final responses locally. No server joules are inferred. The Rust agent bridge requires the matching Python wheel.
+- **Live dashboard.** Run `python -m dol8.cli dashboard --history sessions.sqlite` and add `--history sessions.sqlite` to agent runs. This replaces the FastAPI dashboard and its start/stop API. Existing legacy history is not migrated.
+- **Reproducibility.** The [classification exercise](examples/README.md) reached 9/12 on its development set. The paired workflow compares the real PR revisions. [Independent meter comparison](docs/measurement.md) needs readings from external equipment. Calibration is pending.
 
 ## v0.9.1 · 16 December 2026
 

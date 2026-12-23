@@ -138,30 +138,20 @@ pub fn regression_verdict(
     min_confidence: &str,
     tier_confidence: &str,
 ) -> RegressionVerdict {
-    if old.n < 2
-        || new.n < 2
-        || (old.mean.abs() < 1e-12 && old.stddev == 0.0)
-        || (new.mean.abs() < 1e-12 && new.stddev == 0.0)
+    let delta = new.mean - old.mean;
+    let delta_pct = delta / old.mean * 100.0;
+    let combined_stddev = old.stddev.hypot(new.stddev);
+    if !threshold_pct.is_finite() || threshold_pct < 0.0
+        || !delta_pct.is_finite() || !combined_stddev.is_finite()
+        || [old, new].iter().any(|s| s.n < 2 || s.mean <= 1e-12
+            || !s.mean.is_finite() || s.stddev < 0.0 || !s.cov.is_finite() || s.cov < 0.0)
     {
         return RegressionVerdict {
-            delta: 0.0,
-            delta_pct: 0.0,
-            combined_stddev: 0.0,
-            is_inconclusive: true,
-            confidence: "LOW".into(),
-            gate_action: "refuse".into(),
-            reason:
-                "no valid measurement (empty, single-sample, or all-zero samples); refusing verdict"
-                    .into(),
+            delta: 0.0, delta_pct: 0.0, combined_stddev: 0.0,
+            is_inconclusive: true, confidence: "LOW".into(), gate_action: "refuse".into(),
+            reason: "invalid threshold, insufficient samples or unresolved energy".into(),
         };
     }
-    let delta = new.mean - old.mean;
-    let delta_pct = if old.mean.abs() > 1e-12 {
-        delta / old.mean.abs() * 100.0
-    } else {
-        0.0
-    };
-    let combined_stddev = (old.stddev.powi(2) + new.stddev.powi(2)).sqrt();
     let is_inconclusive = delta.abs() < 2.0 * combined_stddev;
     let confidence = classify_confidence(old.cov.max(new.cov), tier_confidence).to_string();
 

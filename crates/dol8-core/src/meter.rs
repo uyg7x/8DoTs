@@ -81,6 +81,9 @@ impl Meter {
                 let start = self.start_counters.take().ok_or_else(|| {
                     BackendError::Unavailable("meter.end() before begin()".into())
                 })?;
+                if start.is_empty() || start.keys().ne(end.keys()) {
+                    return Err(BackendError::Unavailable("counter domains changed or empty".into()));
+                }
                 let mut per_domain = BTreeMap::new();
                 for (domain, s) in &start {
                     if let Some(e) = end.get(domain) {

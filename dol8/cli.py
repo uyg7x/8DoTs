@@ -34,6 +34,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     from .agent import configure
     configure(commands)
+    from . import dashboard, reference
+    monitor=commands.add_parser("dashboard",help="Local read-only device and session monitor")
+    monitor.add_argument("--port", type=int,default=8765)
+    monitor.add_argument("--gpu",action="append",default=[])
+    monitor.add_argument("--history",type=Path,default=Path.home()/".dol8"/"sessions.sqlite")
+    monitor.set_defaults(handler=dashboard.run)
+    validate=commands.add_parser("verify-meter",help="Compare a session with independent device readings")
+    validate.add_argument("report")
+    validate.add_argument("reference")
+    validate.set_defaults(handler=reference.run)
 
     run_parser = commands.add_parser("run", help="Profile one or more scripts sequentially")
     run_parser.add_argument("scripts", nargs="+")
@@ -92,7 +102,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 0 if result.ready else 1
     
     try:
-        if args.command == "agent":
+        if hasattr(args,"handler"):
             return args.handler(args)
         if args.command == "gate":
             return _gate_save(args.result_json, args.out)
@@ -119,6 +129,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
 def _run_command(args: argparse.Namespace) -> int:
     """Execute the full baseline, warmup, measured-run, and reporting flow."""
+    if args.strict_gate and not args.gate_baseline:
+        raise ValueError("--strict-gate requires --gate-baseline")
     if args.runs < 1 or args.warmup < 0 or args.timeout <= 0:
         raise ValueError("runs must be positive; warmup non-negative; timeout positive")
     if args.price is not None and args.price < 0:
@@ -126,7 +138,7 @@ def _run_command(args: argparse.Namespace) -> int:
     if args.runs_per_day < 0 or (args.grid_factor is not None and args.grid_factor < 0):
         raise ValueError("runs-per-day and grid-factor must be non-negative")
     scripts = _expand_scripts(args.scripts)
-    if args.gate_baseline and len(set(scripts)) != len(scripts):
+    if len(set(scripts)) != len(scripts):
         raise ValueError("REFUSED duplicate workload ID")
     reader = RAPLReader()
     thermal = ThermalMonitor()

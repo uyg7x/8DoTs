@@ -1,4 +1,4 @@
-"""Classify real README lines with SmolLM2. One constrained output token per row."""
+"""Classify README lines with frozen SmolLM2 features or constrained predictions."""
 
 import hashlib
 import json
@@ -21,6 +21,38 @@ def verify(path, expected):
         raise ValueError(f"Unexpected file digest for {path.name}")
 
 
+def predict(session, ids):
+    feed = {
+        "input_ids": ids,
+        "attention_mask": np.ones_like(ids),
+        "position_ids": np.arange(ids.size, dtype=np.int64)[None, :],
+    }
+    for tensor in session.get_inputs():
+        if tensor.name.startswith("past_key_values."):
+            feed[tensor.name] = np.empty((1, 3, 0, 64), dtype=np.float32)
+    return session.run(["logits"], feed)[0]
+
+
+def log_likelihood(session, tok, prefix, text):
+    """Mean next-token log probability of the line, conditioned on a class."""
+    lead = tok.encode(prefix).ids
+    line = tok.encode(text).ids
+    seq = lead + line
+    logits = predict(session, np.array([seq], dtype=np.int64))[
+        0, len(lead) - 1 : -1
+    ].astype(np.float64)
+    logits -= logits.max(axis=1, keepdims=True)
+    score = logits[np.arange(len(line)), line] - np.log(np.exp(logits).sum(axis=1))
+    return score.mean(), len(seq)
+
+
+def embedding(session, tok, text):
+    ids = np.array([tok.encode("Snippet: " + text + "\nType:").ids], dtype=np.int64)
+    features = predict(session, ids)[0, -1].astype(np.float64)
+    features -= features.mean()
+    return features / np.linalg.norm(features), ids.size
+
+
 def main(folder, variant):
     model = folder / "model_quantized.onnx"
     tokens = folder / "tokenizer.json"
@@ -40,10 +72,33 @@ def main(folder, variant):
     session = ort.InferenceSession(
         str(model), options, providers=["CPUExecutionProvider"]
     )
+    if variant == "centroid":
+        # Learn a nearest-centroid classifier on frozen model features.
+        # Only CONTRIBUTING lines are used for fitting. README labels are held out.
+        training = data.parent.parent / "CONTRIBUTING.md"
+        verify(
+            training, "48f6e43caa24e433de150eb0a2a517aaf90bb4d11c58a72ab536bf6755bb79f2"
+        )
+        lines = training.read_text(encoding="utf8").splitlines()
+        groups = ((3, 4, 7, 8, 12, 34, 36, 40), (18, 19, 24, 25, 30, 38, 47, 53))
+        centers = []
+        for group in groups:
+            features = [embedding(session, tok, lines[i - 1].strip())[0] for i in group]
+            center = np.mean(features, axis=0)
+            centers.append(center / np.linalg.norm(center))
     classes = ("Text", "Command") if variant == "category" else ("No", "Yes")
+    if variant == "fewshot":
+        classes = (" prose", " command")
+    if variant == "language":
+        classes = (" English", " shell")
+    if variant == "format":
+        classes = (" text", " code")
     labels = [tok.encode(s).ids for s in classes]
     assert all(len(label) == 1 for label in labels)
     instructions = {
+        "fewshot": "",
+        "language": "",
+        "format": "",
         "category": "Label the following as Command (terminal input) or Text (ordinary prose). Output only Command or Text.",
         "base": "Is this a shell command? Answer Yes or No.",
         "guided": (
@@ -54,6 +109,44 @@ def main(folder, variant):
     }
     for row in json.loads(data.read_text(encoding="utf8")):
         started = time.monotonic()
+        if variant == "centroid":
+            feature, count = embedding(session, tok, row["text"])
+            answer = int(np.argmax(np.dot(centers, feature)))
+            key = str(row["line"])
+            request(
+                prompt_id=key,
+                attempt_id=key,
+                model="SmolLM2-135M-Instruct/quantized+centroid@" + REVISION,
+                started=started,
+                input_tokens=count,
+                output_tokens=0,
+                correct=answer == row["command"],
+            )
+            continue
+        if variant == "likelihood":
+            prose, a = log_likelihood(
+                session,
+                tok,
+                "Here is a paragraph in English from the documentation:\n",
+                row["text"],
+            )
+            shell, b = log_likelihood(
+                session,
+                tok,
+                "Run the following shell command in a terminal:\n```bash\n",
+                row["text"],
+            )
+            key = str(row["line"])
+            request(
+                prompt_id=key,
+                attempt_id=key,
+                model="SmolLM2-135M-Instruct/quantized@" + REVISION,
+                started=started,
+                input_tokens=a + b,
+                output_tokens=0,
+                correct=bool(shell > prose) == row["command"],
+            )
+            continue
         prompt = (
             "<|im_start|>user\n"
             + instructions[variant]
@@ -61,16 +154,39 @@ def main(folder, variant):
             + row["text"]
             + "<|im_end|>\n<|im_start|>assistant\n"
         )
+        if variant == "fewshot":
+            # Plain completion with independent examples. The model sees no test labels.
+            prompt = (
+                "Classify each line as prose or command.\n"
+                "Line: cargo build --release\nType: command\n"
+                "Line: This program runs on Linux.\nType: prose\n"
+                "Line: python -m unittest discover\nType: command\n"
+                "Line: Download the matching installer for your computer.\nType: prose\n"
+                "Line: git status --short\nType: command\n"
+                "Line: The display shows elapsed time in seconds.\nType: prose\n"
+                f"Line: {row['text']}\nType:"
+            )
+        if variant == "language":
+            prompt = (
+                "Classify each snippet by language: English or shell.\n"
+                "Snippet: See the installation instructions for details.\nLanguage: English\n"
+                "Snippet: cargo build --release\nLanguage: shell\n"
+                "Snippet: Please check your system requirements.\nLanguage: English\n"
+                "Snippet: git status --short\nLanguage: shell\n"
+                f"Snippet: {row['text']}\nLanguage:"
+            )
+        if variant == "format":
+            prompt = (
+                "Which format is appropriate for the following snippet?\n"
+                "Snippet: Run this command in a terminal.\nFormat: text\n"
+                "Snippet: python --version\nFormat: code\n"
+                "Snippet: To continue, open your editor and create a file.\nFormat: text\n"
+                "Snippet: cargo test --workspace\nFormat: code\n"
+                "Snippet: The software is available on macOS.\nFormat: text\n"
+                f"Snippet: {row['text']}\nFormat:"
+            )
         ids = np.array([tok.encode(prompt).ids], dtype=np.int64)
-        feed = {
-            "input_ids": ids,
-            "attention_mask": np.ones_like(ids),
-            "position_ids": np.arange(ids.size, dtype=np.int64)[None, :],
-        }
-        for tensor in session.get_inputs():
-            if tensor.name.startswith("past_key_values."):
-                feed[tensor.name] = np.empty((1, 3, 0, 64), dtype=np.float32)
-        logits = session.run(["logits"], feed)[0][0, -1]
+        logits = predict(session, ids)[0, -1]
         answer = bool(logits[labels[1][0]] > logits[labels[0][0]])
         key = str(row["line"])
         request(

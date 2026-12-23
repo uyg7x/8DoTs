@@ -17,6 +17,7 @@ class SessionMeter:
         self.readers = {}
         self.stop = threading.Event()
         self.nvml = None
+        self.lock = threading.Lock()
 
     def register(self, name, source, reader=None, reason=None, limit=None):
         self.rows[name] = dict(source=source, reason=reason, joules=None, range_j=limit)
@@ -70,7 +71,26 @@ class SessionMeter:
 
             self.register("GPU " + uuid, "NVML", read)
 
+    def snapshot(self):
+        """Independent snapshot for the dashboard, without mutating final readings."""
+        with self.lock:
+            result = {}
+            for name, row in self.rows.items():
+                value = dict(row)
+                if not row["reason"]:
+                    delta = row["final_j"] - row["initial_j"]
+                    if delta > 0:
+                        value["joules"] = delta
+                    else:
+                        value["reason"] = "below_counter_resolution"
+                result[name] = value
+            return result
+
     def sample(self):
+        with self.lock:
+            self._sample()
+
+    def _sample(self):
         for name, read in list(self.readers.items()):
             row = self.rows[name]
             try:

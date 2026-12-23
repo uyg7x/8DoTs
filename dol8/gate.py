@@ -166,6 +166,10 @@ def load_baseline(path):
         raise ValueError("regenerate baseline with gate save from a schema 2 report")
     if data.get("partial"):
         raise ValueError("partial baseline")
+    for target, row in data["targets"].items():
+        sample(row)
+        if row["target"] != target:
+            raise ValueError("mismatched workload ID")
     return data["targets"]
 
 

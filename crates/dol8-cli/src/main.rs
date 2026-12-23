@@ -1,4 +1,3 @@
-
 use clap::{Parser, Subcommand};
 use dol8_core::{
     backend, compare, deps, detect, doctor, gate, meter, report, runner, stats, watch,
@@ -7,7 +6,11 @@ use std::path::Path;
 use std::time::Duration;
 
 #[derive(Parser)]
-#[command(name = "dol8", version, about = "Hardware-level energy profiling suite")]
+#[command(
+    name = "dol8",
+    version,
+    about = "Hardware-level energy profiling suite"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
@@ -15,6 +18,12 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
+    /// Run the matching installed Python agent reporter.
+    #[command(disable_help_flag = true)]
+    Agent {
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<std::ffi::OsString>,
+    },
     Run {
         #[arg(required = true)]
         scripts: Vec<String>,
@@ -36,8 +45,10 @@ enum Commands {
         grid_factor: Option<f64>,
         #[arg(long)]
         gate_baseline: Option<String>,
-        #[arg(long, default_value_t = 15.0)]
+        #[arg(long, default_value_t = 5.0)]
         threshold: f64,
+        #[arg(long, requires = "gate_baseline")]
+        strict_gate: bool,
         #[arg(long, overrides_with = "no_check_deps")]
         check_deps: bool,
         #[arg(long)]
@@ -109,19 +120,18 @@ enum GateCommands {
 
 fn python_bin() -> String {
     std::env::var("PYTHON").unwrap_or_else(|_| {
-        if cfg!(windows) { "python".into() } else { "python3".into() }
+        if cfg!(windows) {
+            "python".into()
+        } else {
+            "python3".into()
+        }
     })
 }
 
 fn command_for(script: &str) -> Vec<String> {
     let p = Path::new(script);
     if p.is_dir() {
-        vec![
-            python_bin(),
-            "-m".into(),
-            "pytest".into(),
-            script.into(),
-        ]
+        vec![python_bin(), "-m".into(), "pytest".into(), script.into()]
     } else if p.extension().map(|e| e == "py").unwrap_or(false) {
         vec![python_bin(), script.into()]
     } else if p
@@ -158,7 +168,6 @@ fn cost_lines(price: Option<f64>, grid_factor: Option<f64>, kwh: f64) {
     }
 }
 
-
 fn cmd_run(
     scripts: Vec<String>,
     runs: u32,
@@ -171,6 +180,7 @@ fn cmd_run(
     grid_factor: Option<f64>,
     gate_baseline: Option<String>,
     threshold: f64,
+    strict_gate: bool,
     no_check_deps: bool,
 ) -> i32 {
     let info = detect::machine_info();
@@ -179,6 +189,25 @@ fn cmd_run(
     tier_banner(&tier);
     let check = !no_check_deps;
 
+    if runs == 0
+        || !timeout.is_finite()
+        || timeout <= 0.0
+        || timeout >= u64::MAX as f64
+        || scripts
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+            != scripts.len()
+        || (csv.is_some() && scripts.len() > 1)
+    {
+        eprintln!("Require positive runs and timeout, distinct targets and one target for CSV");
+        return 2;
+    }
+    let baselines = gate_baseline
+        .as_ref()
+        .map(|p| gate::load_targets(Path::new(p)));
+    let mut reports = vec![];
+    let mut blocked = false;
     let mut all_status = 0;
     for script in &scripts {
         if check {
@@ -203,7 +232,7 @@ fn cmd_run(
             let measured: Result<backend::Measurement, backend::BackendError> = (|| {
                 base_meter.begin()?;
                 for _ in 0..50 {
-                    let _ = base_meter.tick();
+                    base_meter.tick()?;
                     std::thread::sleep(Duration::from_millis(100));
                 }
                 base_meter.end()
@@ -222,6 +251,8 @@ fn cmd_run(
             idle_watts, baseline_m.elapsed_s
         );
 
+        let mut failed = false;
+        let mut traces = vec![];
         if !no_warmup {
             for _ in 0..warmup.max(0) {
                 match runner::run_target(
@@ -230,6 +261,10 @@ fn cmd_run(
                     Duration::from_secs_f64(timeout),
                 ) {
                     Ok(w) => {
+                        if w.status != 0 || w.killed_by_timeout {
+                            failed = true;
+                            traces.push(serde_json::json!({"warmup":true,"returncode":w.status,"timed_out":w.killed_by_timeout}));
+                        }
                         if w.status == 130 {
                             return 130;
                         }
@@ -242,6 +277,15 @@ fn cmd_run(
             }
         }
 
+        let mut resolved = true;
+        let mut scope: Vec<_> = baseline_m.per_domain_joules.keys().cloned().collect();
+        if tier.source == "intel-rapl-sysfs" {
+            scope.retain(|key| {
+                key.starts_with("package")
+                    || (info.cpu_vendor.as_deref() == Some("intel") && key.starts_with("dram@"))
+            });
+            resolved = scope.iter().any(|key| key.starts_with("package"));
+        }
         let mut energies = vec![];
         let mut diagnostics: Vec<deps::Diagnostic> = vec![];
         let mut last_meas = None;
@@ -261,54 +305,81 @@ fn cmd_run(
                     return 2;
                 }
             };
-            let (net, _gross, _removed) =
+            let (net, gross, removed) =
                 stats::subtract_baseline(meas.total_joules, meas.elapsed_s, idle_watts);
             println!(
                 "[run] status {} | {:.3}s | gross {:.3} J | net {:.3} J",
                 outcome.status, meas.elapsed_s, meas.total_joules, net
             );
-            last_meas = Some(meas);
-            energies.push(net);
+            let success = outcome.status == 0 && !outcome.killed_by_timeout;
+            let same_domains = baseline_m
+                .per_domain_joules
+                .keys()
+                .eq(meas.per_domain_joules.keys());
+            traces.push(serde_json::json!({"returncode":outcome.status,"timed_out":outcome.killed_by_timeout,
+                "energy_joules_gross":meas.total_joules,"duration_seconds":meas.elapsed_s,
+                "energy_joules":net,"baseline_removed_joules":removed,"residual_joules":gross-removed,"domains_match":same_domains}));
+            if success {
+                resolved &= same_domains && net.is_finite() && net > 1e-12;
+                last_meas = Some(meas);
+                energies.push(net);
+            }
             if outcome.status == 130 {
                 return 130;
             }
-            if outcome.status != 0 {
-                all_status = 2;
+            if !success {
+                failed = true;
                 let diags = deps::diagnose_stderr(&stderr_lines.join("\n"));
                 if !diags.is_empty() {
                     deps::print_diagnostics(&diags);
                     println!(
                         "[dep-advisor] this failed run wasted {:.3} J producing nothing",
-                        last_meas.as_ref().map(|m| m.total_joules).unwrap_or(0.0)
+                        gross
                     );
                     diagnostics.extend(diags);
                 }
             }
         }
 
+        if failed {
+            all_status = 2;
+        }
         let s = stats::compute_stats(&energies);
         let meas = last_meas.unwrap_or_default();
-        println!(
-            "{}",
-            report::terminal(
-                &backend::Measurement {
-                    elapsed_s: meas.elapsed_s,
-                    total_joules: s.mean,
-                    per_domain_joules: meas.per_domain_joules.clone(),
-                    average_watts: if meas.elapsed_s > 0.0 { s.mean / meas.elapsed_s } else { 0.0 },
-                    peak_watts: meas.peak_watts,
-                },
-                script,
-                tier.confidence,
-                s.cov * 100.0,
-            )
-        );
-        let kwh = s.mean / 3_600_000.0;
-        cost_lines(price, grid_factor, kwh);
-
-        let payload = serde_json::json!({
-            "tool": "8DoTs",
-            "schema_version": 3,
+        if energies.is_empty() {
+            eprintln!("No successful measurements for {script}");
+        } else {
+            println!(
+                "{}",
+                report::terminal(
+                    &backend::Measurement {
+                        elapsed_s: meas.elapsed_s,
+                        total_joules: s.mean,
+                        per_domain_joules: meas.per_domain_joules.clone(),
+                        average_watts: if meas.elapsed_s > 0.0 {
+                            s.mean / meas.elapsed_s
+                        } else {
+                            0.0
+                        },
+                        peak_watts: meas.peak_watts,
+                    },
+                    script,
+                    tier.confidence,
+                    s.cov * 100.0,
+                )
+            );
+            let kwh = s.mean / 3_600_000.0;
+            cost_lines(price, grid_factor, kwh);
+        }
+        let mut payload = serde_json::json!({
+            "tool":"8DoTs", "version":env!("CARGO_PKG_VERSION"),"schema_version":2,
+            "cpu":info.cpu_model,"backend":if tier.source=="intel-rapl-sysfs" {"linux-rapl"} else {&tier.source},
+            "scope":scope,"energy_basis":"net_of_idle_estimate",
+            "source_confidence":if tier.tier=='A' {"MEDIUM"} else {"LOW"},
+            "partial":failed,"returncode":if failed {2} else {0},
+            "valid":!failed && resolved && !scope.is_empty() && s.n>0,
+            "statistics":{"mean_j":s.mean,"stdev_j":s.stddev,"runs":s.n},
+            "traces":traces,
             "target": script,
             "samples": s.samples,
             "mean_joules": s.mean,
@@ -323,13 +394,20 @@ fn cmd_run(
                 .map(|d| d.to_json(s.mean))
                 .collect::<Vec<_>>(),
         });
-        if let Some(jp) = &json {
-            if let Err(e) = std::fs::write(jp, serde_json::to_string_pretty(&payload).unwrap()) {
-                eprintln!("DoL8 error: write {jp}: {e}");
-                return 2;
+        if energies.is_empty() {
+            payload["statistics"] = serde_json::json!({"runs":0});
+            for key in ["mean_joules", "stddev_joules", "cov_pct"] {
+                payload[key] = serde_json::Value::Null;
             }
-            println!("Saved: {jp}");
         }
+        if let Some(bases) = &baselines {
+            let decision = gate::decide(&payload, bases, threshold);
+            let label = decision["verdict"].as_str().unwrap_or("REFUSED");
+            println!("ENERGY GATE {script}: {label} ({})", decision["reason"]);
+            blocked |= matches!(label, "REFUSED" | "REGRESSION");
+            payload["gate"] = decision;
+        }
+        reports.push(payload);
         if let Some(cp) = &csv {
             let mut out = String::from("run,energy_joules\n");
             for (i, e) in energies.iter().enumerate() {
@@ -341,32 +419,25 @@ fn cmd_run(
             }
             println!("Saved: {cp}");
         }
-
-        if let Some(bp) = &gate_baseline {
-            match gate::load_baseline(Path::new(bp)) {
-                Ok(base) => {
-                    if let Err(reason) = gate::check_tier_compatible(&base, &tier) {
-                        eprintln!("{reason}");
-                        return 3;
-                    }
-                    let v = gate::evaluate(&base, &s, threshold, "MEDIUM", tier.confidence);
-                    println!("[gate] {}: {}", v.gate_action, v.reason);
-                    match v.gate_action.as_str() {
-                        "fail" => return 1,
-                        "refuse" => return 2,
-                        _ => {}
-                    }
-                }
-                Err(e) => {
-                    eprintln!("DoL8 error: {e}");
-                    return 2;
-                }
-            }
-        }
     }
-    all_status
+    if let Some(jp) = json {
+        let payload = if reports.len() == 1 {
+            reports.remove(0)
+        } else {
+            serde_json::json!({"schema_version":2,"files":reports,"partial":all_status!=0})
+        };
+        if let Err(e) = std::fs::write(&jp, serde_json::to_string_pretty(&payload).unwrap()) {
+            eprintln!("DoL8 error: write {jp}: {e}");
+            return 2;
+        }
+        println!("Saved: {jp}");
+    }
+    if all_status != 0 {
+        all_status
+    } else {
+        i32::from(strict_gate && blocked)
+    }
 }
-
 
 fn cmd_compare(
     first: String,
@@ -398,13 +469,9 @@ fn cmd_compare(
         for _ in 0..runs.max(1) {
             let cmd = command_for(target);
             let factory = || rebuild(&info);
-            let (outcome, meas) = meter::measure_target(
-                &factory,
-                &cmd,
-                None,
-                Duration::from_secs_f64(timeout),
-            )
-            .map_err(|e| e.to_string())?;
+            let (outcome, meas) =
+                meter::measure_target(&factory, &cmd, None, Duration::from_secs_f64(timeout))
+                    .map_err(|e| e.to_string())?;
             if outcome.status != 0 {
                 return Err(format!("target {target} exited {}", outcome.status));
             }
@@ -461,7 +528,6 @@ fn cmd_compare(
         _ => 0,
     }
 }
-
 
 #[allow(clippy::too_many_arguments)]
 fn cmd_compare_folders(
@@ -573,7 +639,6 @@ fn cmd_compare_folders(
     }
 }
 
-
 fn cmd_watch(attach: Option<u32>, out: String, duration: u64) -> i32 {
     let info = detect::machine_info();
     let (_backend, tier) = detect::best_backend(&info);
@@ -618,7 +683,6 @@ fn cmd_watch(attach: Option<u32>, out: String, duration: u64) -> i32 {
     0
 }
 
-
 fn cmd_boot_energy(json: String) -> i32 {
     let info = detect::machine_info();
     match gate::boot_energy(&info) {
@@ -629,8 +693,7 @@ fn cmd_boot_energy(json: String) -> i32 {
             );
             println!("[note] {}", b.notes);
             let payload = gate::boot_energy_json(&b);
-            if let Err(e) = std::fs::write(&json, serde_json::to_string_pretty(&payload).unwrap())
-            {
+            if let Err(e) = std::fs::write(&json, serde_json::to_string_pretty(&payload).unwrap()) {
                 eprintln!("DoL8 error: write {json}: {e}");
                 return 2;
             }
@@ -643,7 +706,6 @@ fn cmd_boot_energy(json: String) -> i32 {
         }
     }
 }
-
 
 fn cmd_gate_save(result_json: String, out: String) -> i32 {
     let text = match std::fs::read_to_string(&result_json) {
@@ -662,10 +724,7 @@ fn cmd_gate_save(result_json: String, out: String) -> i32 {
     };
     match gate::save_baseline(&value, Path::new(&out)) {
         Ok(b) => {
-            println!(
-                "baseline saved: mean {:.4} J, stdev {:.4} J, {} runs -> {out}",
-                b.mean_j, b.stdev_j, b.runs
-            );
+            println!("baseline saved: {b} target(s) -> {out}");
             0
         }
         Err(e) => {
@@ -675,10 +734,30 @@ fn cmd_gate_save(result_json: String, out: String) -> i32 {
     }
 }
 
-
 fn main() {
     let cli = Cli::parse();
     let code = match cli.command {
+        Commands::Agent { args } => {
+            let python = std::env::var_os("DOL8_PYTHON").unwrap_or_else(|| {
+                if cfg!(windows) {
+                    "python".into()
+                } else {
+                    "python3".into()
+                }
+            });
+            let bridge="import sys,dol8; from dol8.cli import main; sys.exit(main(['agent']+sys.argv[2:]) if dol8.__version__==sys.argv[1] else 'Install the matching dol8 wheel')";
+            match std::process::Command::new(python)
+                .args(["-I", "-c", bridge, env!("CARGO_PKG_VERSION")])
+                .args(args)
+                .status()
+            {
+                Ok(status) => status.code().unwrap_or(2),
+                Err(e) => {
+                    eprintln!("Python agent unavailable: {e}");
+                    2
+                }
+            }
+        }
         Commands::Run {
             scripts,
             runs,
@@ -691,11 +770,23 @@ fn main() {
             grid_factor,
             gate_baseline,
             threshold,
+            strict_gate,
             check_deps: _,
             no_check_deps,
         } => cmd_run(
-            scripts, runs, warmup, no_warmup, json, csv, timeout, price, grid_factor,
-            gate_baseline, threshold, no_check_deps,
+            scripts,
+            runs,
+            warmup,
+            no_warmup,
+            json,
+            csv,
+            timeout,
+            price,
+            grid_factor,
+            gate_baseline,
+            threshold,
+            strict_gate,
+            no_check_deps,
         ),
         Commands::Compare {
             first,
@@ -730,7 +821,11 @@ fn main() {
             json,
             no_check_deps,
         ),
-        Commands::Watch { attach, out, duration } => cmd_watch(attach, out, duration),
+        Commands::Watch {
+            attach,
+            out,
+            duration,
+        } => cmd_watch(attach, out, duration),
         Commands::BootEnergy { json } => cmd_boot_energy(json),
         Commands::Doctor => doctor::run(),
         Commands::Gate { gate } => match gate {

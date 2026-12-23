@@ -1,6 +1,6 @@
 name: dol8 gate
 
-on: [pull_request, push]
+on: [pull_request, push, workflow_call]
 
 jobs:
   test:
@@ -24,7 +24,7 @@ jobs:
       - run: python -m pip install pytest
       - run: python tests/test_stats.py
       - run: python tests/test_fail_closed.py
-      - run: python -m pytest -q tests/test_gate.py tests/test_agent.py
+      - run: python -m pytest -q tests/test_gate.py tests/test_agent.py tests/test_workflows.py
 
   fixture-smoke:
     needs: test
@@ -42,3 +42,23 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: fixture-smoke-result, path: result.json }
+
+  python-wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m pip install maturin pytest
+      - run: maturin build --locked --release --out dist
+      - run: python -m pip install dist/*.whl
+      - run: cargo build --locked --release
+      - run: |
+          python -I -m dol8.cli agent --help
+          DOL8_PYTHON=$(which python) target/release/dol8 agent --help
+          DOL8_BIN="$PWD/target/release/dol8" python -m pytest -q tests/test_workflows.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dol8-linux-wheel
+          path: dist/*.whl

@@ -1,220 +1,179 @@
+"""Local, read-only dashboard for gross counters and opt-in session summaries."""
+
 from __future__ import annotations
-import os
-import sys
-import threading
-import time
+
+import json
 import sqlite3
-from dataclasses import asdict, dataclass
-from datetime import datetime
-from typing import Optional
+import time
+from contextlib import closing
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
-ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-sys.path.insert(0, ROOT_DIR)
+from .devices import SessionMeter
 
-from dol8 import capabilities
 
-try:
-    import psutil
-    from fastapi import FastAPI
-    from fastapi.responses import HTMLResponse
-    import uvicorn
-except ImportError:
-    print("Run: pip install fastapi uvicorn psutil", file=sys.stderr)
-    sys.exit(2)
-
-# ---- DB SETUP ----
-DB_PATH = os.path.join(ROOT_DIR, "dol8_history.db")
-def init_db():
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS runs (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                timestamp TEXT,
-                tier TEXT,
-                power_w REAL,
-                energy_j REAL,
-                peak_w REAL
+def history(path, report=None):
+    """Keep at most 200 summaries. No prompts, commands or individual request IDs."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if not path.exists():
+        path.touch(mode=0o600, exist_ok=True)
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS sessions (id TEXT UNIQUE, summary TEXT NOT NULL)"
+        )
+        if report:
+            s = report["summary"]
+            w = report.get("workload") or {}
+            row = dict(
+                time=report["started_utc"],
+                name=w.get("name", "Unspecified"),
+                variant=w.get("variant", ""),
+                dataset=w.get("dataset_sha256"),
+                devices=sorted(report["devices"]),
+                seconds=report["duration_s"],
+                gate=s["quality_gate"],
+                accuracy=s["accuracy"],
+                tokens=s["tokens"]["total"],
+                energy=s["local_j"],
+                prompts=s["prompts"],
+                coverage=s["coverage"],
             )
-        """)
-init_db()
+            db.execute(
+                "INSERT OR IGNORE INTO sessions VALUES (?,?)",
+                (report["task_id"], json.dumps(row, allow_nan=False)),
+            )
+            db.execute(
+                "DELETE FROM sessions WHERE rowid NOT IN (SELECT rowid FROM sessions ORDER BY rowid DESC LIMIT 200)"
+            )
+        return [
+            json.loads(r[0])
+            for r in db.execute("SELECT summary FROM sessions ORDER BY rowid DESC")
+        ]
 
-# ---- STATE ----
-@dataclass
-class SampleBuf:
-    times: list
-    power_w: list
-    energy_j: list
-    cpu_pct: list
-    status: str
-    peak_power: float
-    tier: str
-    source: str
-    confidence: str
 
-    def reset(self):
-        self.times.clear()
-        self.power_w.clear()
-        self.energy_j.clear()
-        self.cpu_pct.clear()
-        self.peak_power = 0.0
-        self.status = "RUNNING"
-
-    def as_dict(self): return asdict(self)
-
-BUF = SampleBuf([], [], [], [], "IDLE", 0.0, "?", "?", "?")
-LOCK = threading.Lock()
-
-_RAPL = None
-_LAST_RAPL_SNAP = None
-try:
-    from dol8 import dol8_core
-    if capabilities._rapl_available():
-        _RAPL = dol8_core.RaplReader("/sys/class/powercap")
-except Exception:
-    _RAPL = None
-
-def _read_rapl_delta_joules():
-    global _LAST_RAPL_SNAP
-    if _RAPL is None: return None
-    try: snap = _RAPL.read_all()
-    except Exception: return None
-    if _LAST_RAPL_SNAP is None:
-        _LAST_RAPL_SNAP = snap
-        return None
-    prev = _LAST_RAPL_SNAP
-    _LAST_RAPL_SNAP = snap
-    try: return float(_RAPL.joules_between(prev, snap))
-    except Exception: return None
-
-def sample_loop():
-    cumulative_j = 0.0
-    t0 = time.time()
-    while True:
-        time.sleep(0.1)
-        with LOCK:
-            if BUF.status != "RUNNING": continue
-            elapsed = time.time() - t0
-            cpu_pct = float(psutil.cpu_percent(interval=None))
-            rapl_j = _read_rapl_delta_joules()
-
-            if rapl_j is not None:
-                power_w = rapl_j / 0.1
-                cumulative_j += rapl_j
+def server(port, path, meter):
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.headers.get("Host") not in (
+                f"127.0.0.1:{self.server.server_port}",
+                f"localhost:{self.server.server_port}",
+            ):
+                self.send_error(403)
+                return
+            if self.path == "/":
+                kind = "text/html"
+                data = PAGE.encode()
+            elif self.path == "/data":
+                kind = "application/json"
+                data = json.dumps(
+                    dict(
+                        live=meter.snapshot(),
+                        seconds=time.monotonic() - meter.start,
+                        history=history(path),
+                    ),
+                    allow_nan=False,
+                ).encode()
             else:
-                power_w = (cpu_pct / 100.0) * 65.0 # Proxy
-                cumulative_j += power_w * 0.1
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", kind + "; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header(
+                "Content-Security-Policy",
+                "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",
+            )
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
 
-            if power_w > BUF.peak_power: BUF.peak_power = power_w
+        def log_message(self, *args):
+            pass
 
-            BUF.times.append(round(elapsed, 2))
-            BUF.power_w.append(round(power_w, 4))
-            BUF.energy_j.append(round(cumulative_j, 4))
-            BUF.cpu_pct.append(round(cpu_pct, 2))
+    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
 
-            for attr in ("times", "power_w", "energy_j", "cpu_pct"):
-                lst = getattr(BUF, attr)
-                if len(lst) > 600: del lst[:len(lst) - 600]
 
-app = FastAPI(title="dol8 Live Dashboard")
+def run(args):
+    history(args.history)
+    with (
+        SessionMeter(args.gpu) as meter,
+        server(args.port, args.history, meter) as http,
+    ):
+        print(f"Dashboard http://127.0.0.1:{http.server_port}", flush=True)
+        try:
+            http.serve_forever()
+        except KeyboardInterrupt:
+            pass
+    return 0
 
-# (HTML remains exactly the same as previous version, just adding a History button)
-INDEX_HTML = """<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>dol8 Live Dashboard</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-</head>
-<body class="bg-gray-900 text-gray-100 p-4 sm:p-8">
-<div class="max-w-7xl mx-auto">
-  <div class="flex flex-wrap gap-4 justify-between items-center mb-6">
-    <h1 class="text-2xl sm:text-3xl font-bold text-blue-400">⚡ dol8 Energy Dashboard</h1>
-    <div class="flex gap-2">
-      <button onclick="startTest()" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded">Start</button>
-      <button onclick="stopTest()" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded">Stop</button>
-      <button onclick="loadHistory()" class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded">History</button>
-    </div>
-  </div>
-  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
-    <div class="bg-gray-800 p-4 rounded-lg border border-gray-700"><div class="text-xs text-gray-400 uppercase">Status</div><div id="status" class="text-xl font-bold text-green-400">IDLE</div></div>
-    <div class="bg-gray-800 p-4 rounded-lg border border-gray-700"><div class="text-xs text-gray-400 uppercase">Peak Power</div><div id="peak" class="text-xl font-bold text-yellow-400">0.00 W</div></div>
-    <div class="bg-gray-800 p-4 rounded-lg border border-gray-700"><div class="text-xs text-gray-400 uppercase">Tier / Source</div><div id="tier" class="text-xl font-bold text-purple-400">-</div></div>
-    <div class="bg-gray-800 p-4 rounded-lg border border-gray-700"><div class="text-xs text-gray-400 uppercase">Confidence</div><div id="conf" class="text-xl font-bold text-pink-400">-</div></div>
-  </div>
-  <div class="bg-gray-800 p-4 rounded-lg border border-gray-700 mb-6"><canvas id="powerChart" height="100"></canvas></div>
-  <div class="bg-gray-800 p-4 rounded-lg border border-gray-700"><canvas id="cpuChart" height="60"></canvas></div>
-</div>
+
+PAGE = """<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>8DoTs · Local monitor</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#143c37;font:16px/1.5 system-ui}
+main{max-width:1150px;margin:auto;padding:4vw}header{background:#103932;color:white;border-radius:18px;padding:28px}
+h1{margin:6px 0 20px;font-size:clamp(28px,4vw,44px);letter-spacing:-.045em}
+h2{letter-spacing:-.03em;margin-bottom:4px}b{color:#9bf4c6;letter-spacing:.1em;font-size:13px}
+#devices{display:flex;gap:12px;flex-wrap:wrap}article{flex:1;min-width:190px;overflow-wrap:anywhere;background:#214c45;border-radius:12px;padding:16px}
+strong{display:block;font-size:24px}p{margin:6px 0 18px}section{overflow:auto;background:white;border-radius:14px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:13px;border-bottom:1px solid #dee6df;white-space:nowrap}
+th{font-size:13px;color:#52716a}select{padding:8px;border-radius:6px;background:white;color:inherit;max-width:85%}
+#compare{padding:15px;background:#dfebe0;border-radius:10px;margin-top:12px}
+</style><main><header><b>8DoTs / LOCAL MONITOR</b><h1>Device energy</h1>
+<p id="clock">Connecting…</p><div id="devices"></div></header>
+<h2>Session history</h2><p>Local energy includes shared device activity. Unavailable readings remain unknown.</p>
+<label>Workload <select id="filter"><option value="">All workloads</option></select></label>
+<p id="compare"></p><section><table><thead><tr><th>Started UTC</th><th>Task</th><th>Variant</th><th>Quality</th><th>Accuracy</th><th>Time</th><th>Tokens</th><th>Local J</th></tr></thead><tbody id="list"></tbody></table></section></main>
 <script>
-const ctxP = document.getElementById('powerChart').getContext('2d');
-const ctxC = document.getElementById('cpuChart').getContext('2d');
-const powerChart = new Chart(ctxP, {type:'line',data:{labels:[],datasets:[{label:'Power (W)',data:[],borderColor:'rgb(59,130,246)',fill:true,tension:0.3},{label:'Energy (J)',data:[],borderColor:'rgb(234,179,8)',yAxisID:'y1',tension:0.3}]},options:{responsive:true,animation:false,scales:{y:{beginAtZero:true,title:{display:true,text:'Watts'}},y1:{beginAtZero:true,position:'right',title:{display:true,text:'Joules'}}}}});
-const cpuChart = new Chart(ctxC, {type:'line',data:{labels:[],datasets:[{label:'CPU %',data:[],borderColor:'rgb(34,197,94)',tension:0.3}]},options:{responsive:true,animation:false,scales:{y:{beginAtZero:true,max:100}}}});
-
-async function startTest() { await fetch('/start', { method: 'POST' }); }
-async function stopTest() { await fetch('/stop', { method: 'POST' }); }
-async function loadHistory() {
-    const res = await fetch('/history');
-    const data = await res.json();
-    alert("Past Runs: \\n" + data.map(r => `${r.timestamp} | ${r.tier} | ${r.energy_j?.toFixed(2)} J`).join("\\n"));
+const el=id=>document.getElementById(id),fmt=(n,u='')=>n==null?'Unknown':n.toFixed(2)+u
+let historyRows=[]
+function draw(){
+ const rows=historyRows.filter(r=>!el('filter').value||r.name===el('filter').value)
+ el('list').replaceChildren()
+ for(const r of rows){
+  const tr=el('list').insertRow()
+  for (const v of [r.time.slice(0,19).replace('T',' '),r.name,r.variant,r.gate,r.accuracy==null?'Unknown':fmt(100*r.accuracy,'%'),fmt(r.seconds,' s'),r.tokens??'Unknown',fmt(r.energy)])tr.insertCell().textContent=v
+ }
+ const [a,b]=rows
+ let message='Save a session with agent --history to see it here.'
+ if(a) message='Two passing runs on the same dataset and devices are needed for a comparison.'
+ if(b && a.gate==='PASS' && b.gate==='PASS' && a.dataset && a.dataset===b.dataset && a.name===b.name && a.prompts===b.prompts && a.accuracy===b.accuracy && JSON.stringify(a.devices)===JSON.stringify(b.devices)){
+ message='Latest minus previous · Time '+fmt(a.seconds-b.seconds,' s')+' · Local energy '+(a.energy==null||b.energy==null?'Unknown':fmt(a.energy-b.energy,' J'))+' · Descriptive only'
+ }
+ el('compare').textContent=message
 }
+el('filter').onchange=draw
+async function refresh(){
+ try{
+ const data=await (await fetch('/data')).json()
+ el('clock').textContent='Live · '+fmt(data.seconds,' s')+' since monitor start · Gross device counters'
+ el('devices').replaceChildren()
+ for(const [label,r] of Object.entries(data.live)){
+ const card=document.createElement('article'),value=document.createElement('strong')
+ value.textContent=fmt(r.joules,' J')
+ card.append(label,value,r.reason?r.reason.replaceAll('_',' '):r.source)
+ el('devices').append(card)
+ }
+ historyRows=data.history
+ const select=el('filter'),prev=select.value
+ const names=[...new Set(historyRows.map(r=>r.name))]
+ if(JSON.stringify(names)!==select.dataset.names){
+ select.replaceChildren(new Option('All workloads',''),...names.map(n=>new Option(n,n)))
+ select.dataset.names=JSON.stringify(names);select.value=prev
+ }
+ draw()
+ }catch(e){el('clock').textContent='Disconnected · readings may be stale'}
+ setTimeout(refresh,1000)
+}
+refresh()
+</script></html>"""
 
-setInterval(async () => {
-  const d = await (await fetch('/data')).json();
-  document.getElementById('status').innerText = d.status;
-  document.getElementById('status').className = d.status === 'RUNNING' ? 'text-xl font-bold text-yellow-400' : 'text-xl font-bold text-green-400';
-  document.getElementById('peak').innerText = (d.peak_power||0).toFixed(2) + ' W';
-  document.getElementById('tier').innerText = d.tier + ' / ' + d.source;
-  document.getElementById('conf').innerText = d.confidence;
-  powerChart.data.labels = d.times; powerChart.data.datasets[0].data = d.power_w; powerChart.data.datasets[1].data = d.energy_j; powerChart.update();
-  cpuChart.data.labels = d.times; cpuChart.data.datasets[0].data = d.cpu_pct; cpuChart.update();
-}, 250);
-</script>
-</body>
-</html>
-"""
-
-@app.get("/")
-def index() -> HTMLResponse:
-    return HTMLResponse(content=INDEX_HTML)
-
-@app.get("/data")
-def get_data() -> dict:
-    with LOCK: return BUF.as_dict()
-
-@app.get("/history")
-def get_history():
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.row_factory = sqlite3.Row
-        cursor = conn.execute("SELECT * FROM runs ORDER BY id DESC LIMIT 10")
-        return [dict(row) for row in cursor.fetchall()]
-
-@app.post("/start")
-def start_test() -> dict:
-    with LOCK:
-        BUF.reset()
-        tier = capabilities.get_current_tier()
-        BUF.tier = f"Tier {tier.tier}"
-        BUF.source = tier.source
-        BUF.confidence = tier.confidence
-        BUF.status = "RUNNING"
-    return {"ok": True}
-
-@app.post("/stop")
-def stop_test() -> dict:
-    with LOCK:
-        BUF.status = "STOPPED"
-        # Save to SQLite DB
-        if BUF.energy_j:
-            final_energy = BUF.energy_j[-1]
-            with sqlite3.connect(DB_PATH) as conn:
-                conn.execute(
-                    "INSERT INTO runs (timestamp, tier, power_w, energy_j, peak_w) VALUES (?, ?, ?, ?, ?)",
-                    (datetime.now().isoformat(), BUF.tier, BUF.power_w[-1] if BUF.power_w else 0, final_energy, BUF.peak_power)
-                )
-    return {"ok": True}
 
 if __name__ == "__main__":
-    threading.Thread(target=sample_loop, daemon=True).start()
-    print("dashboard: http://127.0.0.1:8000")
-    uvicorn.run(app, host="127.0.0.1", port=8000, log_level="warning")
+    from .cli import main
+    import sys
+
+    raise SystemExit(main(["dashboard", *sys.argv[1:]]))
