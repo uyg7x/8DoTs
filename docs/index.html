@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0A1428">
-  <meta name="description" content="8DoTs profiles software energy across Linux, macOS, and Windows, with hardware backends, honest proxy tiers, comparisons, and frontend audits.">
+  <meta name="description" content="Profile software energy, inspect AI usage and compare runs with 8DoTs. Download the CLI for Linux, macOS or Windows.">
   <title>8DoTs / DoL8 | Measure the work, not just the runtime</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -60,13 +60,14 @@
     <section id="home" data-view-panel="home" aria-labelledby="home-title">
       <div class="home-hero">
         <div class="home-hero-copy">
-          <p class="eyebrow">8DoTs / DoL8 v0.9.1 · Hardware-level energy profiling</p>
-          <h1 id="home-title">Measure the work, not just the runtime</h1>
+<p class="eyebrow">8DoTs / DoL8 · 0.10.0 RC1 · Pre-release</p>
+<h1 id="home-title">Profile energy use from code to AI agents</h1>
           <p class="hero-tagline">Every program leaves <span class="delta-accent">a delta.</span> Measure it.</p>
           <p class="home-typewriter-line" aria-label="8DoTs measures energy in joules, power in watts, thermal throttling, refactor deltas, battery drain, and CI regressions">
             <span class="home-typewriter-label">Measure</span>
             <span class="home-typewriter-text" id="home-typewriter" aria-hidden="true">energy in joules</span><span class="home-typewriter-caret" aria-hidden="true"></span>
           </p>
+<p class="home-hero-actions"><a class="video-watch-btn" href="#install" data-view-link="install">Get RC1</a> <a class="video-watch-btn" href="#docs" data-view-link="docs" data-scroll-target="doc-agent">AI reporting guide</a></p>
         </div>
         <div class="hero-wordmark" role="img" aria-label="DoL8"><span class="hero-wordmark-dol" aria-hidden="true">DoL</span><span class="hero-wordmark-eight" aria-hidden="true">8</span></div>
       </div>
@@ -331,7 +332,7 @@ python CheckUrl/URL_8DoTs.py</pre></div>
           <article class="home-card">
             <span class="home-card-tag">CI/CD</span>
             <h3>Catch regressions before production</h3>
-            <p>Save a baseline from the main branch and compare every pull request against it. A delta beyond your threshold fails the check, with the verdict posted to the PR.</p>
+<p>Save a baseline on the reference machine. Review advisory comparisons first and enable <code>--strict-gate</code> when the hardware is ready.</p>
           </article>
           <article class="home-card">
             <span class="home-card-tag">A/B testing</span>
@@ -411,10 +412,10 @@ python CheckUrl/URL_8DoTs.py</pre></div>
 
     <section id="feature" class="view" data-view-panel="feature" aria-labelledby="feature-title" hidden>
       <header class="view-hero">
-        <p class="docs-updated">Current release: v0.9.1</p>
-        <p class="eyebrow">Three engines / two engine generations / one energy toolkit</p>
+<p class="docs-updated">0.10.0 RC1 · Pre-release / v0.9.1 · Stable</p>
+<p class="eyebrow">Energy profiling / AI usage / CI</p>
         <h1 id="feature-title">Profile software energy across platforms</h1>
-        <p class="lead">8DoTs combines a standalone Rust CLI, a folder-comparison engine, and a Python Playwright web profiler. It detects available hardware sources, labels proxy estimates honestly, and refuses comparisons that would be meaningless.</p>
+<p class="lead">Profile a script, compare revisions or trace an AI session. Every measurement depends on the counters available on your machine.</p>
       </header>
 
       <nav class="feature-topic-nav" aria-label="8DoTs engines">
@@ -426,6 +427,7 @@ python CheckUrl/URL_8DoTs.py</pre></div>
           <a href="#ci-gate" class="topic-nav-pill"><span class="topic-pill-num">04</span> CI Energy Gate</a>
           <a href="#dependency-advisor" class="topic-nav-pill"><span class="topic-pill-num">05</span> Dependency Advisor</a>
           <a href="#measurement-tiers" class="topic-nav-pill"><span class="topic-pill-num">06</span> Measurement Tiers</a>
+<a href="#ai-report" class="topic-nav-pill"><span class="topic-pill-num">07</span> AI reports</a>
         </div>
       </nav>
 
@@ -462,25 +464,25 @@ dol8 watch --attach 1234</pre></div>
           <article class="spec-card"><span class="spec-badge">THERMAL</span><h3>Cool down between versions</h3><p>If the CPU is above 60 °C before testing, the tool warns because a hot CPU behaves differently. After measuring the old version, it pauses 5 seconds to let temperature normalize before measuring the new version, eliminating order-dependent bias.</p></article>
           <article class="spec-card"><span class="spec-badge">VERDICT</span><h3>Statistical, not vibes</h3><p>The verdict reports signed <code>delta</code> and <code>delta_pct</code>, combined standard deviation, confidence, and <code>gate_action</code>. A delta inside the 2σ noise band is inconclusive instead of being called a regression. Cross-tier comparisons are refused with exit code 3.</p></article>
           <article class="spec-card"><span class="spec-badge">HONESTY</span><h3>Noise is never hidden</h3><p>Verdicts follow a strict ladder: refuse, inconclusive, advisory, then pass or fail. Exit codes are 0/1/2/3 for CI decisions, and cross-tier or insufficient data never becomes a fake winner. Each baseline carries its measurement tier.</p></article>
-          <article class="spec-card"><span class="spec-badge">VERIFIED DEMO</span><h3>A real ~2× regression caught</h3><p>The repository ships two fixture projects that produce bit-identical output while the new one consumes about 2.06× the energy. Measured result: <strong>+105.65%</strong> delta with a conclusive <code>gate_action: fail</code> at a 50% threshold.</p></article>
-          <article class="spec-card"><span class="spec-badge">PYTHON PARITY</span><h3>Same methodology in Python</h3><p>The Python v0.4 package includes <code>CompareFolder/compareJ.py</code> with the same black-box A/B approach and CI-oriented exit codes 0/1/2/3. The Rust CLI remains the recommended current-generation engine.</p></article>
+<article class="spec-card"><span class="spec-badge">FIXTURES</span><h3>Reproduce the comparison</h3><p>The two repository examples exercise the same task. Check their output first. The energy difference depends on the machine and backend.</p></article>
+<article class="spec-card"><span class="spec-badge">PYTHON</span><h3>Compare folders separately</h3><p>The Python folder utility and Rust CLI have different report formats. Use one engine throughout an experiment.</p></article>
         </div>
         <div class="code-wrap"><pre class="code-block">dol8 compare-folders old_version/ new_version/ --entry main.py --runs 10 --threshold 5
 
-# Verified repository demo fixture: identical output, ~2x energy use
+# Run the bundled comparison on your own machine
 dol8 compare-folders tests/baseline/old_project tests/baseline/new_project \
-  --runs 10 --threshold 50
+  --entry main.py --runs 10 --threshold 50</pre></div>
 
-=== VERDICT ===
-{
-  "delta": 307.55,
-  "delta_pct": 105.65,
-  "combined_stddev": 246.10,
-  "confidence": "MEDIUM",
-  "inconclusive": false,
-  "gate_action": "fail",
-  "reason": "regression +105.65% exceeds threshold 50.00%"
-}</pre></div>
+
+
+
+
+
+
+
+
+
+
       </section>
 
       <section id="web-profiler" class="section-block" aria-labelledby="web-profiler-title">
@@ -507,12 +509,12 @@ python CheckUrl/URL_8DoTs.py</pre></div>
         <div class="section-intro">
           <p class="eyebrow">04 / CI/CD Energy Regression Gate</p>
           <h2 id="ci-gate-title">Make energy efficiency enforceable in pull requests</h2>
-          <p>Record a baseline from your main branch, measure each pull request against it, and fail only proven regressions. Noisy or cross-tier results are refused or advisory — never silently blocking.</p>
+<p>Collect a reference on the same hardware and keep the target path and inputs fixed across revisions.</p>
         </div>
         <div class="feature-spec-grid">
-          <article class="spec-card"><span class="spec-badge">BASELINE</span><h3>Save a tier-aware baseline</h3><p>Run the workflow with <code>--json</code> and save it with <code>dol8 gate save results.json --out baseline.json</code>. The baseline stores its measurement tier so later comparisons can enforce same-tier checks and refuse cross-tier apples-to-oranges verdicts.</p></article>
-          <article class="spec-card"><span class="spec-badge">GATE</span><h3>Fail only proven regressions</h3><p>Subsequent runs compare against the baseline with <code>--gate-baseline baseline.json</code> (default threshold 5%). A delta beyond the threshold fails; noise inside the 2σ band is inconclusive, low-confidence results are advisory, and exit codes 0/1/2/3 give CI clear decisions.</p></article>
-          <article class="spec-card"><span class="spec-badge">HONESTY</span><h3>Advisory on VMs, hard on bare metal</h3><p>This repository's GitHub Actions workflow runs <code>cargo test</code> on a 3-OS matrix plus an advisory energy step. Shared hosted runners are virtual machines (Tier D at best), so the hosted gate advises. On your own stable self-hosted Tier A machine, the same verdict drives a hard fail.</p></article>
+<article class="spec-card"><span class="spec-badge">SCHEMA 2</span><h3>Regenerate old baselines</h3><p>A valid baseline needs at least two retained samples per target. Failed executions and timeouts cannot establish a baseline.</p></article>
+<article class="spec-card"><span class="spec-badge">POLICY</span><h3>Choose when to block</h3><p>Rust and Python <code>run</code> use a 5% threshold and advisory mode by default. On qualified hardware, <code>--strict-gate</code> returns exit code 1 for a regression or a refused comparison. Execution errors take precedence.</p></article>
+<article class="spec-card"><span class="spec-badge">PULL REQUESTS</span><h3>Compare base and head</h3><p>The paired workflow runs the base and candidate statistics code on identical input for same-repository pull requests. Check <code>paired.json</code> for output agreement and timing. Missing CPU counters leave the energy comparison unresolved.</p></article>
         </div>
         <div class="code-wrap"><pre class="code-block"># 1. Save a baseline from main
 dol8 run my_script.py --runs 10 --json results.json
@@ -560,13 +562,13 @@ MISSING: somepkg -> not in fix database - search: https://pypi.org/search/?q=som
         </tbody></table></div>
         <p>Hardware measurements describe the reported counter or sampled backend, not perfectly isolated energy for a single process. RAPL is socket-level; VMs, WSL2, and most cloud runners hide counters behind the hypervisor. Comparisons across tiers are refused rather than treated as equivalent. See the <a href="#docs" data-view-link="docs">measurement notes</a> and <a href="https://github.com/uyg7x/8DoTs/releases" target="_blank" rel="noopener noreferrer">release notes</a>.</p>
 
-        <h3>Two engine generations, stated honestly</h3>
+<h3>Choose your runtime</h3>
         <div class="feature-spec-grid feature-spec-grid--pair">
-          <article class="spec-card"><span class="spec-badge">RUST v0.5 / CURRENT</span><h3>Standalone binary engine</h3><p>The Rust workspace under <code>crates/</code> is the current generation: one self-contained <code>dol8</code> binary with zero runtime dependencies that auto-detects Linux, macOS, and Windows. It powers the Core Profiler, folder comparison, watch, boot-energy, doctor, and gate commands.</p></article>
-          <article class="spec-card"><span class="spec-badge">PYTHON v0.4 / SEPARATE</span><h3>Pip package and tooling</h3><p><code>pip install dol8</code> currently ships the Python v0.4 engine with its PyO3 Rust extension for parity verification until the Rust engine is fully hardware-validated. It powers the web dashboard, Web Energy Profiler, and NVIDIA GPU sampling via NVML — it is not the v0.5 Rust engine.</p></article>
+<article class="spec-card"><span class="spec-badge">RUST</span><h3>Standalone CLI</h3><p>Download the binary for your platform to use doctor, run, watch and compare-folders. The agent command additionally needs the matching Python package.</p></article>
+<article class="spec-card"><span class="spec-badge">PYTHON</span><h3>Reports and history</h3><p>Use the tagged source for the agent and local dashboard. The Python agent supports Linux CPU package counters and compatible NVIDIA GPUs via NVML.</p></article>
         </div>
 
-        <p class="small-note">Validation status: the Windows Tier D estimate path is developer-tested. Tier A golden hardware checks for Linux RAPL (±2%), macOS powermetrics (±10%), and Windows Intel PCM (±5%) are still pending, so releases remain prerelease until they pass. The Rust and mocked Python test suites run on all three operating systems without requiring energy-counter hardware.</p>
+<p class="small-note">Independent CPU and GPU calibration is pending. A passing build confirms software checks only.</p>
 
         <div class="related-links" aria-label="Detailed feature guides">
           <a href="features/rapl-counters/index.html"><span>BACKENDS</span>Hardware and proxy sources</a>
@@ -577,20 +579,22 @@ MISSING: somepkg -> not in fix database - search: https://pypi.org/search/?q=som
           <a href="features/ci-energy-gates/index.html"><span>CI</span>Energy gates</a>
         </div>
       </section>
+<section id="ai-report" class="section-block"><div class="section-intro"><p class="eyebrow">07 / AI reports</p><h2>What happened during an AI session?</h2><p>Match prompt and token counts to task quality, elapsed time and available device readings.</p></div>
+<div class="feature-spec-grid"><article class="spec-card"><span class="spec-badge">USAGE</span><h3>Connect your client</h3><p>Read final responses from OpenAI Responses, Anthropic Messages or Gemini REST. Provider token counts alone cannot establish cloud energy.</p></article><article class="spec-card"><span class="spec-badge">QUALITY</span><h3>Check the answers</h3><p>Set an accuracy target and record scored prompts. Meeting a time limit alone cannot give a quality pass.</p></article><article class="spec-card"><span class="spec-badge">HISTORY</span><h3>Compare sessions</h3><p>The loopback dashboard keeps up to 200 session summaries in an optional SQLite file. Compare successful runs of the same workload.</p></article></div><p><a href="#docs" data-view-link="docs" data-scroll-target="doc-agent">Set up AI reporting →</a></p></section>
     </section>
 
     <section id="docs" class="view" data-view-panel="docs" aria-labelledby="docs-title" hidden>
       <header class="view-hero">
-        <p class="docs-updated">Reference for the v0.9.1 repository release</p>
+<p class="docs-updated">0.10.0 RC1 · Pre-release / v0.9.1 · Stable</p>
         <p class="eyebrow">Reference / CLI / measurement contract</p>
         <h1 id="docs-title">Documentation</h1>
         <p class="lead">8DoTs detects an available energy backend, runs targets sequentially, and reports the source tier and confidence limits alongside results.</p>
       </header>
       <nav class="doc-nav" aria-label="Documentation sections">
-        <a href="#doc-engines">Engines</a><a href="#doc-tiers">Tiers</a><a href="#doc-method">Method</a><a href="#doc-commands">Commands</a><a href="#doc-exports">Exports</a><a href="#doc-ci">CI</a><a href="#doc-status">Validation</a>
+        <a href="#doc-engines">Engines</a><a href="#doc-tiers">Tiers</a><a href="#doc-method">Method</a><a href="#doc-commands">Commands</a><a href="#doc-exports">Exports</a><a href="#doc-ci">CI</a><a href="#doc-status">Validation</a><a href="#doc-agent">AI reports</a>
       </nav>
 
-      <section id="doc-engines" class="doc-section"><p class="eyebrow">01 / Engines</p><h2>Rust CLI and Python tools</h2><p>The current standalone CLI is the Rust workspace under <code>crates/</code>; it detects the OS and runs core profiling, folder comparison, watch, doctor, and gate commands. The repository also contains a Python package and Rust extension used for Python-specific tooling such as the Playwright web profiler, dashboard, and NVML sampling. The Python distribution is separate from the standalone CLI.</p><p>Targets are run as black boxes: the measurement tool does not instrument or rewrite the workload.</p></section>
+<section id="doc-engines" class="doc-section"><p class="eyebrow">01 / Engines</p><h2>Rust CLI and Python tools</h2><p>Use the Rust binary for native profiling. Run <code>python -m dol8.cli</code> to select the Python engine explicitly. The Rust agent command launches the matching installed Python package. Set <code>DOL8_PYTHON</code> to its interpreter if necessary.</p></section>
 
       <section id="doc-tiers" class="doc-section"><p class="eyebrow">02 / Measurement tiers</p><h2>Backend source and confidence ceiling</h2><div class="table-wrap"><table><thead><tr><th>Tier</th><th>Mechanism</th><th>Notes</th></tr></thead><tbody>
         <tr><td><strong>A / EXACT</strong></td><td>Linux RAPL; macOS powermetrics; Windows Intel PCM</td><td>Hardware-backed; macOS sampling requires powermetrics access and Windows PCM requires its driver.</td></tr>
@@ -617,18 +621,25 @@ python CheckUrl/URL_8DoTs.py</pre></div></article>
 
       <section id="doc-exports" class="doc-section"><p class="eyebrow">05 / Output</p><h2>Reports and estimates</h2><p>The CLI renders a color-coded terminal report and can export JSON or sampled timeline CSV. Results can include energy in joules and kWh, average and peak power, per-domain metrics, thermal context, statistical confidence, tier information, and optional cost / CO₂ calculations when inputs are provided. The Python web profiler produces TXT, Markdown, and PDF reports.</p><p>CO₂ is an operational estimate (E × I only) for the measured CPU/GPU boundary; it excludes embodied carbon (M) and does not define a functional unit (R), and it is not a direct emissions measurement. Counter backends cannot see intra-run peaks, so they report peak equal to average rather than inventing a sampled peak.</p></section>
 
-      <section id="doc-ci" class="doc-section"><p class="eyebrow">06 / CI and comparisons</p><h2>Baseline gates are tier-aware</h2><p>Save a baseline from a result and compare later measurements against it. Cross-tier baseline comparisons are refused. Insufficient confidence can produce an advisory, and a delta inside the noise band is not called a regression.</p><p>The repository's GitHub Actions workflow runs tests and builds on Linux, macOS, and Windows. Its hosted energy comparison is advisory because hosted workers are virtual machines; a hard gate requires a suitable, stable self-hosted machine and a comparable baseline.</p><div class="code-wrap"><pre class="code-block">dol8 run my_script.py --runs 10 --json results.json
-dol8 gate save results.json --out baseline.json</pre></div></section>
+<section id="doc-ci" class="doc-section"><p class="eyebrow">06 / CI</p><h2>Compare the same workload</h2><p>Rust and Python <code>run</code> use a 5% threshold and advisory mode by default. On qualified hardware, <code>--strict-gate</code> returns exit code 1 for a regression or a refused comparison. Execution errors take precedence.</p><p>Regenerate legacy baselines with schema 2. Run the first two commands on the reference revision and the last on the candidate. Match the CPU, backend, domains and energy basis.</p><div class="code-wrap"><pre class="code-block">dol8 run my_script.py --runs 10 --json results.json
+dol8 gate save results.json --out baseline.json
+dol8 run my_script.py --runs 10 --gate-baseline baseline.json --threshold 5</pre></div><p>The paired workflow runs the base and candidate statistics code on identical input for same-repository pull requests. Check <code>paired.json</code> for output agreement and timing. Missing CPU counters leave the energy comparison unresolved.</p></section>
 
-      <section id="doc-status" class="doc-section"><p class="eyebrow">07 / Validation status</p><h2>Release status and hardware validation</h2><p>The current published release is <strong>v0.9.1</strong>. The repository README reports Windows Tier D estimates as developer-tested and the Linux RAPL, macOS powermetrics, and Windows Intel PCM Tier A hardware checks as pending. The Rust test suite is designed to run on all three operating systems without requiring energy-counter hardware.</p><p>See <a href="https://github.com/uyg7x/8DoTs/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a>, <a href="https://github.com/uyg7x/8DoTs/releases" target="_blank" rel="noopener noreferrer">releases</a>, and <a href="https://pypi.org/project/dol8/" target="_blank" rel="noopener noreferrer">PyPI package</a> for current details.</p></section>
+<section id="doc-status" class="doc-section"><p class="eyebrow">07 / Validation</p><h2>Check the measurement source</h2><p>Independent CPU and GPU calibration is pending. A passing build confirms software checks only. Use <code>dol8 doctor</code> to identify proxies. To compare against a calibrated device, match its measurement scope and time window.</p><div class="code-wrap"><pre class="code-block">python -m dol8.cli verify-meter run.json reference.json</pre></div><a href="https://github.com/uyg7x/8DoTs/blob/0.10.0-rc.1/docs/measurement.md">Meter protocol and reference format</a></section>
+<section id="doc-agent" tabindex="-1" class="doc-section"><p class="eyebrow">08 / AI reports</p><h2>Record and compare AI sessions</h2>
+<p>Start in the extracted <a href="https://github.com/uyg7x/8DoTs/tree/0.10.0-rc.1">RC1 source</a> with Python 3.9 or newer. Start the dashboard in one terminal and open <a href="http://127.0.0.1:8765">the local dashboard</a>.</p>
+<div class="code-wrap"><pre class="code-block">python -m dol8.cli dashboard --history sessions.sqlite</pre></div>
+<p>In a second terminal in the same directory, replace <code>your_agent.py</code> with your <a href="https://github.com/uyg7x/8DoTs/blob/0.10.0-rc.1/examples/README.md">instrumented application</a>. Use the same history file for each run.</p>
+<div class="code-wrap"><pre class="code-block">python -m dol8.cli agent --history sessions.sqlite --json run.json --html run.html -- python your_agent.py</pre></div>
+<p>Open <code>run.html</code> for a session report. Dashboard counters cover the device since monitoring began. Missing usage or energy stays unknown. Shared devices may include work from other programs.</p></section>
     </section>
 
     <section id="output" class="view" data-view-panel="output" aria-labelledby="output-title" hidden>
       <header class="view-hero">
         <p class="docs-updated">Cross-platform sample output</p>
-        <p class="eyebrow">Testing / Linux &amp; macOS</p>
+<p class="eyebrow">RC1 / Local inference and platform examples</p>
         <h1 id="output-title">Testing Output</h1>
-        <p class="lead">Inspect illustrative CLI output for Python, C, C++, and Rust on Linux and macOS. Open the testing pocket to switch platforms, resize the output panels, and compare sample reports.</p>
+<p class="lead">The local SmolLM2 classifier scored <a href="https://github.com/uyg7x/8DoTs/blob/0.10.0-rc.1/examples/results/base.json">6/12 with the original method</a> and <a href="https://github.com/uyg7x/8DoTs/blob/0.10.0-rc.1/examples/results/centroid.json">9/12 with a centroid classifier</a> on the same development set. CPU energy was unavailable.</p><p><a href="https://github.com/uyg7x/8DoTs/blob/0.10.0-rc.1/examples/README.md">Reproduce the test</a> · <a href="https://github.com/uyg7x/8DoTs/actions/runs/51346326497">Release checks</a></p><p>The Linux and macOS examples below are illustrative. They do not establish hardware accuracy.</p>
       </header>
 
       <section class="section-block output-launch-section" aria-labelledby="output-launch-title">
