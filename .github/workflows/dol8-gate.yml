@@ -1,6 +1,17 @@
 name: dol8 gate
 
-on: [pull_request, push, workflow_call]
+on:
+  pull_request:
+  # PR updates already run above. Release workflows call this gate directly.
+  push:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+
+# Cancel stale PR revisions only. Keep main, manual and release runs independent.
+concurrency:
+  group: dol8-gate-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -27,7 +38,7 @@ jobs:
       - run: python -m pytest -q tests/test_gate.py tests/test_agent.py tests/test_workflows.py
 
   fixture-smoke:
-    needs: test
+    # This job builds its own Linux binary and needs no matrix artifacts.
     runs-on: ubuntu-latest   # GitHub runners are VMs → Tier D/E advisory only
     steps:
       - uses: actions/checkout@v4
