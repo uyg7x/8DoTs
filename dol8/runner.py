@@ -328,6 +328,7 @@ class PowerProfiler:
         if not self.reader.available():
             raise RaplUnavailable(self.reader.unavailable_reason)
         self._ranges = self.reader.ranges()
+        self._counter_start = time.perf_counter()
         self._start_readings = self.reader.read_all()
         self._thermal_start = self.thermal.sample()
         self._started = time.perf_counter()
@@ -342,7 +343,13 @@ class PowerProfiler:
             self.peak_watts = self._poller.peak_watts
         final = self.reader.read_all()
         self.duration_s = max(0.0, time.perf_counter() - self._started)
-        self.per_domain = self.reader.delta(self._start_readings, final, self._ranges)
+        if self._poller is not None and self._poller.error:
+            raise RaplUnavailable(self._poller.error)
+        if self.reader.ranges() != self._ranges:
+            raise RaplUnavailable("RAPL ranges changed during measurement")
+        self.per_domain = self.reader.delta(
+            self._start_readings, final, self._ranges, time.perf_counter() - self._counter_start
+        )
         self.energy_joules = total_energy_joules(self.per_domain)
         self.avg_watts = self.energy_joules / self.duration_s if self.duration_s > 0 else 0.0
         self.peak_watts = max(self.peak_watts, self.avg_watts)

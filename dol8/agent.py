@@ -26,6 +26,9 @@ def configure(commands):
     p.add_argument("--json", type=Path)
     p.add_argument("--html", type=Path)
     p.add_argument(
+        "--trace", type=Path, help="Export a Chrome trace without prompt text or IDs"
+    )
+    p.add_argument(
         "--history", type=Path, help="Append a summary to this SQLite database"
     )
     p.add_argument("--timeout", type=float, default=600)
@@ -114,7 +117,9 @@ def summarize(events, devices, duration, status, args, assumptions):
     }
     tokens["total"] = complete_sum([tokens["input"], tokens["output"]])
     latencies = sorted(c["end"] - c["start"] for c in calls)
-    local = complete_sum([row["joules"] for row in devices.values()])
+    local = complete_sum(
+        [row["joules"] if not row.get("reason") else None for row in devices.values()]
+    )
     cloud = complete_sum(
         [c["energy"]["joules"] if c["energy"] else None for c in remote]
     )
@@ -199,6 +204,27 @@ def summarize(events, devices, duration, status, args, assumptions):
     )
 
 
+def trace(events):
+    """Separate tracks preserve overlapping intervals without summing their energy."""
+    return {
+        "traceEvents": [
+            dict(
+                name=e["kind"],
+                cat=e.get("provider", "local"),
+                ph="X",
+                pid=1,
+                tid=i,
+                ts=round(e["start"] * 1e6),
+                dur=round((e["end"] - e["start"]) * 1e6),
+                args={
+                    k: e[k] for k in ("success", "input", "output", "cached") if k in e
+                },
+            )
+            for i, e in enumerate(events, 1)
+        ]
+    }
+
+
 def run(args):
     from .agent_report import render, rows
 
@@ -213,11 +239,14 @@ def run(args):
         if v is not None and (v <= 0 or not math.isfinite(v)):
             raise ValueError("limits must be finite and positive")
     if len(set(args.gpu)) != len(args.gpu) or any(
-        not re.fullmatch(r"GPU-[0-9a-fA-F-]{36}", u) for u in args.gpu
+        not re.fullmatch(r"GPU-[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", u)
+        for u in args.gpu
     ):
         raise ValueError("expected distinct full physical GPU UUIDs")
     paths = [
-        p.resolve() for p in (args.html, args.json, args.history, args.factors) if p
+        p.resolve()
+        for p in (args.html, args.json, args.history, args.factors, args.trace)
+        if p
     ]
     if len(set(paths)) != len(paths):
         raise ValueError("choose distinct report paths")
@@ -247,6 +276,10 @@ def run(args):
         command_offset_s=start - meter.start,
         returncode=result.returncode,
         timed_out=result.killed_by_timeout,
+        execution_status=status,
+        survivor_count=len(result.survivors),
+        energy_basis="gross_device_counters",
+        scope=dict(cpu=True, gpu=not args.cpu_only, remote=not args.local_only),
         devices=meter.rows,
         summary=summary,
         events=events,
@@ -256,6 +289,10 @@ def run(args):
         args.json.write_text(data + "\n", encoding="utf-8")
     if args.html:
         args.html.write_text(render(report, data), encoding="utf-8")
+    if args.trace:
+        args.trace.write_text(
+            json.dumps(trace(events), allow_nan=False) + "\n", encoding="utf-8"
+        )
     if args.history:
         from .dashboard import history
 

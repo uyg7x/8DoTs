@@ -43,7 +43,7 @@ class PollingThread(threading.Thread):
         try:
             self._ranges = self.reader.ranges()
             previous = self.reader.read_all()
-        except RaplUnavailable as error:
+        except (RaplUnavailable, OSError, ValueError) as error:
             self.error = str(error)
             return
         previous_time = time.perf_counter()
@@ -56,8 +56,8 @@ class PollingThread(threading.Thread):
             sampled_at = time.perf_counter()
             try:
                 current = self.reader.read_all()
-                energy = self.reader.delta(previous, current, self._ranges)
-            except RaplUnavailable as error:
+                energy = self.reader.delta(previous, current, self._ranges, time.perf_counter() - previous_time)
+            except (RaplUnavailable, OSError, ValueError) as error:
                 self.error = str(error)
                 break
             elapsed = max(sampled_at - previous_time, 1e-9)

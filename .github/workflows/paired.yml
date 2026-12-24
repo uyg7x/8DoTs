@@ -1,4 +1,4 @@
-name: Paired statistics benchmark
+name: Hosted statistics smoke test (no hardware qualification)
 on: pull_request
 permissions:
   contents: read
@@ -22,10 +22,8 @@ jobs:
         with: { python-version: "3.12" }
       - name: Alternate actual base and head implementations on one runner
         run: |
-          # Prefer the harness from main after the initial rollout.
-          harness=base
-          if [ ! -f base/dol8/benchmark.py ]; then harness=candidate; fi
-          PYTHONPATH="$PWD/$harness" python -B -m dol8.benchmark base candidate --out paired.json
+          test -f base/dol8/benchmark.py
+          PYTHONPATH="$PWD/base" python -B -m dol8.benchmark base candidate --out paired.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

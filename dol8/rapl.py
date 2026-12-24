@@ -1,7 +1,10 @@
+import math
 import sys
 import time
 from pathlib import Path
 from typing import Dict, Optional
+
+from .devices import package_ids
 
 UDEV_FIX = "Check your permissions. Try: sudo chmod -R a+r /sys/class/powercap/"
 
@@ -67,14 +70,14 @@ class RAPLReader:
         if not self._rust_reader:
             raise RaplUnavailable(self.unavailable_reason)
 
-        start_readings = self.read_all()
         start_time = time.perf_counter()
+        start_readings = self.read_all()
         time.sleep(seconds) 
         end_readings = self.read_all()
         elapsed = time.perf_counter() - start_time
 
         ranges = self.ranges()
-        per_domain = self.delta(start_readings, end_readings, ranges)
+        per_domain = self.delta(start_readings, end_readings, ranges, elapsed)
         total_joules = total_energy_joules(per_domain)
         avg_watts = total_joules / elapsed if elapsed > 0 else 0.0
 
@@ -100,12 +103,29 @@ class RAPLReader:
                 out[f"{name}@{d.name}"] = int(max_f.read_text().strip())
         if not out:
             raise RaplUnavailable("no RAPL domains found")
+        if self.root == "/sys/class/powercap":
+            packages = [name.split("@")[0] for name in out if name.startswith("package")]
+            try:
+                expected = package_ids(Path("/sys/devices/system/cpu"))
+            except (ValueError, OSError) as error:
+                raise RaplUnavailable("CPU inventory unavailable") from error
+            if len(packages) != len(expected) or set(packages) != expected:
+                raise RaplUnavailable("incomplete or duplicate package counters")
         return out
 
     @staticmethod
-    def delta(start: Dict[str, int], end: Dict[str, int], ranges: Dict[str, int]) -> Dict[str, float]:
+    def delta(start: Dict[str, int], end: Dict[str, int], ranges: Dict[str, int], elapsed_s: Optional[float] = None) -> Dict[str, float]:
         if not start or start.keys() != end.keys():
             raise RaplUnavailable("missing or changed RAPL domains")
+        # A timed measurement cannot distinguish a reset from a wrap. Refuse
+        # an entire ambiguous window, even if its final value increased.
+        if elapsed_s is not None:
+            if not math.isfinite(elapsed_s) or elapsed_s <= 0:
+                raise RaplUnavailable("invalid counter window")
+            for key in energy_scope(start):
+                limit = ranges.get(key, 0)
+                if not 0 <= start[key] <= end[key] < limit or elapsed_s * 2_000_000_000 >= limit:
+                    raise RaplUnavailable("reset or ambiguous RAPL wrap: " + key)
         deltas = {}
         for domain, start_val in start.items():
             if domain in end:

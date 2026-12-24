@@ -188,3 +188,40 @@ def test_shared_policy():
         stats.regression_verdict(good, good, math.nan, "MEDIUM", "HIGH").gate_action
         == "refuse"
     )
+
+
+def test_omitted_baseline_workload_refused(run, tmp_path):
+    _, result = run([11] * 4, "b.py")
+    baseline = tmp_path / "both.json"
+    save_baseline(baseline, result)
+    code, report = run([11, 11], "--strict-gate", "--gate-baseline", str(baseline))
+    assert code == 1 and report["gate"]["verdict"] == "REFUSED"
+    assert "b.py" in report["gate"]["reason"]
+
+
+def test_contradictory_trial_cannot_be_saved(run, tmp_path):
+    _, report = run([11, 11])
+    report["samples"][0]["timed_out"] = True
+    with pytest.raises(ValueError):
+        save_baseline(tmp_path / "bad", report)
+
+
+def test_rust_retained_values_and_traces(tmp_path):
+    from dol8.gate import load_baseline
+
+    row = dict(
+        ROW,
+        schema_version=2,
+        statistics=dict(runs=5, mean_j=10, stdev_j=0),
+        samples=[10] * 5,
+        traces=[
+            dict(returncode=0, timed_out=False, domains_match=True, energy_joules=10)
+        ]
+        * 5,
+    )
+    path = tmp_path / "rust"
+    save_baseline(path, row)
+    assert load_baseline(path)["a.py"]["runs"] == 5
+    row["traces"][0]["returncode"] = 2
+    with pytest.raises(ValueError):
+        save_baseline(path, row)

@@ -17,7 +17,7 @@ from . import __version__
 from .compare import compare as compare_targets
 from .compare import scan
 from .doctor import run_doctor
-from .gate import GateResult, record, load_baseline, evaluate_gate, save_baseline, boot_energy
+from .gate import GateResult, record, load_baseline, evaluate_gate, save_baseline, boot_energy, unique_keys
 from .poller import PollingThread
 from .rapl import energy_scope, RAPLReader, RaplUnavailable
 from .report import render_terminal, to_csv_timeline, to_json, write_json
@@ -34,7 +34,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     from .agent import configure
     configure(commands)
-    from . import dashboard, reference
+    from . import dashboard, reference, qualification
+    qualification.configure(commands)
+    forget = commands.add_parser("forget-session", help="Delete one saved dashboard summary by task ID")
+    forget.add_argument("--history", type=Path, required=True)
+    forget.add_argument("task_id")
+    forget.set_defaults(handler=dashboard.forget)
     monitor=commands.add_parser("dashboard",help="Local read-only device and session monitor")
     monitor.add_argument("--port", type=int,default=8765)
     monitor.add_argument("--gpu",action="append",default=[])
@@ -173,7 +178,7 @@ def _run_command(args: argparse.Namespace) -> int:
                     _print_survivor_warning(warmup.survivors)
                     if warmup.returncode == 130:
                         raise KeyboardInterrupt
-                    if warmup.returncode != 0 or warmup.killed_by_timeout:
+                    if warmup.returncode != 0 or warmup.killed_by_timeout or warmup.survivors:
                         warmup_failed = True
                         print("Warmup for {} exited {}; continuing.".format(script, warmup.returncode), file=sys.stderr)
             phase = "MEASURED"
@@ -186,6 +191,11 @@ def _run_command(args: argparse.Namespace) -> int:
                 measurement["returncode"] = run_result.returncode
                 measurement["timed_out"] = run_result.killed_by_timeout
                 status = map_exit(run_result, interrupted=run_result.returncode == 130)
+                if run_result.survivors and not status:
+                    status = 2
+                measurement["survivors"] = run_result.survivors
+                measurement["energy_joules_gross"] = measurement["energy_joules"]
+                measurement["retained"] = False
                 run_statuses.append(status)
                 traces.append(measurement)
                 if status == 0:
@@ -197,7 +207,9 @@ def _run_command(args: argparse.Namespace) -> int:
             all_run_statuses.extend(run_statuses)
             if not run_results:
                 all_results.append(dict(target=script, partial=True, valid=False,
-                                        returncode=run_statuses[-1], samples=traces))
+                                        returncode=run_statuses[-1], samples=traces,
+                                        cpu=_cpu_name(), backend="linux-rapl", scope=energy_scope(baseline["domains"]),
+                                        energy_basis="net_of_idle_estimate", source_confidence="MEDIUM"))
                 print(f"{script}: no successful measurements")
                 if interrupted:
                     break
@@ -293,20 +305,28 @@ def _run_command(args: argparse.Namespace) -> int:
         except (OSError, ValueError) as error:
             baselines = {}
             load_error = str(error)
+        missing = sorted(set(baselines) - set(scripts))
         for item in all_results:
             target = item["target"]
             if interrupted or item["partial"]:
                 decision = GateResult("REFUSED", "failed, timed out or interrupted workload")
+            elif not item.get("valid"):
+                decision = GateResult("REFUSED", "invalid measurement")
+            elif missing:
+                decision = GateResult("REFUSED", "baseline workloads omitted: " + ", ".join(missing))
             elif target not in baselines:
                 decision = GateResult("REFUSED", load_error or "missing workload baseline")
             else:
-                decision = evaluate_gate(record(item), baselines[target], args.threshold)
+                try:
+                    decision = evaluate_gate(record(item), baselines[target], args.threshold)
+                except ValueError as exc:
+                    decision = GateResult("REFUSED", str(exc))
             item["gate"] = asdict(decision)
             print(f"ENERGY GATE {target}: {decision.verdict} ({decision.reason})")
             blocking |= decision.verdict in ("REFUSED", "REGRESSION")
     if args.json_path:
         if not all_results:
-            payload: Any = {"files": [], "summary": None}
+            payload: Any = {"schema_version": 2, "files": [], "summary": None, "partial": True}
         elif len(all_results) == 1:
             payload = to_json(all_results[0])
         else:
@@ -321,6 +341,7 @@ def _run_command(args: argparse.Namespace) -> int:
                 "schema_version": 2,
                 "files": [to_json(result) for result in all_results],
                 "summary": scan_summary,
+                "partial": any(item["partial"] for item in all_results),
             }
         if interrupted:
             payload["partial"] = True
@@ -581,7 +602,7 @@ def _boot_command(args: argparse.Namespace) -> int:
 def _gate_save(result_path: str, output_path: str) -> int:
     """Convert a DoL8 result JSON into a reusable gate baseline."""
     with open(result_path, "r", encoding="utf-8") as source:
-        result = json.load(source)
+        result = json.load(source, object_pairs_hook=unique_keys)
     save_baseline(output_path, result)
     print("Saved baseline: {}".format(output_path))
     return 0

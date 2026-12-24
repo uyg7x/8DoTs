@@ -24,7 +24,7 @@ jobs:
       - run: python -m pip install pytest
       - run: python tests/test_stats.py
       - run: python tests/test_fail_closed.py
-      - run: python -m pytest -q tests/test_gate.py tests/test_agent.py tests/test_workflows.py
+      - run: python -m pytest -q tests/test_gate.py tests/test_agent.py tests/test_workflows.py tests/test_qualification.py
 
   fixture-smoke:
     needs: test

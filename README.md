@@ -213,6 +213,8 @@ Use the same prompt ID across retries and a unique attempt ID for each attempt. 
 - **Totals** require evidence for all declared components. A report can include Wh, equivalent hours for a 10 W bulb and joules per correct result when coverage permits. Unknown energy stays unknown.
 - **Local cost and carbon** require documented electricity assumptions via `--factors`. Provider charges and lifecycle emissions are outside this estimate. See the [factor and evidence requirements](examples/README.md#instrument-a-real-agent).
 
+**From the current Python source checkout** you can export overlapping spans with `agent --trace spans.json` and remove a saved summary with `python -m dol8.cli forget-session --history sessions.sqlite TASK_ID`. Use the task ID from the agent JSON. Delete exported files separately.
+
 ## Live dashboard
 
 Run the dashboard in a second terminal from the same directory, using the same Python environment and history file.
@@ -251,6 +253,8 @@ Rust and Python `run` share **schema 2**, per-target baselines, a 5% default thr
 | Qualified runner with an enforcement policy | Add `--strict-gate`. A regression or refusal returns 1. Execution errors take precedence. |
 
 ### What the repository checks on pull requests
+
+For local inference, the source checkout adds [a scored Linux CPU experiment](docs/measurement.md#scored-local-inference-on-linux). Run `python -m dol8.cli qualify-ai --help` for the reviewed revision inputs. It refuses energy comparisons when coverage or quality differs. All results are advisory pending hardware qualification.
 
 The [paired benchmark](.github/workflows/paired.yml) runs the base and candidate Python statistics implementations against the same recorded input on one runner. It alternates the order and checks output agreement. Its result covers that workload only. Fork PRs are skipped.
 

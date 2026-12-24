@@ -340,12 +340,12 @@ def ab_compare(
 def measure_baseline(reader, thermal=None, seconds: float = 5.0) -> dict:
     """Idle power reference. Returns a RATE, not a fixed energy amount."""
     from .rapl import total_energy_joules
-    start = reader.read_all()
     t0 = _time.perf_counter()
+    start = reader.read_all()
     _time.sleep(seconds)
     end = reader.read_all()
     elapsed = max(_time.perf_counter() - t0, 1e-9)
-    idle_j = total_energy_joules(reader.delta(start, end, reader.ranges()))
+    idle_j = total_energy_joules(reader.delta(start, end, reader.ranges(), elapsed))
     return {"domains": sorted(start), "seconds": elapsed, "energy_joules": idle_j, "idle_watts": idle_j / elapsed}
 
 
