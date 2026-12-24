@@ -20,8 +20,8 @@ jobs:
       matrix:
         os:
           - ubuntu-latest
-          # Exercise a second Apple Silicon image on PRs. Keep main and releases on latest.
-          - ${{ github.event_name == 'pull_request' && 'macos-15' || 'macos-latest' }}
+          # PRs use the release build's Intel pool. Main and releases test natively on ARM64.
+          - ${{ github.event_name == 'pull_request' && 'macos-15-intel' || 'macos-latest' }}
           - windows-latest
     runs-on: ${{ matrix.os }}
     steps:
@@ -29,6 +29,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo test --workspace --locked
       - run: cargo build --release --workspace
+      - name: Cross-compile Apple Silicon tests and release binary
+        if: matrix.os == 'macos-15-intel'
+        run: |
+          rustup target add aarch64-apple-darwin
+          cargo test --workspace --locked --target aarch64-apple-darwin --no-run
+          cargo build --workspace --locked --release --target aarch64-apple-darwin
+          lipo target/aarch64-apple-darwin/release/dol8 -verify_arch arm64
 
   python-checks:
     runs-on: ubuntu-latest
