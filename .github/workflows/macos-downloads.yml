@@ -1,0 +1,52 @@
+name: macOS release downloads
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/macos-downloads.yml
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  smoke:
+    name: Launch RC1 on ${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            arch: arm64
+            asset: dol8-macos-arm64
+            sha256: 868919fcf70e5cc90d11033aa56fe8c2289ecaf62c10be7313e55718e373f1fc
+          - os: macos-15-intel
+            arch: x86_64
+            asset: dol8-macos-amd64
+            sha256: 0450d060c952725de5bfcaf7ac4806c14705133e6a3b8643b7a2bf799e6c0271
+    env:
+      ASSET: ${{ matrix.asset }}
+      ARCH: ${{ matrix.arch }}
+      SHA256: ${{ matrix.sha256 }}
+    steps:
+      - name: Verify the published RC1 download and native architecture
+        shell: bash
+        run: |
+          set -euo pipefail
+          sw_vers
+          uname -m
+          test "$(uname -m)" = "$ARCH"
+          curl --fail --location --silent --show-error --retry 3 --proto '=https' \
+            "https://github.com/uyg7x/8DoTs/releases/download/0.10.0-rc.1/$ASSET" -o "$ASSET"
+          printf '%s  %s\n' "$SHA256" "$ASSET" | shasum -a 256 -c -
+          lipo "$ASSET" -verify_arch "$ARCH"
+      - name: Check CLI version and command help
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod u+x "$ASSET"
+          "./$ASSET" --version | grep -Fx 'dol8 0.10.0'
+          "./$ASSET" --help | grep -F 'Usage: dol8'
+          "./$ASSET" run --help
+          "./$ASSET" gate save --help
