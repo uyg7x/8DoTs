@@ -38,6 +38,19 @@ def history(path, report=None):
                 energy=s["local_j"],
                 prompts=s["prompts"],
                 coverage=s["coverage"],
+                missing=[
+                    name + " · " + (d.get("reason") or "unknown")
+                    for name, d in report["devices"].items()
+                    if d["joules"] is None
+                ],
+                remote=s["remote_status"],
+                runtime=w.get("runtime"),
+                models=sorted(
+                    {e["model"] for e in report["events"] if e["kind"] == "request"}
+                ),
+                scope=report.get("scope"),
+                protocol=report.get("schema"),
+                status=report.get("execution_status"),
             )
             db.execute(
                 "INSERT OR IGNORE INTO sessions VALUES (?,?)",
@@ -50,6 +63,20 @@ def history(path, report=None):
             json.loads(r[0])
             for r in db.execute("SELECT summary FROM sessions ORDER BY rowid DESC")
         ]
+
+
+def forget(args):
+    """Delete only the requested task from an existing local history."""
+    try:
+        uri = args.history.resolve().as_uri() + "?mode=rw"
+        with closing(sqlite3.connect(uri, uri=True)) as db, db:
+            deleted = db.execute("DELETE FROM sessions WHERE id = ?", (args.task_id,))
+            if not deleted.rowcount:
+                raise ValueError("unknown task ID")
+    except sqlite3.Error as exc:
+        raise ValueError("unable to delete session from history") from exc
+    print("Deleted session summary")
+    return 0
 
 
 def server(port, path, meter):
@@ -126,7 +153,7 @@ th{font-size:13px;color:#52716a}select{padding:8px;border-radius:6px;background:
 <p id="clock">Connecting…</p><div id="devices"></div></header>
 <h2>Session history</h2><p>Local energy includes shared device activity. Unavailable readings remain unknown.</p>
 <label>Workload <select id="filter"><option value="">All workloads</option></select></label>
-<p id="compare"></p><section><table><thead><tr><th>Started UTC</th><th>Task</th><th>Variant</th><th>Quality</th><th>Accuracy</th><th>Time</th><th>Tokens</th><th>Local J</th></tr></thead><tbody id="list"></tbody></table></section></main>
+<p id="compare"></p><section><table><thead><tr><th>Coverage</th><th>Started UTC</th><th>Task</th><th>Variant</th><th>Quality</th><th>Accuracy</th><th>Time</th><th>Tokens</th><th>Local J</th></tr></thead><tbody id="list"></tbody></table></section></main>
 <script>
 const el=id=>document.getElementById(id),fmt=(n,u='')=>n==null?'Unknown':n.toFixed(2)+u
 let historyRows=[]
@@ -135,13 +162,16 @@ function draw(){
  el('list').replaceChildren()
  for(const r of rows){
   const tr=el('list').insertRow()
-  for (const v of [r.time.slice(0,19).replace('T',' '),r.name,r.variant,r.gate,r.accuracy==null?'Unknown':fmt(100*r.accuracy,'%'),fmt(r.seconds,' s'),r.tokens??'Unknown',fmt(r.energy)])tr.insertCell().textContent=v
+  const missing=[...(r.missing||[])]
+  if(r.remote==='provider_energy_unavailable') missing.push('remote unknown')
+  for (const v of [[r.coverage,...missing].join(' · ').replaceAll('_',' '),r.time.slice(0,19).replace('T',' '),r.name,r.variant,r.gate,r.accuracy==null?'Unknown':fmt(100*r.accuracy,'%'),fmt(r.seconds,' s'),r.tokens??'Unknown',fmt(r.energy)])tr.insertCell().textContent=v
  }
  const [a,b]=rows
  let message='Save a session with agent --history to see it here.'
- if(a) message='Two passing runs on the same dataset and devices are needed for a comparison.'
- if(b && a.gate==='PASS' && b.gate==='PASS' && a.dataset && a.dataset===b.dataset && a.name===b.name && a.prompts===b.prompts && a.accuracy===b.accuracy && JSON.stringify(a.devices)===JSON.stringify(b.devices)){
- message='Latest minus previous · Time '+fmt(a.seconds-b.seconds,' s')+' · Local energy '+(a.energy==null||b.energy==null?'Unknown':fmt(a.energy-b.energy,' J'))+' · Descriptive only'
+ if(a) message='Use qualify-ai for reviewed energy comparisons. Session history does not verify power settings.'
+ const match=['dataset','name','runtime','protocol','devices','models','scope','prompts','accuracy']
+ if(b && a.status===0 && b.status===0 && a.gate==='PASS' && b.gate==='PASS' && a.models?.length && match.every(k=>a[k]!=null && JSON.stringify(a[k])===JSON.stringify(b[k]))){
+ message='Latest minus previous · Time '+fmt(a.seconds-b.seconds,' s')+' · Energy comparison requires paired trials'
  }
  el('compare').textContent=message
 }
@@ -153,7 +183,7 @@ async function refresh(){
  el('devices').replaceChildren()
  for(const [label,r] of Object.entries(data.live)){
  const card=document.createElement('article'),value=document.createElement('strong')
- value.textContent=fmt(r.joules,' J')
+ value.textContent=r.sampled_j==null?fmt(r.joules,' J'):fmt(r.sampled_j,' J estimated · excluded')
  card.append(label,value,r.reason?r.reason.replaceAll('_',' '):r.source)
  el('devices').append(card)
  }

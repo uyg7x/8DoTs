@@ -37,6 +37,10 @@ def rows(report):
             if row["reason"]
             else fmt(row["joules"] / 3600, " Wh")
         )
+        if row.get("sampled_j") is not None:
+            yield name + " · sampled power (advisory only, excluded)", fmt(
+                row["sampled_j"], " J"
+            )
     yield "Cloud inference estimate", (
         s["remote_status"]
         if s["provider_estimate_j"] is None

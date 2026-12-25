@@ -152,7 +152,11 @@ def test_counter(tmp_path, end, expected):
     (p / "name").write_text("package-0")
     (p / "max_energy_range_uj").write_text("10000000000")
     (p / "energy_uj").write_text("1000000")
-    with SessionMeter(root=tmp_path) as m:
+    (tmp_path / "online").write_text("0")
+    topology = tmp_path / "cpu0/topology"
+    topology.mkdir(parents=True)
+    (topology / "physical_package_id").write_text("0")
+    with SessionMeter(root=tmp_path, topology=tmp_path) as m:
         (p / "energy_uj").write_text(str(end))
     assert m.rows["CPU package-0@intel-rapl:0"]["joules"] == expected
 

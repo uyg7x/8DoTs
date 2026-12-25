@@ -9,7 +9,10 @@ from pathlib import Path
 def compare(report, reference):
     if (
         report.get("schema") != "dol8.agent/1"
+        or type(report.get("returncode")) is not int
         or report.get("returncode") != 0
+        or report.get("execution_status", 0) != 0
+        or report.get("survivor_count", 0)
         or report.get("timed_out")
     ):
         raise ValueError("need a completed agent report")
@@ -23,7 +26,7 @@ def compare(report, reference):
     for item in reference["readings"]:
         name = item["device"]
         row = report["devices"].get(name)
-        if name in results or not row or row["joules"] is None:
+        if name in results or not row or row["joules"] is None or row.get("reason"):
             raise ValueError("missing or duplicate device measurement")
         for field in ("meter", "calibration_id"):
             if not isinstance(item.get(field), str) or not item[field].strip():
@@ -32,6 +35,12 @@ def compare(report, reference):
             raise ValueError(
                 "require independent same-scope data, not whole-system energy"
             )
+        if (
+            not math.isfinite(epoch)
+            or not 0 <= row["start_s"] < row["end_s"]
+            or not math.isfinite(row["end_s"])
+        ):
+            raise ValueError("invalid device window")
         for key in ("start_s", "end_s"):
             stamp = item[key.replace("_s", "_unix_s")]
             if not math.isfinite(stamp) or abs(stamp - (epoch + row[key])) > 0.01:
