@@ -1,19 +1,41 @@
 name: dol8 gate
 
-on: [pull_request, push, workflow_call]
+on:
+  pull_request:
+  # PR updates already run above. Release workflows call this gate directly.
+  push:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+
+# Cancel stale PR revisions only. Keep main, manual and release runs independent.
+concurrency:
+  group: dol8-gate-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os:
+          - ubuntu-latest
+          # PRs use the release build's Intel pool. Main and releases test natively on ARM64.
+          - ${{ github.event_name == 'pull_request' && 'macos-15-intel' || 'macos-latest' }}
+          - windows-latest
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo test --workspace --locked
       - run: cargo build --release --workspace
+      - name: Cross-compile Apple Silicon tests and release binary
+        if: matrix.os == 'macos-15-intel'
+        run: |
+          rustup target add aarch64-apple-darwin
+          cargo test --workspace --locked --target aarch64-apple-darwin --no-run
+          cargo build --workspace --locked --release --target aarch64-apple-darwin
+          lipo target/aarch64-apple-darwin/release/dol8 -verify_arch arm64
 
   python-checks:
     runs-on: ubuntu-latest
@@ -24,10 +46,10 @@ jobs:
       - run: python -m pip install pytest
       - run: python tests/test_stats.py
       - run: python tests/test_fail_closed.py
-      - run: python -m pytest -q tests/test_gate.py tests/test_agent.py tests/test_workflows.py tests/test_qualification.py
+      - run: python -m pytest -q tests/test_gate.py tests/test_agent.py tests/test_workflows.py tests/test_qualification.py tests/test_rapl_math.py tests/test_baseline_fixtures.py
 
   fixture-smoke:
-    needs: test
+    # This job builds its own Linux binary and needs no matrix artifacts.
     runs-on: ubuntu-latest   # GitHub runners are VMs → Tier D/E advisory only
     steps:
       - uses: actions/checkout@v4
