@@ -1,3 +1,4 @@
+import os
 import json
 import math
 
@@ -143,6 +144,7 @@ def test_reporting(run):
         to_json({"energy_joules": math.nan})
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Linux sysfs names contain ':'")
 def test_rapl_paths(tmp_path):
     from dol8.rapl import RAPLReader, RaplUnavailable, total_energy_joules
 

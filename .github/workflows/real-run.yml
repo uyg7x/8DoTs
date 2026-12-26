@@ -37,6 +37,7 @@ jobs:
         shell: bash
         run: |
           cargo build --release --locked
+          cargo test --workspace --locked --features dol8-core/perf
           bin=target/release/dol8
           [[ "$RUNNER_OS" == Windows ]] && bin="$bin.exe"
           cp "$bin" "${{ matrix.asset }}"

@@ -1,5 +1,6 @@
 """Synthetic inputs verify accounting only. The model run lives in examples/."""
 
+import os
 import json
 import sys
 import time
@@ -145,6 +146,7 @@ def test_factors(tmp_path):
         factors(path)
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Linux sysfs names contain ':'")
 @pytest.mark.parametrize("end,expected", [(2000000, 1), (1000000, None), (0, None)])
 def test_counter(tmp_path, end, expected):
     p = tmp_path / "intel-rapl:0"

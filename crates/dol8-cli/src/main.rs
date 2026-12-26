@@ -740,6 +740,17 @@ fn cmd_gate_save(result_json: String, out: String) -> i32 {
 }
 
 fn main() {
+    // Rust ignores SIGPIPE, so printing into a closed pipe (`| head`) panics.
+    // Restore the usual Unix behaviour: exit quietly. 13 = SIGPIPE, 0 = SIG_DFL.
+    #[cfg(unix)]
+    {
+        extern "C" {
+            fn signal(signum: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(13, 0);
+        }
+    }
     let cli = Cli::parse();
     let code = match cli.command {
         Commands::Agent { args } => {

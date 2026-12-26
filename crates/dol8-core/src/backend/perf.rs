@@ -29,7 +29,10 @@ pub fn run_perf_proxy(
     timeout: u64,
 ) -> Result<f64, BackendError> {
     let _ = timeout;
-    let out = std::env::temp_dir().join(".dol8_perf.out");
+    // One file per call, so runs at the same time cannot clash.
+    static CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let out = std::env::temp_dir().join(format!(".dol8_perf_{}_{call}.out", std::process::id()));
     let status = Command::new("perf")
         .args(["stat", "-e", "instructions,cache-misses,cycles", "-x", ",", "-o"])
         .arg(&out)

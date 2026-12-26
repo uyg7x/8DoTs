@@ -44,7 +44,17 @@ run("baseline-run", exe, "run", "demo.py", "--runs", "7", "--json", "base.json")
 run("gate-save", exe, "gate", "save", "base.json", "--out", "baseline.json")
 shutil.copy(new / "main.py", demo)
 run("gate-slow-strict", exe, "run", "demo.py", "--runs", "7", "--gate-baseline", "baseline.json", "--strict-gate")
+load = subprocess.Popen([sys.executable, "-c", "import time\nt=time.time()\nwhile time.time()-t<8: pass"])
 run("watch", exe, "watch", "--duration", "3", "--out", "watch.json")
+load.wait()
+if (work / "watch.json").exists():
+    print((work / "watch.json").read_text()[:600])
+    rows["watch"]["out"] = [(work / "watch.json").read_text()[:200]]
+pipe = subprocess.Popen([exe, "doctor"], cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+pipe.stdout.readline()
+pipe.stdout.close()
+err = pipe.stderr.read().decode("utf-8", "replace")
+rows["closed-pipe"] = {"exit": pipe.wait(timeout=60), "out": ["panicked" if "panicked" in err else "no panic"]}
 run("boot-energy", exe, "boot-energy")
 py = sys.executable
 run("python-agent", py, "-m", "dol8.cli", "agent", "--local-only", "--cpu-only", "--", py, str(root / "busy.py"))
