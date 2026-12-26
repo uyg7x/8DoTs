@@ -9,9 +9,22 @@ Look for issues tagged with:
 - 🟢 `good first issue`
 - 🟡 `help wanted`
 
-*(Note: To **use** the tool, you need Linux with RAPL. But to **contribute code and run tests**, you do NOT need special hardware! We use "mock" fake hardware in our test suite, so you can write and test code on a Mac or Windows PC.)*
+**Platform note:** Live Linux RAPL measurements require Linux with RAPL counters.
+macOS and Windows installs are supported too, but hardware coverage is platform-specific.
+To **contribute code and run tests**, you do **not** need special hardware: the test suite
+uses mock device interfaces, so it can be run on Linux, macOS, or Windows.
 
 ##  How to Set Up Your Local Environment
+
+### Prerequisites
+
+- Python 3.9 or newer
+- A current stable Rust toolchain (for example, install it with
+  [rustup](https://rustup.rs/) and run `rustup default stable`)
+- Git
+
+The Rust toolchain is required because `pip install -e ".[test]"` builds the native
+Python extension with Maturin.
 
 1. **Fork and Clone the Repository**
    ```bash
@@ -19,23 +32,59 @@ Look for issues tagged with:
    cd 8DoTs
    ```
 
-2. **Create a Virtual Environment**
+2. **Create and Activate a Virtual Environment**
+
+   Linux or macOS:
    ```bash
    python3 -m venv .venv
-   source .venv/bin/activate  # On Windows use: .venv\Scripts\activate
+   source .venv/bin/activate
+   ```
+
+   Windows PowerShell:
+   ```powershell
+   py -m venv .venv
+   .\.venv\Scripts\Activate.ps1
    ```
 
 3. **Install Dependencies (including test tools)**
+   ```bash
+   python -m pip install --upgrade pip
+   python -m pip install maturin pytest psutil
+   maturin develop --release --locked
+   ```
+
+   Or install the Python package directly in editable mode:
    ```bash
    python -m pip install -e ".[test]"
    ```
 
 ##  Running the Tests
-We rely heavily on `pytest`. Because we mock the Linux `sysfs` and `psutil` interfaces, the tests will run perfectly on any operating system.
+We rely heavily on `pytest`. Because we mock the Linux `sysfs` and `psutil`
+interfaces, the tests do not require physical energy hardware.
 
-Run the full test suite:
+Build both the Rust workspace and the native executable, then run the full
+Python test suite:
 ```bash
-python -m pytest
+cargo test --workspace --locked
+cargo build --release --locked
+python -m pytest -q tests
+```
+
+On Linux, integration tests that require the release binary should set
+`DOL8_BIN` explicitly:
+```bash
+DOL8_BIN="$PWD/target/release/dol8" python -m pytest -q tests
+```
+
+On macOS, use:
+```bash
+DOL8_BIN="$PWD/target/release/dol8" python -m pytest -q tests
+```
+
+On Windows PowerShell, use:
+```powershell
+$env:DOL8_BIN="$PWD\target\release\dol8.exe"
+python -m pytest -q tests
 ```
 *Rule of thumb: If you add a new feature or fix a bug, please add a test for it! If you are unsure how to test it, open your PR anyway and ask for help.*
 
