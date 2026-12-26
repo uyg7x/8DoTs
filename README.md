@@ -133,7 +133,9 @@ dol8 run busy.py --runs 5 --gate-baseline baseline.json --threshold 5
 
 On Linux and Windows, `compare-folders` exits 1 on a clear regression, including with estimates. Start with it as an advisory step. Make it blocking only after you have seen how noisy your runner is.
 
-`run --gate-baseline --strict-gate` does **not** block on tier D machines. It prints `ADVISORY` and exits 0.
+`run --gate-baseline --strict-gate` exits 1 on a clear increase. On tier D machines the verdict still says `ADVISORY`, because the number is an estimate. Without `--strict-gate` it exits 0.
+
+The RC1 downloads do not include this behaviour yet. Build from source to get it.
 
 ## AI tools and agents
 
@@ -178,12 +180,11 @@ Not tested: physical machines, hardware energy counters, an external power meter
 
 ## Known limits
 
-- **macOS:** on the virtual Macs above, `doctor` reported ready, but measuring commands did not finish. Physical Macs have not been verified.
+- **Downloads:** RC1 binaries do not include the latest fixes. Until the next release, build with `cargo build --release`.
 - **Accuracy:** no platform has been checked against a calibrated meter. See the [meter protocol](docs/measurement.md).
-- **Strict gate:** cannot fail a `run` without hardware counters.
-- **`watch`:** reads 0 W on estimate backends on Linux and Windows.
-- **Pipes:** cutting output short, such as `dol8 run busy.py | head -1`, crashes the Linux binary.
-- **Windows tests:** 5 Python tests fail.
+- **Estimates:** tier D numbers follow CPU use. They are not meter readings.
+- **macOS:** physical Macs have not been verified. A virtual Mac reports time only, so energy gates refuse.
+- **AI skill and PyPI:** both still install 0.9.1.
 
 ## More
 

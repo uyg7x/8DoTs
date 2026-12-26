@@ -1,4 +1,4 @@
-# Records command failures in its output instead of failing the job.
+# Records each command's failures in its output instead of failing the job.
 name: real-run
 on:
   workflow_dispatch:
