@@ -1,0 +1,47 @@
+# Records each command's failures in its output instead of failing the job.
+name: real-run
+on:
+  workflow_dispatch:
+  push:
+    branches: [docs/new-readme, fix/gate-watch-mac]
+    paths: [tools/real_run.py, .github/workflows/real-run.yml]
+permissions:
+  contents: read
+jobs:
+  run:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, asset: dol8-linux-amd64 }
+          - { os: macos-latest, asset: dol8-macos-arm64 }
+          - { os: macos-15-intel, asset: dol8-macos-amd64 }
+          - { os: windows-latest, asset: dol8-windows-amd64.exe }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Download release binary and verify checksum
+        if: github.ref_name != 'fix/gate-watch-mac'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download 0.10.0-rc.1 -p "${{ matrix.asset }}" -p checksums.txt
+          grep " ${{ matrix.asset }}\$" checksums.txt | python -c "import sys,hashlib; h,f=sys.stdin.read().split(); assert hashlib.sha256(open(f,'rb').read()).hexdigest()==h; print('checksum OK')"
+          chmod +x "${{ matrix.asset }}"
+      - name: Build this branch instead of using the release
+        if: github.ref_name == 'fix/gate-watch-mac'
+        shell: bash
+        run: |
+          cargo build --release --locked
+          cargo test --workspace --locked --features dol8-core/perf
+          bin=target/release/dol8
+          [[ "$RUNNER_OS" == Windows ]] && bin="$bin.exe"
+          cp "$bin" "${{ matrix.asset }}"
+      - run: python -m pip install . pytest
+      - name: Run every command
+        run: python -P tools/real_run.py "${{ matrix.asset }}" "${{ matrix.os }}"

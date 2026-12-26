@@ -62,7 +62,7 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser.add_argument("--runs-per-day", type=float, default=0.0)
     run_parser.add_argument("--grid-factor", type=float)
     run_parser.add_argument("--gate-baseline")
-    run_parser.add_argument("--strict-gate", action="store_true", help="exit 1 for a regression or refusal")
+    run_parser.add_argument("--strict-gate", action="store_true", help="exit 1 for a regression, a refusal or a clear low-confidence increase")
     run_parser.add_argument("--threshold", type=float, default=5.0)
 
     compare_parser = commands.add_parser("compare", help="Compare two targets")
@@ -323,7 +323,13 @@ def _run_command(args: argparse.Namespace) -> int:
                     decision = GateResult("REFUSED", str(exc))
             item["gate"] = asdict(decision)
             print(f"ENERGY GATE {target}: {decision.verdict} ({decision.reason})")
-            blocking |= decision.verdict in ("REFUSED", "REGRESSION")
+            # A clear increase on a low-confidence source stays ADVISORY, but
+            # --strict-gate must not let it through.
+            blocking |= decision.verdict in ("REFUSED", "REGRESSION") or (
+                decision.verdict == "ADVISORY"
+                and decision.beyond_noise
+                and decision.delta_pct > decision.threshold_pct
+            )
     if args.json_path:
         if not all_results:
             payload: Any = {"schema_version": 2, "files": [], "summary": None, "partial": True}

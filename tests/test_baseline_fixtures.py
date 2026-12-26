@@ -24,6 +24,7 @@ def test_fixtures_produce_identical_checksum():
 
 
 def test_new_project_is_slower():
-    _, old_t = _run("old_project")
-    _, new_t = _run("new_project")
+    # Best of three: a single busy moment must not fail the guard.
+    old_t = min(_run("old_project")[1] for _ in range(3))
+    new_t = min(_run("new_project")[1] for _ in range(3))
     assert new_t > old_t * 1.5, f"regression fixture too weak: {old_t:.2f}s vs {new_t:.2f}s"

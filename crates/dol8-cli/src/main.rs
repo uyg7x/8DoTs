@@ -404,7 +404,12 @@ fn cmd_run(
             let decision = gate::decide(&payload, bases, threshold);
             let label = decision["verdict"].as_str().unwrap_or("REFUSED");
             println!("ENERGY GATE {script}: {label} ({})", decision["reason"]);
-            blocked |= matches!(label, "REFUSED" | "REGRESSION");
+            // A clear increase on a low-confidence source stays ADVISORY, but
+            // --strict-gate must not let it through.
+            blocked |= matches!(label, "REFUSED" | "REGRESSION")
+                || (label == "ADVISORY"
+                    && decision["beyond_noise"] == true
+                    && decision["delta_pct"].as_f64().is_some_and(|d| d > threshold));
             payload["gate"] = decision;
         }
         reports.push(payload);
@@ -735,6 +740,30 @@ fn cmd_gate_save(result_json: String, out: String) -> i32 {
 }
 
 fn main() {
+    // Rust ignores SIGPIPE, so printing into a closed pipe (`| head`) panics.
+    // Restore the usual Unix behaviour: exit quietly. 13 = SIGPIPE, 0 = SIG_DFL.
+    // Windows has no SIGPIPE: catch the print panic. Exit 1, never 0, so a
+    // cut-off run cannot look like a passing gate.
+    #[cfg(windows)]
+    {
+        let default_hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            let message = info.payload().downcast_ref::<String>();
+            if message.is_some_and(|m| m.starts_with("failed printing to std")) {
+                std::process::exit(1);
+            }
+            default_hook(info);
+        }));
+    }
+    #[cfg(unix)]
+    {
+        extern "C" {
+            fn signal(signum: i32, handler: usize) -> usize;
+        }
+        unsafe {
+            signal(13, 0);
+        }
+    }
     let cli = Cli::parse();
     let code = match cli.command {
         Commands::Agent { args } => {

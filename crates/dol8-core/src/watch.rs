@@ -55,8 +55,16 @@ pub fn sample_once(
     let pid_before = attach.and_then(process_cpu_ticks);
     let mach_before = machine_cpu_times();
 
-    let meas = crate::meter::measure_for(factory(), || std::thread::sleep(window))
-        .map_err(|e| e.to_string())?;
+    // Sampled backends only add up energy on tick(), so tick through the window.
+    let mut meter = crate::meter::Meter::new(factory());
+    meter.begin().map_err(|e| e.to_string())?;
+    meter.tick().map_err(|e| e.to_string())?;
+    let start = std::time::Instant::now();
+    while start.elapsed() < window {
+        std::thread::sleep(meter.interval().min(window.saturating_sub(start.elapsed())));
+        meter.tick().map_err(|e| e.to_string())?;
+    }
+    let meas = meter.end().map_err(|e| e.to_string())?;
 
     let pid_after = attach.and_then(process_cpu_ticks);
     let mach_after = machine_cpu_times();

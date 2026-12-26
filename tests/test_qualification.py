@@ -1,5 +1,6 @@
 """Synthetic contract checks. No electrical measurements are produced here."""
 
+import os
 import json
 import sys
 from pathlib import Path
@@ -12,6 +13,7 @@ from dol8.agent import trace
 from dol8.rapl import RAPLReader, RaplUnavailable
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Linux sysfs names contain ':'")
 def test_incomplete_and_changed_package_inventory(tmp_path):
     zone = tmp_path / "intel-rapl:0"
     zone.mkdir()

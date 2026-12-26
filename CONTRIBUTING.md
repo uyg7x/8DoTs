@@ -61,6 +61,7 @@ Python extension with Maturin.
 ##  Running the Tests
 We rely heavily on `pytest`. Because we mock the Linux `sysfs` and `psutil`
 interfaces, the tests do not require physical energy hardware.
+On Windows, tests that build Linux `sysfs` folder names (which contain `:`) are skipped.
 
 Build both the Rust workspace and the native executable, then run the full
 Python test suite:
