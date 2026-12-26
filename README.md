@@ -97,7 +97,7 @@ chmod +x dol8-linux-amd64 && mv dol8-linux-amd64 dol8
 ./dol8 doctor
 ```
 
-On Windows PowerShell, run `.\dol8-windows-amd64.exe doctor`. The [website guide](https://uyg7x.github.io/8DoTs/#install) covers PATH setup. Read the [macOS limit](#known-limits) before using a Mac.
+On Windows PowerShell, run `.\dol8-windows-amd64.exe doctor`. The [website guide](https://uyg7x.github.io/8DoTs/#install) covers PATH setup. Read the [known limits](#known-limits) first: the RC1 downloads lack recent fixes.
 
 `python -m pip install dol8` installs the older [0.9.1 package](https://pypi.org/project/dol8/0.9.1/), not RC1.
 
@@ -113,7 +113,7 @@ dol8 compare-folders tests/baseline/old_project tests/baseline/new_project --ent
 
 The two folders print the same result, but the new one wastes work on purpose.
 
-![Replay of a recorded run that fails with a 99 percent regression](docs/assets/terminal-demo.svg)
+![Replay of an earlier recorded run that fails with a 99 percent regression](docs/assets/terminal-demo.svg)
 
 | You see | Meaning |
 | --- | --- |
@@ -162,19 +162,16 @@ For coding assistants there is a [skill folder](dol8-skills/README.md). Its inst
 
 ## Tested for real
 
-The RC1 release binaries were downloaded, checksum-verified and run on GitHub-hosted machines on 26 December 2026 ([workflow run](https://github.com/uyg7x/8DoTs/actions/runs/51906781814), [script](tools/real_run.py)). All are **virtual machines**.
+Binaries built from this source were run on GitHub-hosted machines on 26 December 2026 ([workflow run](https://github.com/uyg7x/8DoTs/actions/runs/51936494507), [script](tools/real_run.py)). All are **virtual machines**.
 
 | Check | Linux | Windows | macOS Apple silicon | macOS Intel |
 | --- | --- | --- | --- | --- |
-| `--version`, `doctor` | ✅ | ✅ | ✅ starts | ✅ starts |
-| `run` | ✅ | ✅ | ❌ no result in 180 s | ❌ no result in 180 s |
-| `compare-folders` (2x slower code) | ✅ caught | ✅ caught | ❌ no result | ❌ no result |
-| `gate save` | ✅ | ✅ | not reached | not reached |
-| Strict gate on 2x slower code | ⚠️ advisory only | ⚠️ advisory only | ❌ no result | ❌ no result |
-| `watch` | ⚠️ shows 0 W | ⚠️ shows 0 W | ❌ no result | ❌ no result |
-| `boot-energy` | refused, no counter | refused, no counter | refused, unsupported | refused, unsupported |
-| Python agent reporter | ✅ runs, partial coverage | ✅ runs, partial coverage | ✅ runs, partial coverage | ✅ runs, partial coverage |
-| Python tests | 101 passed, 3 skipped | 95 passed, **5 failed**, 4 skipped | 100 passed, 4 skipped | 100 passed, 4 skipped |
+| Energy source | estimate | estimate | time only | time only |
+| `run` | ✅ | ✅ | ✅ time only | ✅ time only |
+| `compare-folders` (2x slower code) | ✅ caught | ✅ caught | refuses: no energy | refuses: no energy |
+| Strict gate on 2x slower code | ✅ exit 1 | ✅ exit 1 | refuses, exit 1 | refuses, exit 1 |
+| `watch` | ✅ | ✅ | time only | time only |
+| Python tests | 102 passed, 3 skipped | 96 passed, 9 skipped | 101 passed, 4 skipped | 101 passed, 4 skipped |
 
 Not tested: physical machines, hardware energy counters, an external power meter, GPUs, live AI provider calls and third-party coding assistants.
 
