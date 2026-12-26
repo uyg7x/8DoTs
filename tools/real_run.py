@@ -8,10 +8,11 @@ work = Path(tempfile.mkdtemp())
 old, new = root / "tests/baseline/old_project", root / "tests/baseline/new_project"
 demo = work / "demo.py"
 rows = {}
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-def run(name, *args, keep=("[tier", "tier", "energy:", "duration:", "CoV", "GATE", "delta", "gate_action", "reason", "Saved", "rror", "machine:", "[PASS]", "[WARN]", "[SKIP]", "[FAIL]", "ENVIRONMENT", "dol8 ", "passed", "Coverage", "Total", "uptime", "energy_joules")):
+def run(name, *args, cwd=work, keep=("[tier", "tier", "energy:", "duration:", "CoV", "GATE", "delta", "gate_action", "reason", "Saved", "rror", "machine:", "[PASS]", "[WARN]", "[SKIP]", "[FAIL]", "ENVIRONMENT", "dol8 ", "passed", "Coverage", "Total", "FAILED", "uptime", "energy_joules")):
     try:
-        p = subprocess.run(args, cwd=work, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+        p = subprocess.run(args, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
         code, out = p.returncode, p.stdout + p.stderr
     except Exception as e:
         code, out = "not run", str(e)
@@ -33,7 +34,7 @@ run("boot-energy", exe, "boot-energy")
 py = sys.executable
 run("python-agent", py, "-m", "dol8.cli", "agent", "--local-only", "--cpu-only", "--", py, str(root / "busy.py"))
 os.environ["DOL8_BIN"] = exe
-run("pytest", py, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(root / "tests"))
+run("pytest", py, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(root / "tests"), cwd=root)
 
 text = json.dumps(rows, separators=(",", ":"))
 for i in range(0, len(text), 3500):
