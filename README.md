@@ -21,7 +21,7 @@
 
 # 8DoTs
 
-**8DoTs helps you compare the energy, runtime and quality of software workloads.** Its command-line tool, `dol8`, profiles scripts and executables, compares two versions of a project and checks for regressions. The Python agent reporter adds AI usage, task scores and local session history.
+**8DoTs helps you compare the energy, runtime and quality of software workloads.** The project is called **8DoTs** and the command you type is `dol8`. The tool profiles scripts and executables, compares two versions of a project and checks for regressions. The Python agent reporter adds AI usage, task scores and local session history.
 
 Start with `dol8 doctor`. It tells you whether your machine exposes energy counters, a power estimate or timing alone. That distinction matters before you decide which version to ship.
 
@@ -71,6 +71,8 @@ The standalone Rust CLI handles native profiling without a Rust installation. Th
 | Windows · x64 | [dol8-windows-amd64.exe](https://github.com/uyg7x/8DoTs/releases/download/0.10.0-rc.1/dol8-windows-amd64.exe) | Intel or AMD 64-bit Windows |
 
 Follow the [platform installation instructions](https://uyg7x.github.io/8DoTs/#install) to verify the [SHA-256 checksums](https://github.com/uyg7x/8DoTs/releases/download/0.10.0-rc.1/checksums.txt) and put `dol8` on your PATH. Stop if the hash differs. The guide adds the CLI to the current terminal session.
+
+**pip:** `python -m pip install dol8` installs the older [0.9.1 package](https://pypi.org/project/dol8/0.9.1/), not RC1. Its PyPI description was written before publication and still says the package is unpublished.
 
 ### 2. Check your machine
 

@@ -1,4 +1,4 @@
-# Direct DoL8 commands (binary v0.9.1)
+# Direct 8DoTs commands (binary v0.9.1)
 - `dol8 doctor`
 - `dol8 run script.py --runs 10 --warmup 1 --json results.json`
 - `dol8 compare-folders old/ new/ --entry main.py --runs 10 --threshold 5`

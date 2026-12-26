@@ -1,21 +1,21 @@
 ---
 name: dol8-energy
-description: Measure and compare the energy use of code with the DoL8 (8DoTs) CLI. Use when the user asks to check energy, power or efficiency of code, or to prove a new version uses less energy than an old one.
+description: Measure and compare the energy use of code with the 8DoTs (`dol8` command) CLI. Use when the user asks to check energy, power or efficiency of code, or to prove a new version uses less energy than an old one.
 ---
 
-# Measure code energy with DoL8
+# Measure code energy with 8DoTs
 
 Paths below are relative to this skill's folder. Run them from there, or use full paths.
 Use `python` instead of `python3` on Windows.
 
 ## Steps
 1. Check the machine: `python3 scripts/check_energy.py doctor`
-2. If it says DoL8 is missing, tell the user it will download a binary from GitHub.
+2. If it says 8DoTs is missing, tell the user it will download a binary from GitHub.
    After they agree: `python3 scripts/install_dol8.py`
 3. Measure one script: `python3 scripts/check_energy.py /path/script.py`
 4. Compare two versions: `python3 scripts/check_energy.py /path/old /path/new --entry main.py`
 
-DoL8 really runs the code, many times. Read it first. Ask the user before running code
+8DoTs really runs the code, many times. Read it first. Ask the user before running code
 that writes or deletes files, uses the network, sends messages or costs money.
 
 ## Report to the user

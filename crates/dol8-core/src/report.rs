@@ -8,7 +8,7 @@ pub fn terminal(meas: &Measurement, target: &str, tier_confidence: &str, cov_pct
         format!("[{}{}]", "#".repeat(n), ".".repeat(30usize.saturating_sub(n)))
     };
     format!(
-        "DoL8 high-resolution estimates\n\
+        "8DoTs high-resolution estimates\n\
          target: {target}\n\
          tier confidence: {tier_confidence}\n\
          duration: {:.3}s | energy: {:.3}J ({:.8}kWh)\n\

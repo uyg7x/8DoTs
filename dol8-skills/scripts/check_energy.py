@@ -7,7 +7,7 @@ def find_dol8():
     local = install_path()
     exe = str(local) if local.exists() else shutil.which("dol8")
     if not exe:
-        sys.exit("DoL8 is not installed. Run scripts/install_dol8.py first.")
+        sys.exit("8DoTs is not installed. Run scripts/install_dol8.py first.")
     return exe
 
 def main():
@@ -27,7 +27,7 @@ def main():
     else:
         cmd = [exe, "run", a.target, "--runs", str(a.runs), "--json", a.json]
     code = subprocess.run(cmd).returncode
-    print(f"DoL8 exit code: {code}")
+    print(f"8DoTs exit code: {code}")
     sys.exit(code)
 
 if __name__ == "__main__":

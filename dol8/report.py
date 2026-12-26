@@ -41,7 +41,7 @@ def render_terminal(result: Mapping[str, Any]) -> str:
                 name, joules, "#" * filled, "." * (20 - filled), ratio * 100.0
             ))
     lines = [
-        "===== DoL8 REPORT (HIGH-RESOLUTION ESTIMATE) =====",
+        "===== 8DoTs REPORT (HIGH-RESOLUTION ESTIMATE) =====",
         "Target: {}".format(result.get("target", "unknown")),
         "CPU/OS: {} / {}".format(result.get("cpu", "unknown"), result.get("os", platform.platform())),
         "Date: {}".format(result.get("timestamp", datetime.now(timezone.utc).isoformat(timespec="seconds"))),
