@@ -23,7 +23,9 @@ pub fn terminal(meas: &Measurement, target: &str, tier_confidence: &str, cov_pct
         meas.peak_watts,
         bar(meas.peak_watts),
         cov_pct,
-        if cov_pct < 5.0 {
+        if meas.total_joules <= 0.0 {
+            "ENERGY NOT MEASURED"
+        } else if cov_pct < 5.0 {
             "HIGH CONFIDENCE"
         } else {
             "noisy — increase --runs or quiet the machine"

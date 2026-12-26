@@ -190,7 +190,8 @@ pub fn verdict_json(
     };
     let gate_action = if v.gate_action == "fail" {
         "fail"
-    } else if v.is_inconclusive {
+    } else if v.is_inconclusive && v.gate_action != "refuse" {
+        // A refusal (e.g. no energy measured) must never turn into a pass.
         "pass"
     } else {
         &v.gate_action
