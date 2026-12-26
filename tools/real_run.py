@@ -23,7 +23,10 @@ def run(name, *args, cwd=work, keep=("[tier", "tier", "energy:", "duration:", "C
                     p.kill()
                 else:
                     subprocess.run(["sudo", "-n", "pkill", "-9", "powermetrics"])
-                    os.killpg(p.pid, signal.SIGKILL)
+                    try:
+                        os.killpg(p.pid, signal.SIGKILL)
+                    except OSError:
+                        pass
         except Exception as e:
             code = f"not run: {e}"
         log.seek(0)
