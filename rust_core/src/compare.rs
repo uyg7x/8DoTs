@@ -7,8 +7,20 @@ use crate::{RaplError, RaplReader};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
+
+static PERF_OUTPUT_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+fn perf_output_path() -> PathBuf {
+    let sequence = PERF_OUTPUT_COUNTER.fetch_add(1, Ordering::Relaxed);
+    std::env::temp_dir().join(format!(
+        ".dol8_perf_{}_{}.out",
+        std::process::id(),
+        sequence
+    ))
+}
 
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
@@ -123,7 +135,7 @@ fn measure_tier_d_perf(
         return Err(RaplError("perf binary not found; cannot measure Tier D".into()));
     }
 
-    let out_file = std::env::temp_dir().join(".dol8_perf.out");
+    let out_file = perf_output_path();
     let events = "instructions,cache-misses,cycles";
 
     let mut cmd = Command::new("perf");
