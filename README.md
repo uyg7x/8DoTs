@@ -26,6 +26,8 @@
 
 The project is **8DoTs**. The command you type is **`dol8`**.
 
+Listed in the Green Software Foundation's [awesome-green-software](https://github.com/Green-Software-Foundation/awesome-green-software) list, under General Purpose — Energy.
+
 ![Old version used about 13 joules, new version about 26 joules, with the same output](docs/assets/old-vs-new.svg)
 
 ## The problem
