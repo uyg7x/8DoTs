@@ -216,6 +216,8 @@ impl SampledBackend for PowermetricsBackend {
                 "--format",
                 "text",
             ])
+            // No terminal input: it now runs outside the foreground group.
+            .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()?;
