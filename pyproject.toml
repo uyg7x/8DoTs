@@ -5,7 +5,7 @@ build-backend = "maturin"
 [project]
 name = "dol8"
 version = "0.10.0"
-description = "8DoTs (codename DoL8) - hardware-level energy profiler for Python applications"
+description = "8DoTs - energy profiler for software workloads (command: dol8)"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { file = "LICENSE" }

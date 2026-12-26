@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download the pinned DoL8 release, verify SHA-256, install for this user."""
+"""Download the pinned 8DoTs release, verify SHA-256, install for this user."""
 import hashlib, os, platform, sys, tempfile, urllib.request
 from pathlib import Path
 
@@ -26,7 +26,7 @@ def main():
     arch = {"x86_64": "amd64", "amd64": "amd64", "arm64": "arm64", "aarch64": "arm64"}.get(machine)
     asset = ASSETS.get((platform.system(), arch))
     if not asset:
-        sys.exit(f"No DoL8 binary for {platform.system()} {machine}.")
+        sys.exit(f"No 8DoTs binary for {platform.system()} {machine}.")
     sums = dict(reversed(line.split()) for line in get("checksums.txt").decode().splitlines() if line.strip())
     data = get(asset)
     if hashlib.sha256(data).hexdigest() != sums.get(asset):
@@ -35,7 +35,7 @@ def main():
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(data)
     dest.chmod(0o755)
-    print(f"Installed DoL8 {VERSION} to {dest}")
+    print(f"Installed 8DoTs {VERSION} to {dest}")
 
 if __name__ == "__main__":
     main()

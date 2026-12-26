@@ -101,7 +101,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         try:
             result = run_doctor(output_directory=args.output_dir)
         except (OSError, ValueError, RuntimeError) as error:
-            print("DoL8 doctor error: {}".format(error), file=sys.stderr)
+            print("8DoTs doctor error: {}".format(error), file=sys.stderr)
             return 1
         print(result.render())
         return 0 if result.ready else 1
@@ -123,7 +123,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print("\nInterrupted. Partial measurements were retained where available.", file=sys.stderr)
         return 130
     except (RaplUnavailable, OSError, ValueError, RuntimeError) as error:
-        print("DoL8 error: {}".format(error), file=sys.stderr)
+        print("8DoTs error: {}".format(error), file=sys.stderr)
         return 1
     parser.error("unknown command")
     return 1
@@ -149,7 +149,7 @@ def _run_command(args: argparse.Namespace) -> int:
     thermal = ThermalMonitor()
     if not reader.available():
         raise RaplUnavailable(reader.unavailable_reason)
-    print("DoL8 high-resolution estimates")
+    print("8DoTs high-resolution estimates")
     all_results: List[Dict[str, Any]] = []
     all_run_statuses: List[int] = []
     interrupted = False
@@ -495,7 +495,7 @@ def _compare_command(args: argparse.Namespace) -> int:
         raise ValueError("price must be non-negative")
     if args.grid_factor is not None and args.grid_factor < 0:
         raise ValueError("grid-factor must be non-negative")
-    print("DoL8 high-resolution estimates")
+    print("8DoTs high-resolution estimates")
     run_data: Dict[str, List[Dict[str, Any]]] = {args.first: [], args.second: []}
 
     def run_target(target: str) -> Dict[str, Any]:
@@ -600,7 +600,7 @@ def _boot_command(args: argparse.Namespace) -> int:
 
 
 def _gate_save(result_path: str, output_path: str) -> int:
-    """Convert a DoL8 result JSON into a reusable gate baseline."""
+    """Convert a 8DoTs result JSON into a reusable gate baseline."""
     with open(result_path, "r", encoding="utf-8") as source:
         result = json.load(source, object_pairs_hook=unique_keys)
     save_baseline(output_path, result)

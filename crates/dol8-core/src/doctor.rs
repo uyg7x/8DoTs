@@ -43,7 +43,7 @@ pub fn run() -> i32 {
     checks.push(("timing source", "PASS", "Instant is monotonic".into()));
 
     let mut fails = 0;
-    println!("DoL8 environment diagnostics");
+    println!("8DoTs environment diagnostics");
     for (name, status, detail) in &checks {
         if *status == "FAIL" {
             fails += 1;

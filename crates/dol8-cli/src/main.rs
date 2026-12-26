@@ -185,7 +185,7 @@ fn cmd_run(
 ) -> i32 {
     let info = detect::machine_info();
     let (_backend, tier) = detect::best_backend(&info);
-    println!("DoL8 high-resolution estimates");
+    println!("8DoTs high-resolution estimates");
     tier_banner(&tier);
     let check = !no_check_deps;
 
@@ -218,7 +218,7 @@ fn cmd_run(
             if !rep.diagnostics.is_empty() {
                 deps::print_diagnostics(&rep.diagnostics);
                 eprintln!(
-                    "DoL8: dependency preflight failed - the run would die on a missing module. Nothing was measured, no joules wasted."
+                    "8DoTs: dependency preflight failed - the run would die on a missing module. Nothing was measured, no joules wasted."
                 );
                 return 2;
             }
@@ -240,7 +240,7 @@ fn cmd_run(
             match measured {
                 Ok(m) => m,
                 Err(e) => {
-                    eprintln!("DoL8 error: idle baseline failed: {e}");
+                    eprintln!("8DoTs error: idle baseline failed: {e}");
                     return 2;
                 }
             }
@@ -270,7 +270,7 @@ fn cmd_run(
                         }
                     }
                     Err(e) => {
-                        eprintln!("DoL8 error: warmup failed: {e}");
+                        eprintln!("8DoTs error: warmup failed: {e}");
                         return 2;
                     }
                 }
@@ -301,7 +301,7 @@ fn cmd_run(
             ) {
                 Ok(r) => r,
                 Err(e) => {
-                    eprintln!("DoL8 error: {e}");
+                    eprintln!("8DoTs error: {e}");
                     return 2;
                 }
             };
@@ -414,7 +414,7 @@ fn cmd_run(
                 out.push_str(&format!("{},{e:.6}\n", i + 1));
             }
             if let Err(e) = std::fs::write(cp, out) {
-                eprintln!("DoL8 error: write {cp}: {e}");
+                eprintln!("8DoTs error: write {cp}: {e}");
                 return 2;
             }
             println!("Saved: {cp}");
@@ -427,7 +427,7 @@ fn cmd_run(
             serde_json::json!({"schema_version":2,"files":reports,"partial":all_status!=0})
         };
         if let Err(e) = std::fs::write(&jp, serde_json::to_string_pretty(&payload).unwrap()) {
-            eprintln!("DoL8 error: write {jp}: {e}");
+            eprintln!("8DoTs error: write {jp}: {e}");
             return 2;
         }
         println!("Saved: {jp}");
@@ -450,7 +450,7 @@ fn cmd_compare(
 ) -> i32 {
     let info = detect::machine_info();
     let (_backend, tier) = detect::best_backend(&info);
-    println!("DoL8 A/B comparison");
+    println!("8DoTs A/B comparison");
     tier_banner(&tier);
 
     let base_m = match meter::measure_for(rebuild(&info), || {
@@ -458,7 +458,7 @@ fn cmd_compare(
     }) {
         Ok(m) => m,
         Err(e) => {
-            eprintln!("DoL8 error: idle baseline failed: {e}");
+            eprintln!("8DoTs error: idle baseline failed: {e}");
             return 2;
         }
     };
@@ -485,7 +485,7 @@ fn cmd_compare(
     let a = match measure_side(&first) {
         Ok(v) => v,
         Err(e) => {
-            eprintln!("DoL8 error: {e}");
+            eprintln!("8DoTs error: {e}");
             return 2;
         }
     };
@@ -494,7 +494,7 @@ fn cmd_compare(
     let b = match measure_side(&second) {
         Ok(v) => v,
         Err(e) => {
-            eprintln!("DoL8 error: {e}");
+            eprintln!("8DoTs error: {e}");
             return 2;
         }
     };
@@ -517,7 +517,7 @@ fn cmd_compare(
         "measurement": tier,
     });
     if let Err(e) = std::fs::write(&json, serde_json::to_string_pretty(&payload).unwrap()) {
-        eprintln!("DoL8 error: write {json}: {e}");
+        eprintln!("8DoTs error: write {json}: {e}");
         return 2;
     }
     println!("Saved: {json}");
@@ -561,7 +561,7 @@ fn cmd_compare_folders(
         }
         if let Some((side, d)) = invalid {
             eprintln!(
-                "DoL8: {side} side would die on a missing module - comparison refused, no joules wasted."
+                "8DoTs: {side} side would die on a missing module - comparison refused, no joules wasted."
             );
             if let Some(jp) = &json {
                 let cmp = compare::FolderComparison {
@@ -572,7 +572,7 @@ fn cmd_compare_folders(
                 };
                 let v = compare::verdict_json(&cmp, threshold, &min_confidence, tier.confidence);
                 if let Err(e) = std::fs::write(jp, serde_json::to_string_pretty(&v).unwrap()) {
-                    eprintln!("DoL8 error: write {jp}: {e}");
+                    eprintln!("8DoTs error: write {jp}: {e}");
                     return 2;
                 }
                 println!("Saved: {jp}");
@@ -621,7 +621,7 @@ fn cmd_compare_folders(
             );
             if let Some(jp) = json {
                 if let Err(e) = std::fs::write(&jp, serde_json::to_string_pretty(&v).unwrap()) {
-                    eprintln!("DoL8 error: write {jp}: {e}");
+                    eprintln!("8DoTs error: write {jp}: {e}");
                     return 2;
                 }
                 println!("Saved: {jp}");
@@ -633,7 +633,7 @@ fn cmd_compare_folders(
             }
         }
         Err(e) => {
-            eprintln!("DoL8 error: {e}");
+            eprintln!("8DoTs error: {e}");
             2
         }
     }
@@ -642,7 +642,7 @@ fn cmd_compare_folders(
 fn cmd_watch(attach: Option<u32>, out: String, duration: u64) -> i32 {
     let info = detect::machine_info();
     let (_backend, tier) = detect::best_backend(&info);
-    println!("DoL8 live machine energy (Ctrl+C to stop)");
+    println!("8DoTs live machine energy (Ctrl+C to stop)");
     tier_banner(&tier);
     if attach.is_some() && std::env::consts::OS != "linux" {
         println!("[note] --attach CPU-share proration is Linux-only in v0.5; machine energy only");
@@ -664,7 +664,7 @@ fn cmd_watch(attach: Option<u32>, out: String, duration: u64) -> i32 {
                 }));
             }
             Err(e) => {
-                eprintln!("DoL8 error: {e}");
+                eprintln!("8DoTs error: {e}");
                 return 2;
             }
         }
@@ -676,7 +676,7 @@ fn cmd_watch(attach: Option<u32>, out: String, duration: u64) -> i32 {
         "samples": samples_json,
     });
     if let Err(e) = std::fs::write(&out, serde_json::to_string_pretty(&payload).unwrap()) {
-        eprintln!("DoL8 error: write {out}: {e}");
+        eprintln!("8DoTs error: write {out}: {e}");
         return 2;
     }
     println!("Saved: {out}");
@@ -694,14 +694,14 @@ fn cmd_boot_energy(json: String) -> i32 {
             println!("[note] {}", b.notes);
             let payload = gate::boot_energy_json(&b);
             if let Err(e) = std::fs::write(&json, serde_json::to_string_pretty(&payload).unwrap()) {
-                eprintln!("DoL8 error: write {json}: {e}");
+                eprintln!("8DoTs error: write {json}: {e}");
                 return 2;
             }
             println!("Saved: {json}");
             0
         }
         Err(reason) => {
-            eprintln!("DoL8: {reason}");
+            eprintln!("8DoTs: {reason}");
             2
         }
     }
@@ -711,14 +711,14 @@ fn cmd_gate_save(result_json: String, out: String) -> i32 {
     let text = match std::fs::read_to_string(&result_json) {
         Ok(t) => t,
         Err(e) => {
-            eprintln!("DoL8 error: read {result_json}: {e}");
+            eprintln!("8DoTs error: read {result_json}: {e}");
             return 2;
         }
     };
     let value: serde_json::Value = match serde_json::from_str(&text) {
         Ok(v) => v,
         Err(e) => {
-            eprintln!("DoL8 error: parse {result_json}: {e}");
+            eprintln!("8DoTs error: parse {result_json}: {e}");
             return 2;
         }
     };
@@ -728,7 +728,7 @@ fn cmd_gate_save(result_json: String, out: String) -> i32 {
             0
         }
         Err(e) => {
-            eprintln!("DoL8 error: {e}");
+            eprintln!("8DoTs error: {e}");
             2
         }
     }

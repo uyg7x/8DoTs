@@ -292,7 +292,7 @@ def _enable_child_subreaper() -> bool:
 
 
 def map_exit(run_result: Optional[RunResult], interrupted: bool = False) -> int:
-    """Map a run outcome to DoL8's documented CLI exit status."""
+    """Map a run outcome to 8DoTs's documented CLI exit status."""
     if interrupted or (run_result is not None and run_result.returncode == 130):
         return 130
     if run_result is None:

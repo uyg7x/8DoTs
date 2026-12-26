@@ -39,7 +39,7 @@ class DoctorResult:
 
     def render(self) -> str:
         """Format checks and the final readiness line for terminal output."""
-        lines = ["DoL8 environment diagnostics"]
+        lines = ["8DoTs environment diagnostics"]
         lines.extend("[{}] {}: {}".format(check.status, check.name, check.detail) for check in self.checks)
         lines.append(
             "ENVIRONMENT: READY" if self.ready

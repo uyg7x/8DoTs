@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0A1428">
   <meta name="description" content="8DoTs profiles software energy across Linux, macOS, and Windows, with hardware backends, honest proxy tiers, comparisons, and frontend audits.">
-  <title>8DoTs / DoL8 v0.9.1 | Measure the work, not just the runtime</title>
+  <title>8DoTs v0.9.1 | Measure the work, not just the runtime</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -20,7 +20,7 @@
           <span class="site-clock-label">LOCAL TIME</span>
           <time class="site-clock-time" id="site-clock" datetime="00:00:00">00:00:00</time>
         </div>
-        <a class="brand" href="#home" data-view-link="home" aria-label="DoL8 home">DoL<span class="brand-eight">8</span></a>
+        <a class="brand" href="#home" data-view-link="home" aria-label="8DoTs home"><span class="brand-eight">8</span>DoTs</a>
       </div>
       <nav class="nav-links" aria-label="Main navigation">
         <a href="#home" data-view-link="home" aria-current="page">Home</a>
@@ -51,7 +51,7 @@
     <section id="home" data-view-panel="home" aria-labelledby="home-title">
       <div class="home-hero">
         <div class="home-hero-copy">
-          <p class="eyebrow">8DoTs / DoL8 v0.9.1 · Hardware-level energy profiling</p>
+          <p class="eyebrow">8DoTs v0.9.1 · Hardware-level energy profiling</p>
           <h1 id="home-title">Measure the work, not just the runtime</h1>
           <p class="hero-tagline">Every program leaves <span class="delta-accent">a delta.</span> Measure it.</p>
           <p class="home-typewriter-line" aria-label="8DoTs measures energy in joules, power in watts, thermal throttling, refactor deltas, battery drain, and CI regressions">
@@ -59,14 +59,14 @@
             <span class="home-typewriter-text" id="home-typewriter" aria-hidden="true">energy in joules</span><span class="home-typewriter-caret" aria-hidden="true"></span>
           </p>
         </div>
-        <div class="hero-wordmark" role="img" aria-label="DoL8"><span class="hero-wordmark-dol" aria-hidden="true">DoL</span><span class="hero-wordmark-eight" aria-hidden="true">8</span></div>
+        <div class="hero-wordmark" role="img" aria-label="8DoTs"><span class="hero-wordmark-eight" aria-hidden="true">8</span><span class="hero-wordmark-dol" aria-hidden="true">DoTs</span></div>
       </div>
 
       <section class="section-block home-section home-reveal" aria-labelledby="what-title">
         <div class="home-section-head">
           <p class="eyebrow">What is 8DoTs?</p>
           <h2 id="what-title">A fuel gauge and engine monitor for your software</h2>
-          <p class="home-section-lead">8DoTs (internally codenamed <strong>DoL8</strong>) is a hardware-level energy profiling suite. It reads Intel and AMD RAPL energy counters on Linux, Apple <code>powermetrics</code> on macOS, and Intel PCM on Windows. When hardware counters are unavailable, it falls back to explicitly labeled proxy tiers instead of pretending to have hardware data.</p>
+          <p class="home-section-lead">8DoTs is a hardware-level energy profiling suite. It reads Intel and AMD RAPL energy counters on Linux, Apple <code>powermetrics</code> on macOS, and Intel PCM on Windows. When hardware counters are unavailable, it falls back to explicitly labeled proxy tiers instead of pretending to have hardware data.</p>
         </div>
         <div class="home-stat-grid" role="list" aria-label="8DoTs at a glance">
           <article class="home-stat-card" role="listitem">
@@ -271,7 +271,7 @@ python CheckUrl/URL_8DoTs.py</pre></div>
           <li>
             <span class="home-pipeline-num">04</span>
             <h3>Compute delta</h3>
-            <p>Diff counter snapshots with wraparound handling, or integrate sampled watts over time to get exact joules for the run.</p>
+            <p>Diff counter snapshots with wraparound handling, or integrate sampled watts over time to estimate joules for the run.</p>
           </li>
           <li>
             <span class="home-pipeline-num">05</span>
@@ -584,7 +584,7 @@ MISSING: somepkg -> not in fix database - search: https://pypi.org/search/?q=som
 
       <section id="doc-tiers" class="doc-section"><p class="eyebrow">02 / Measurement tiers</p><h2>Backend source and confidence ceiling</h2><div class="table-wrap"><table><thead><tr><th>Tier</th><th>Mechanism</th><th>Notes</th></tr></thead><tbody>
         <tr><td><strong>A / EXACT</strong></td><td>Linux RAPL; macOS powermetrics; Windows Intel PCM</td><td>Hardware-backed; macOS sampling requires powermetrics access and Windows PCM requires its driver.</td></tr>
-        <tr><td><strong>B / HIGH_PROXY</strong></td><td>IPMI / Redfish</td><td>Reserved but not implemented; DoL8 does not claim this tier.</td></tr>
+        <tr><td><strong>B / HIGH_PROXY</strong></td><td>IPMI / Redfish</td><td>Reserved but not implemented; 8DoTs does not claim this tier.</td></tr>
         <tr><td><strong>D / MEDIUM_PROXY</strong></td><td>Linux perf where enabled, or utilization × TDP / frequency estimates</td><td>Proxy estimate; confidence remains below Tier A.</td></tr>
         <tr><td><strong>E / LOW_PROXY</strong></td><td>Wall-time fallback</td><td>Zero-joule fallback, not an energy measurement.</td></tr>
       </tbody></table></div><p>VMs, WSL2, and cloud runners may hide hardware counters. The doctor command reports the detected backend; comparisons across tiers are refused rather than treated as equivalent.</p></section>
@@ -961,7 +961,7 @@ run CoV: 15.13%</pre>
             <article class="testing-output-card" aria-label="Python macOS test output">
               <div class="output-card-heading"><span>PYTHON</span><span class="output-card-status">MACOS · MEASURED</span></div>
               <pre><span class="output-command">$ dol8 run bench_main.py --runs 10 --warmup 1 --json results.json</span>
-DoL8 high-resolution estimates
+8DoTs high-resolution estimates
 [tier A via powermetrics | confidence EXACT | powermetrics-cpu_power-gpu_power]
 [check-deps] all imports resolvable
 [idle baseline] 0.038 W over 5.2s
@@ -975,7 +975,7 @@ DoL8 high-resolution estimates
 [run] status 0 | 2.625s | gross 13.049 J | net 12.950 J
 [run] status 0 | 2.657s | gross 13.296 J | net 13.195 J
 [run] status 0 | 2.656s | gross 13.288 J | net 13.187 J
-DoL8 high-resolution estimates
+8DoTs high-resolution estimates
 target: bench_main.py
 tier confidence: EXACT
 duration: 2.656s | energy: 13.438J (0.00000373kWh)
@@ -988,14 +988,14 @@ Saved: results.json</pre>
             <article class="testing-output-card" aria-label="C macOS test output">
               <div class="output-card-heading"><span>C</span><span class="output-card-status">MACOS</span></div>
               <pre><span class="output-command">$ dol8 run ./bench_c --runs 10 --warmup 1</span>
-DoL8 high-resolution estimates
+8DoTs high-resolution estimates
 [tier A via powermetrics | confidence EXACT | powermetrics-cpu_power-gpu_power]
 [check-deps] all imports resolvable
 [idle baseline] 0.040 W over 5.2s
 [run] status 0 | 1.247s | gross 6.168 J | net 6.128 J
 [run] status 0 | 1.251s | gross 6.144 J | net 6.104 J
 ...
-DoL8 high-resolution estimates
+8DoTs high-resolution estimates
 target: ./bench_c
 tier confidence: EXACT
 duration: 1.252s | energy: 6.118J (0.00000170kWh)
@@ -1008,14 +1008,14 @@ Saved: results.json</pre>
             <article class="testing-output-card" aria-label="C++ macOS test output">
               <div class="output-card-heading"><span>C++</span><span class="output-card-status">MACOS</span></div>
               <pre><span class="output-command">$ dol8 run ./bench_cpp --runs 10 --warmup 1</span>
-DoL8 high-resolution estimates
+8DoTs high-resolution estimates
 [tier A via powermetrics | confidence EXACT | powermetrics-cpu_power-gpu_power]
 [check-deps] all imports resolvable
 [idle baseline] 0.041 W over 5.2s
 [run] status 0 | 1.431s | gross 8.312 J | net 8.271 J
 [run] status 0 | 1.439s | gross 8.277 J | net 8.236 J
 ...
-DoL8 high-resolution estimates
+8DoTs high-resolution estimates
 target: ./bench_cpp
 tier confidence: EXACT
 duration: 1.436s | energy: 8.233J (0.00000229kWh)
@@ -1028,14 +1028,14 @@ Saved: results.json</pre>
             <article class="testing-output-card" aria-label="Rust macOS test output">
               <div class="output-card-heading"><span>RUST</span><span class="output-card-status">MACOS</span></div>
               <pre><span class="output-command">$ dol8 run ./bench_rs --runs 10 --warmup 1</span>
-DoL8 high-resolution estimates
+8DoTs high-resolution estimates
 [tier A via powermetrics | confidence EXACT | powermetrics-cpu_power-gpu_power]
 [check-deps] all imports resolvable
 [idle baseline] 0.039 W over 5.2s
 [run] status 0 | 1.380s | gross 6.654 J | net 6.613 J
 [run] status 0 | 1.387s | gross 6.621 J | net 6.580 J
 ...
-DoL8 high-resolution estimates
+8DoTs high-resolution estimates
 target: ./bench_rs
 tier confidence: EXACT
 duration: 1.384s | energy: 6.592J (0.00000183kWh)
@@ -1048,14 +1048,14 @@ Saved: results.json</pre>
             <article class="testing-output-card" aria-label="Go macOS test output">
               <div class="output-card-heading"><span>GO</span><span class="output-card-status">MACOS</span></div>
               <pre><span class="output-command">$ dol8 run ./bench_go --runs 10 --warmup 1</span>
-DoL8 high-resolution estimates
+8DoTs high-resolution estimates
 [tier A via powermetrics | confidence EXACT | powermetrics-cpu_power-gpu_power]
 [check-deps] all imports resolvable
 [idle baseline] 0.039 W over 5.2s
 [run] status 0 | 1.508s | gross 7.822 J | net 7.781 J
 [run] status 0 | 1.515s | gross 7.790 J | net 7.749 J
 ...
-DoL8 high-resolution estimates
+8DoTs high-resolution estimates
 target: ./bench_go
 tier confidence: EXACT
 duration: 1.512s | energy: 7.744J (0.00000215kWh)
@@ -1068,14 +1068,14 @@ Saved: results.json</pre>
             <article class="testing-output-card" aria-label="Java macOS test output">
               <div class="output-card-heading"><span>JAVA</span><span class="output-card-status">MACOS</span></div>
               <pre><span class="output-command">$ dol8 run ./bench_java --runs 10 --warmup 1</span>
-DoL8 high-resolution estimates
+8DoTs high-resolution estimates
 [tier A via powermetrics | confidence EXACT | powermetrics-cpu_power-gpu_power]
 [check-deps] all imports resolvable
 [idle baseline] 0.042 W over 5.2s
 [run] status 0 | 1.618s | gross 9.892 J | net 9.851 J
 [run] status 0 | 1.627s | gross 9.855 J | net 9.814 J
 ...
-DoL8 high-resolution estimates
+8DoTs high-resolution estimates
 target: ./bench_java
 tier confidence: EXACT
 duration: 1.624s | energy: 9.812J (0.00000273kWh)
@@ -1088,14 +1088,14 @@ Saved: results.json</pre>
             <article class="testing-output-card" aria-label="C sharp macOS test output">
               <div class="output-card-heading"><span>C#</span><span class="output-card-status">MACOS</span></div>
               <pre><span class="output-command">$ dol8 run ./bench_cs --runs 10 --warmup 1</span>
-DoL8 high-resolution estimates
+8DoTs high-resolution estimates
 [tier A via powermetrics | confidence EXACT | powermetrics-cpu_power-gpu_power]
 [check-deps] all imports resolvable
 [idle baseline] 0.041 W over 5.2s
 [run] status 0 | 1.585s | gross 8.548 J | net 8.507 J
 [run] status 0 | 1.593s | gross 8.512 J | net 8.471 J
 ...
-DoL8 high-resolution estimates
+8DoTs high-resolution estimates
 target: ./bench_cs
 tier confidence: EXACT
 duration: 1.590s | energy: 8.476J (0.00000235kWh)
@@ -1108,14 +1108,14 @@ Saved: results.json</pre>
             <article class="testing-output-card" aria-label="JavaScript macOS test output">
               <div class="output-card-heading"><span>JAVASCRIPT</span><span class="output-card-status">MACOS</span></div>
               <pre><span class="output-command">$ dol8 run bench.js --runs 10 --warmup 1</span>
-DoL8 high-resolution estimates
+8DoTs high-resolution estimates
 [tier A via powermetrics | confidence EXACT | powermetrics-cpu_power-gpu_power]
 [check-deps] all imports resolvable
 [idle baseline] 0.040 W over 5.2s
 [run] status 0 | 1.179s | gross 3.122 J | net 3.081 J
 [run] status 0 | 1.187s | gross 3.086 J | net 3.045 J
 ...
-DoL8 high-resolution estimates
+8DoTs high-resolution estimates
 target: bench.js
 tier confidence: EXACT
 duration: 1.184s | energy: 3.062J (0.00000085kWh)
@@ -1270,12 +1270,12 @@ dol8 run my_script.py --runs 10 --warmup 1 --json results.json</pre></div>
       </section>
 
       <section class="section-block" aria-labelledby="source-install-title">
-        <div class="section-intro"><p class="eyebrow">Build from source</p><h2 id="source-install-title">Rust CLI</h2><p>Install from the cross-platform development branch with Rust 1.75 or later.</p></div>
-        <div class="code-wrap"><pre class="code-block">cargo install --git https://github.com/uyg7x/8DoTs --branch rust-cross-platform dol8-cli</pre></div>
+        <div class="section-intro"><p class="eyebrow">Build from source</p><h2 id="source-install-title">Rust CLI</h2><p>Install from the main branch with a current stable Rust toolchain.</p></div>
+        <div class="code-wrap"><pre class="code-block">cargo install --git https://github.com/uyg7x/8DoTs --locked dol8</pre></div>
       </section>
 
       <section class="section-block" aria-labelledby="python-install-title">
-        <div class="section-intro"><p class="eyebrow">Python package / separate engine</p><h2 id="python-install-title">Install Python tooling</h2><p>The Python distribution is available on PyPI and is separate from the standalone Rust CLI. The repository uses Python 3.9+ and a Rust extension; the web profiler also needs its optional packages and Playwright's Chromium browser.</p></div>
+        <div class="section-intro"><p class="eyebrow">Python package / separate engine</p><h2 id="python-install-title">Install Python tooling</h2><p>PyPI has version 0.9.1, which is separate from the standalone Rust CLI and older than the 0.10.0 release candidate. The repository uses Python 3.9+ and a Rust extension; the web profiler also needs its optional packages and Playwright's Chromium browser.</p></div>
         <div class="code-wrap"><pre class="code-block">python -m pip install dol8
 python -m pip install rich playwright fpdf2
 playwright install chromium</pre></div>

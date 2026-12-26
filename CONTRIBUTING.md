@@ -1,4 +1,4 @@
-# Contributing to 8DoTs (DoL8)
+# Contributing to 8DoTs
 
 First off, thank you for considering contributing to 8DoTs!  
 Making energy consumption visible in software development is a massive challenge, and we need all the help we can get. Whether you're fixing a typo, optimizing a polling thread, or adding a new feature, your help is highly valued.
