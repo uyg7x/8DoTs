@@ -1,5 +1,5 @@
 """Run every dol8 command for real and record exit codes. Usage: python tools/real_run.py BINARY LABEL"""
-import json, os, shutil, subprocess, sys, tempfile
+import json, os, shutil, signal, subprocess, sys, tempfile
 from pathlib import Path
 
 exe, label = os.path.abspath(sys.argv[1]), sys.argv[2]
@@ -11,11 +11,23 @@ rows = {}
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 def run(name, *args, cwd=work, keep=("[tier", "tier", "energy:", "duration:", "CoV", "GATE", "delta", "gate_action", "reason", "Saved", "rror", "machine:", "[PASS]", "[WARN]", "[SKIP]", "[FAIL]", "ENVIRONMENT", "dol8 ", "passed", "Coverage", "Total", "FAILED", "uptime", "energy_joules")):
-    try:
-        p = subprocess.run(args, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
-        code, out = p.returncode, p.stdout + p.stderr
-    except Exception as e:
-        code, out = "not run", str(e)
+    with tempfile.TemporaryFile() as log:
+        try:
+            p = subprocess.Popen(args, cwd=cwd, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                                 start_new_session=os.name != "nt")
+            try:
+                code = p.wait(timeout=180)
+            except subprocess.TimeoutExpired:
+                code = "hung, stopped after 180 s"
+                if os.name == "nt":
+                    p.kill()
+                else:
+                    subprocess.run(["sudo", "-n", "pkill", "-9", "powermetrics"])
+                    os.killpg(p.pid, signal.SIGKILL)
+        except Exception as e:
+            code = f"not run: {e}"
+        log.seek(0)
+        out = log.read().decode("utf-8", "replace")
     print(f"\n===== {name} (exit {code}) =====\n{out}", flush=True)
     lines = [l.strip() for l in out.splitlines() if any(k in l for k in keep) and "[target-out]" not in l]
     rows[name] = {"exit": code, "out": [l[:150] for l in lines[-6:]] or out.strip().splitlines()[-3:]}

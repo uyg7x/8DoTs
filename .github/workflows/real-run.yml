@@ -17,6 +17,7 @@ jobs:
           - { os: macos-15-intel, asset: dol8-macos-amd64 }
           - { os: windows-latest, asset: dol8-windows-amd64.exe }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
