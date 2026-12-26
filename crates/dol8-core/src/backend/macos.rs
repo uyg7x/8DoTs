@@ -175,6 +175,17 @@ fn parse_w_or_mw(s: &str) -> f64 {
     parse_mw(s)
 }
 
+fn wait_up_to(limit: Duration, mut done: impl FnMut() -> bool) -> bool {
+    let start = std::time::Instant::now();
+    while !done() {
+        if start.elapsed() >= limit {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    true
+}
+
 impl SampledBackend for PowermetricsBackend {
     fn name(&self) -> &'static str {
         "powermetrics"
@@ -184,7 +195,12 @@ impl SampledBackend for PowermetricsBackend {
     }
 
     fn start_sampling(&mut self) -> Result<(), BackendError> {
-        let mut child = Command::new("sudo")
+        let mut command = Command::new("sudo");
+        // Its own process group: sudo does not forward signals that come from
+        // the command's process group, and we need it to stop powermetrics.
+        #[cfg(unix)]
+        std::os::unix::process::CommandExt::process_group(&mut command, 0);
+        let mut child = command
             .args([
                 "-n",
                 "powermetrics",
@@ -258,11 +274,22 @@ impl SampledBackend for PowermetricsBackend {
             std::thread::sleep(Duration::from_millis(300));
         }
         if let Some(mut c) = self.child.take() {
-            let _ = c.kill();
-            let _ = c.wait();
+            // SIGTERM, which sudo forwards. SIGKILL would end only sudo and
+            // leave powermetrics running with our pipe open.
+            #[cfg(target_os = "macos")]
+            unsafe {
+                libc::kill(c.id() as libc::pid_t, libc::SIGTERM);
+            }
+            if !wait_up_to(Duration::from_secs(3), || !matches!(c.try_wait(), Ok(None))) {
+                let _ = c.kill();
+                let _ = c.wait();
+            }
         }
         if let Some(h) = self.reader.take() {
-            let _ = h.join();
+            // Never block forever on the pipe; an unfinished reader is detached.
+            if wait_up_to(Duration::from_secs(2), || h.is_finished()) {
+                let _ = h.join();
+            }
         }
         let saw_samples = self.state.lock().map(|s| s.saw_samples).unwrap_or(true);
         if !saw_samples {

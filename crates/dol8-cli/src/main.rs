@@ -404,7 +404,12 @@ fn cmd_run(
             let decision = gate::decide(&payload, bases, threshold);
             let label = decision["verdict"].as_str().unwrap_or("REFUSED");
             println!("ENERGY GATE {script}: {label} ({})", decision["reason"]);
-            blocked |= matches!(label, "REFUSED" | "REGRESSION");
+            // A clear increase on a low-confidence source stays ADVISORY, but
+            // --strict-gate must not let it through.
+            blocked |= matches!(label, "REFUSED" | "REGRESSION")
+                || (label == "ADVISORY"
+                    && decision["beyond_noise"] == true
+                    && decision["delta_pct"].as_f64().is_some_and(|d| d > threshold));
             payload["gate"] = decision;
         }
         reports.push(payload);

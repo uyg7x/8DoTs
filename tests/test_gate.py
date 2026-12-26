@@ -225,3 +225,21 @@ def test_rust_retained_values_and_traces(tmp_path):
     row["traces"][0]["returncode"] = 2
     with pytest.raises(ValueError):
         save_baseline(path, row)
+
+
+def test_strict_gate_blocks_a_clear_low_confidence_increase(run, tmp_path, monkeypatch):
+    # Low-confidence sources stay ADVISORY; only --strict-gate turns a clear
+    # increase into a failing exit code.
+    real = cli.record
+    monkeypatch.setattr(cli, "record", lambda item: dict(real(item), source_confidence="LOW"))
+    _, report = run([10, 10])
+    path = tmp_path / "baseline"
+    save_baseline(path, report)
+    for values, mode, expected in [
+        ([20, 20], [], 0),
+        ([20, 20], ["--strict-gate"], 1),
+        ([10, 10], ["--strict-gate"], 0),
+    ]:
+        code, result = run(values, "--gate-baseline", str(path), *mode)
+        assert result["gate"]["verdict"] == "ADVISORY"
+        assert code == expected
