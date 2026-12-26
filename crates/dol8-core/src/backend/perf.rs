@@ -3,6 +3,18 @@ use super::{BackendError, Confidence, CounterBackend};
 use std::collections::BTreeMap;
 use std::fs;
 use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static PERF_OUTPUT_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+fn perf_output_path() -> std::path::PathBuf {
+    let sequence = PERF_OUTPUT_COUNTER.fetch_add(1, Ordering::Relaxed);
+    std::env::temp_dir().join(format!(
+        ".dol8_perf_{}_{}.out",
+        std::process::id(),
+        sequence
+    ))
+}
 
 pub struct PerfProxyBackend;
 
@@ -29,7 +41,7 @@ pub fn run_perf_proxy(
     timeout: u64,
 ) -> Result<f64, BackendError> {
     let _ = timeout;
-    let out = std::env::temp_dir().join(".dol8_perf.out");
+    let out = perf_output_path();
     let status = Command::new("perf")
         .args(["stat", "-e", "instructions,cache-misses,cycles", "-x", ",", "-o"])
         .arg(&out)
@@ -100,5 +112,23 @@ impl CounterBackend for PerfProxyBackend {
         _: &BTreeMap<String, u64>,
     ) -> Result<f64, BackendError> {
         Err(BackendError::Unavailable("see run_perf_proxy".into()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::perf_output_path;
+
+    #[test]
+    fn perf_output_paths_are_unique() {
+        let first = perf_output_path();
+        let second = perf_output_path();
+
+        assert_ne!(first, second);
+        assert!(first
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .contains(&std::process::id().to_string()));
     }
 }
