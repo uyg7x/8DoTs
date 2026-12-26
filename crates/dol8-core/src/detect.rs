@@ -247,6 +247,10 @@ pub fn best_backend(info: &MachineInfo) -> (Backend, TierInfo) {
     }
     #[cfg(target_os = "macos")]
     {
+        // powermetrics returns no power samples in a virtual machine.
+        if info.is_vm {
+            return wall_tier(info, "virtual Mac, no power sensors");
+        }
         if let Ok(b) = backend::macos::probe() {
             return (
                 Backend::Sampled(Box::new(b)),
