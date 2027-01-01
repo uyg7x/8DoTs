@@ -1,0 +1,330 @@
+name: '8DoTs Energy Gate'
+description: 'Measure CPU energy with dol8, cache a runner- and tier-scoped baseline, and fail pull requests that regress beyond the threshold.'
+author: 'uyg7x'
+branding:
+  icon: 'zap'
+  color: 'green'
+
+inputs:
+  target:
+    description: 'Script or executable to measure with `dol8 run`'
+    required: true
+  runs:
+    description: 'Minimum number of measured runs'
+    required: false
+    default: '10'
+  threshold:
+    description: 'Regression threshold in percent'
+    required: false
+    default: '5'
+  baseline-path:
+    description: 'Path to the cached baseline JSON in the workspace'
+    required: false
+    default: '.dol8/baseline.json'
+  baseline-key:
+    description: 'Optional baseline key prefix. Runner CPU identity, measurement tier, and max-age bucket are always appended.'
+    required: false
+    default: ''
+  baseline-max-age-days:
+    description: 'Maximum age (days) of a reused baseline; older caches are ignored'
+    required: false
+    default: '7'
+  save-baseline:
+    description: 'Force saving/updating the baseline instead of gating. The default branch also saves automatically.'
+    required: false
+    default: 'false'
+  strict:
+    description: 'Treat cross-tier refusal (exit 3) as a hard failure instead of a warning'
+    required: false
+    default: 'false'
+  target-cov:
+    description: 'Optional sequential-statistics target: keep running until CoV <= this percent (requires runs >= 3)'
+    required: false
+    default: ''
+  max-runs:
+    description: 'Maximum runs when target-cov is set'
+    required: false
+    default: ''
+  version:
+    description: 'Release tag of dol8 to download, or "source" to build from this action checkout'
+    required: false
+    default: 'latest'
+  result-path:
+    description: 'Where to write the measurement JSON'
+    required: false
+    default: 'dol8-results.json'
+
+outputs:
+  result-json:
+    description: 'Path to the measurement result JSON'
+    value: ${{ steps.measure.outputs.result-path }}
+  gate-action:
+    description: 'pass | fail | refuse | advisory | baseline-saved | no-baseline | error'
+    value: ${{ steps.measure.outputs.gate-action }}
+  baseline-saved:
+    description: 'Whether this run saved a new baseline'
+    value: ${{ steps.measure.outputs.baseline-saved }}
+
+runs:
+  using: 'composite'
+  steps:
+    - id: install
+      shell: bash
+      env:
+        DOL8_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        bin_dir="$RUNNER_TEMP/dol8-bin"
+        mkdir -p "$bin_dir"
+        if [ "$DOL8_VERSION" = "source" ]; then
+          cargo build --release --manifest-path "$GITHUB_ACTION_PATH/Cargo.toml" --bin dol8
+          case "$RUNNER_OS" in
+            Windows) src="$GITHUB_ACTION_PATH/target/release/dol8.exe" ;;
+            *)       src="$GITHUB_ACTION_PATH/target/release/dol8" ;;
+          esac
+        else
+          case "$RUNNER_OS-$RUNNER_ARCH" in
+            Linux-X64)   asset="dol8-linux-amd64" ;;
+            macOS-ARM64) asset="dol8-macos-arm64" ;;
+            macOS-X64)   asset="dol8-macos-amd64" ;;
+            Windows-X64) asset="dol8-windows-amd64.exe" ;;
+            *)
+              echo "::error::unsupported runner ${RUNNER_OS}-${RUNNER_ARCH}"
+              exit 1
+              ;;
+          esac
+          if [ "$DOL8_VERSION" = "latest" ]; then
+            tag=$(curl -fsSL "https://api.github.com/repos/uyg7x/8DoTs/releases?per_page=1" \
+              | grep -m1 '"tag_name"' \
+              | sed 's/.*"tag_name": *"\([^"]*\)".*/\1/')
+          else
+            tag="$DOL8_VERSION"
+          fi
+          [ -n "$tag" ] || { echo "::error::could not determine the latest dol8 release tag"; exit 1; }
+          base="https://github.com/uyg7x/8DoTs/releases/download/$tag"
+          tmp="$RUNNER_TEMP/dol8-download"
+          rm -rf "$tmp" && mkdir -p "$tmp"
+          curl -fsSL "$base/$asset" -o "$tmp/$asset"
+          curl -fsSL "$base/checksums.txt" -o "$tmp/checksums.txt"
+
+          expected=$(awk -v a="$asset" '$2==a {print tolower($1); exit}' "$tmp/checksums.txt")
+          if command -v sha256sum >/dev/null 2>&1; then
+            actual=$(sha256sum "$tmp/$asset" | awk '{print tolower($1)}')
+          else
+            actual=$(shasum -a 256 "$tmp/$asset" | awk '{print tolower($1)}')
+          fi
+          [ -n "$expected" ] || { echo "::error::checksums.txt has no entry for $asset"; exit 1; }
+          [ "$expected" = "$actual" ] || { echo "::error::SHA-256 mismatch for $asset"; exit 1; }
+
+          # Same-source checksums only prove the download was not corrupted.
+          # Prefer a pinned digest from this Action's reviewed manifest; if
+          # absent, require a GitHub-signed build provenance attestation.
+          ver="${tag#v}"
+          pinned=""
+          if [ -f "$GITHUB_ACTION_PATH/action-checksums.txt" ]; then
+            pinned=$(awk -v v="$ver" -v a="$asset" '$1==v && $2==a {print tolower($3); exit}' "$GITHUB_ACTION_PATH/action-checksums.txt" 2>/dev/null || true)
+          fi
+          if [ -n "$pinned" ]; then
+            [ "$pinned" = "$actual" ] || { echo "::error::sha256 for $tag/$asset does not match the pinned digest in action-checksums.txt"; exit 1; }
+            echo "Verified $asset against pinned checksum for $ver"
+          else
+            command -v gh >/dev/null 2>&1 || {
+              echo "::error::no pinned checksum for $ver/$asset and gh is unavailable for provenance verification; add $ver $asset <sha256> to action-checksums.txt"
+              exit 1
+            }
+            gh attestation verify "$tmp/$asset" --repo uyg7x/8DoTs || {
+              echo "::error::build provenance verification failed for $ver/$asset"
+              exit 1
+            }
+            echo "Verified $asset build provenance for $ver (no pinned digest yet)"
+          fi
+
+          dest="$bin_dir/dol8"
+          if [ "$RUNNER_OS" = "Windows" ]; then dest="$bin_dir/dol8.exe"; fi
+          cp "$tmp/$asset" "$dest"
+          src="$dest"
+        fi
+        chmod +x "$src" 2>/dev/null || true
+        echo "bin=$src" >> "$GITHUB_OUTPUT"
+
+    - id: prep
+      shell: bash
+      env:
+        DOL8: ${{ steps.install.outputs.bin }}
+        BASELINE_KEY_IN: ${{ inputs.baseline-key }}
+        MAX_AGE_DAYS_IN: ${{ inputs.baseline-max-age-days }}
+        TARGET_IN: ${{ inputs.target }}
+      run: |
+        set -euo pipefail
+        hash_text() {
+          if command -v sha256sum >/dev/null 2>&1; then
+            printf '%s' "$1" | sha256sum | awk '{print substr($1,1,16)}'
+          else
+            printf '%s' "$1" | shasum -a 256 | awk '{print substr($1,1,16)}'
+          fi
+        }
+        cpu_raw=""
+        case "$RUNNER_OS" in
+          Linux)
+            if [ -r /proc/cpuinfo ]; then
+              cpu_raw=$(awk -F: '/^model name/ {sub(/^[ \t]+/,"",$2); print $2; exit}' /proc/cpuinfo)
+            fi
+            ;;
+          macOS)
+            cpu_raw="$(sysctl -n machdep.cpu.brand_string 2>/dev/null || true)|$(sysctl -n hw.model 2>/dev/null || true)"
+            ;;
+          Windows)
+            cpu_raw=$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_Processor | Select-Object -First 1 -ExpandProperty Name)" 2>/dev/null | tr -d '\r' || true)
+            ;;
+        esac
+        [ -n "$cpu_raw" ] || cpu_raw="unknown-cpu-${RUNNER_OS}-${RUNNER_ARCH}"
+        cpu_slug=$(printf '%s' "$cpu_raw" | tr '[:upper:]' '[:lower:]' | tr -cd '[:alnum:]' | cut -c1-24)
+        cpu_id="${cpu_slug:-cpu}-$(hash_text "$cpu_raw")"
+
+        doctor_out=$("$DOL8" doctor 2>&1 || true)
+        tier_line=$(printf '%s\n' "$doctor_out" | grep -m1 'energy backend:' || true)
+        tier_slug=$(printf '%s' "${tier_line:-unknown-tier}" | tr '[:upper:]' '[:lower:]' | tr -cd '[:alnum:]' | cut -c1-40)
+        [ -n "$tier_slug" ] || tier_slug="unknown-tier"
+
+        target_slug=$(printf '%s' "$TARGET_IN" | tr '[:upper:]' '[:lower:]' | tr -cd '[:alnum:]' | cut -c1-48)
+        [ -n "$target_slug" ] || target_slug="target-$(hash_text "$TARGET_IN")"
+
+        case "$MAX_AGE_DAYS_IN" in
+          ''|*[!0-9]*|0) max_age=7 ;;
+          *) max_age="$MAX_AGE_DAYS_IN" ;;
+        esac
+        age_bucket=$(( $(date -u +%s) / (max_age * 86400) ))
+
+        if [ -n "$BASELINE_KEY_IN" ]; then
+          base=$(printf '%s' "$BASELINE_KEY_IN" | tr -cd '[:alnum:]._-')
+          [ -n "$base" ] || base="dol8-baseline"
+        else
+          base="dol8-baseline-${RUNNER_OS}-${RUNNER_ARCH}-${target_slug}"
+        fi
+        key="${base}-cpu-${cpu_id}-tier-${tier_slug}-age${age_bucket}-v1"
+        echo "cache-key=$key" >> "$GITHUB_OUTPUT"
+
+    - id: restore
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ inputs.baseline-path }}
+        key: ${{ steps.prep.outputs.cache-key }}-${{ github.run_id }}
+        restore-keys: |
+          ${{ steps.prep.outputs.cache-key }}-
+
+    - id: measure
+      shell: bash
+      env:
+        DOL8: ${{ steps.install.outputs.bin }}
+        TARGET: ${{ inputs.target }}
+        RUNS: ${{ inputs.runs }}
+        THRESHOLD: ${{ inputs.threshold }}
+        BASELINE_PATH: ${{ inputs.baseline-path }}
+        RESULT_PATH: ${{ inputs.result-path }}
+        SAVE_INPUT: ${{ inputs.save-baseline }}
+        STRICT: ${{ inputs.strict }}
+        TARGET_COV: ${{ inputs.target-cov }}
+        MAX_RUNS: ${{ inputs.max-runs }}
+        EVENT_NAME: ${{ github.event_name }}
+        REF_NAME: ${{ github.ref_name }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch || 'main' }}
+      run: |
+        set -euo pipefail
+        mkdir -p "$(dirname "$BASELINE_PATH")" "$(dirname "$RESULT_PATH")"
+
+        run_args=("$TARGET" --runs "$RUNS" --json "$RESULT_PATH")
+        if [ -n "$TARGET_COV" ]; then run_args+=(--target-cov "$TARGET_COV"); fi
+        if [ -n "$MAX_RUNS" ]; then run_args+=(--max-runs "$MAX_RUNS"); fi
+
+        echo "::group::dol8 doctor"
+        "$DOL8" doctor || true
+        echo "::endgroup::"
+
+        write_summary() {
+          local title="$1"
+          local detail="$2"
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            {
+              echo "### 8DoTs: ${title}"
+              echo ""
+              echo "${detail}"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+        }
+
+        should_save=false
+        if [ "$SAVE_INPUT" = "true" ]; then should_save=true; fi
+        if { [ "$EVENT_NAME" = "push" ] || [ "$EVENT_NAME" = "workflow_dispatch" ]; } \
+           && [ "$REF_NAME" = "$DEFAULT_BRANCH" ]; then
+          should_save=true
+        fi
+
+        if [ "$should_save" = "true" ]; then
+          set +e
+          "$DOL8" run "${run_args[@]}" | tee dol8-output.txt
+          code=${PIPESTATUS[0]}
+          set -e
+          if [ "$code" -ne 0 ]; then
+            echo "result-path=$RESULT_PATH" >> "$GITHUB_OUTPUT"
+            echo "gate-action=error" >> "$GITHUB_OUTPUT"
+            echo "baseline-saved=false" >> "$GITHUB_OUTPUT"
+            exit "$code"
+          fi
+          "$DOL8" gate save "$RESULT_PATH" --out "$BASELINE_PATH"
+          echo "result-path=$RESULT_PATH" >> "$GITHUB_OUTPUT"
+          echo "gate-action=baseline-saved" >> "$GITHUB_OUTPUT"
+          echo "baseline-saved=true" >> "$GITHUB_OUTPUT"
+          write_summary "baseline saved" "Measured \`${TARGET}\` and saved \`${BASELINE_PATH}\` (cache key \`${{ steps.prep.outputs.cache-key }}\`)."
+          exit 0
+        fi
+
+        if [ ! -f "$BASELINE_PATH" ]; then
+          echo "::warning::No cached baseline for ${TARGET} on this CPU/tier yet. Measuring without gating; run on the default branch or set save-baseline: true to create one."
+          set +e
+          "$DOL8" run "${run_args[@]}" | tee dol8-output.txt
+          code=${PIPESTATUS[0]}
+          set -e
+          echo "result-path=$RESULT_PATH" >> "$GITHUB_OUTPUT"
+          echo "gate-action=no-baseline" >> "$GITHUB_OUTPUT"
+          echo "baseline-saved=false" >> "$GITHUB_OUTPUT"
+          write_summary "no baseline yet" "Measured \`${TARGET}\`, but no baseline exists for this CPU/tier cache key yet. No gate decision was made."
+          exit "$code"
+        fi
+
+        set +e
+        "$DOL8" run "${run_args[@]}" --gate-baseline "$BASELINE_PATH" --threshold "$THRESHOLD" | tee dol8-output.txt
+        code=${PIPESTATUS[0]}
+        set -e
+        case "$code" in
+          0) action=pass ;;
+          1) action=fail ;;
+          3)
+            action=refuse
+            if [ "$STRICT" = "true" ]; then
+              echo "::error::dol8 refused the comparison (cross-tier/invalid); strict mode is enabled"
+            else
+              echo "::warning::dol8 refused the comparison (cross-tier/invalid); treating as a warning (set strict: true to fail)"
+              code=0
+            fi
+            ;;
+          *) action=error ;;
+        esac
+        echo "result-path=$RESULT_PATH" >> "$GITHUB_OUTPUT"
+        echo "gate-action=$action" >> "$GITHUB_OUTPUT"
+        echo "baseline-saved=false" >> "$GITHUB_OUTPUT"
+        {
+          echo "### 8DoTs energy gate: ${action}"
+          echo ""
+          echo '```text'
+          cat dol8-output.txt
+          echo '```'
+        } >> "${GITHUB_STEP_SUMMARY:-/dev/null}" 2>/dev/null || true
+        exit "$code"
+
+    - id: cache-save
+      if: steps.measure.outputs.baseline-saved == 'true'
+      continue-on-error: true
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ inputs.baseline-path }}
+        key: ${{ steps.prep.outputs.cache-key }}-${{ github.run_id }}

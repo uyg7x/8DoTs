@@ -1,0 +1,28 @@
+# Example: drop this into .github/workflows/dol8.yml of your own repository.
+# On pushes to the default branch the action saves a baseline; on pull
+# requests it restores the cached baseline and gates against it.
+name: energy gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  energy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: uyg7x/8DoTs@v1
+        with:
+          target: benchmarks/workload.py
+          runs: '10'
+          threshold: '5'
+          # Optional sequential statistics: keep running until CoV <= 5%,
+          # capped at 30 runs.
+          target-cov: '5'
+          max-runs: '30'
