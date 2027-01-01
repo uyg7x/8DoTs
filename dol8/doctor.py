@@ -2,14 +2,32 @@
 from __future__ import annotations
 
 import math
+import subprocess
+import sys
 import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Optional
+from typing import Callable, List, Optional
 
 from .rapl import RAPLReader, RaplUnavailable, UDEV_FIX
 from .thermal import ThermalMonitor, psutil
+
+# Mirrors /etc/udev/rules.d/99-dol8.rules from the repository root so the
+# installed Python package can apply the same fix without shipping the file.
+INTERNAL_UDEV_RULES = """# /etc/udev/rules.d/99-dol8.rules
+# Grant the 'powercap' group read access to all RAPL energy counters.
+SUBSYSTEM=="powercap", ACTION=="add", RUN+="/bin/sh -c 'chgrp powercap /sys/class/powercap/intel-rapl*/* 2>/dev/null; chmod 0640 /sys/class/powercap/intel-rapl*/* 2>/dev/null'"
+"""
+
+
+@dataclass(frozen=True)
+class FixAction:
+    """One suggested or automatically applicable remediation."""
+
+    title: str
+    detail: str
+    command: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -154,3 +172,137 @@ def run_doctor(
     except OSError as error:
         checks.append(DoctorCheck("Output directory", "FAIL", str(error)))
     return DoctorResult(checks)
+
+
+def _is_vm() -> bool:
+    """Best-effort hypervisor detection used to avoid suggesting impossible fixes."""
+    try:
+        with open("/proc/cpuinfo", "r", encoding="utf-8", errors="ignore") as cpuinfo:
+            if "hypervisor" in cpuinfo.read().lower():
+                return True
+    except OSError:
+        pass
+    try:
+        product = Path("/sys/class/dmi/id/product_name").read_text(encoding="utf-8").strip().lower()
+        if any(marker in product for marker in ("vmware", "virtualbox", "kvm", "xen", "qemu", "hyper-v", "docker")):
+            return True
+    except OSError:
+        pass
+    return False
+
+
+def build_fixes(
+    result: DoctorResult,
+    platform_name: Optional[str] = None,
+    powercap_dir: Optional[str] = None,
+    is_vm: Optional[bool] = None,
+) -> List[FixAction]:
+    """Derive concrete fixes from failed doctor checks.
+
+    The keyword overrides exist for tests; production callers rely on the
+    detected platform, filesystem, and hypervisor state.
+    """
+    if result.ready:
+        return []
+    platform_name = platform_name or sys.platform
+    powercap_dir = powercap_dir or "/sys/class/powercap"
+    is_vm = _is_vm() if is_vm is None else is_vm
+
+    rapl_failed = any(
+        check.name == "RAPL sysfs" and check.status == "FAIL"
+        for check in result.checks
+    )
+    if not rapl_failed:
+        return []
+    if not platform_name.startswith("linux"):
+        return [FixAction(
+            "Tier A needs Linux bare metal",
+            "The Python engine reads RAPL through Linux sysfs; use the Rust binary for macOS/Windows backends.",
+        )]
+    if is_vm:
+        return [FixAction(
+            "VM / container detected",
+            "RAPL counters are hidden by the hypervisor; Tier D estimates are the honest maximum here. Use a bare-metal runner for Tier A.",
+        )]
+    if not Path(powercap_dir).exists():
+        return [FixAction(
+            "RAPL interface not exposed",
+            "No /sys/class/powercap on this machine; Tier D/estimates are the best available source.",
+        )]
+    rule_command = (
+        "tmp=$(mktemp) || exit 1; trap 'rm -f \"$tmp\"' EXIT; "
+        "cat > \"$tmp\" <<'DOL8_RULES'\n"
+        f"{INTERNAL_UDEV_RULES}"
+        "DOL8_RULES\n"
+        "if udevadm verify --help >/dev/null 2>&1; then udevadm verify \"$tmp\" || exit 1; fi; "
+        "sudo mkdir -p /etc/udev/rules.d && "
+        "sudo install -m 0644 \"$tmp\" /etc/udev/rules.d/99-dol8.rules && "
+        "{ sudo udevadm control --reload-rules && "
+        "sudo udevadm trigger --subsystem-match=powercap || "
+        "{ sudo rm -f /etc/udev/rules.d/99-dol8.rules; exit 1; }; }"
+    )
+    return [
+        FixAction(
+            "Install udev rule for RAPL access",
+            "validates and installs /etc/udev/rules.d/99-dol8.rules, then reloads udev (rolls back on failure)",
+            rule_command,
+        ),
+        FixAction(
+            "Add user to the powercap group",
+            "creates the powercap group and adds $USER (log out and back in afterwards)",
+            '(getent group powercap >/dev/null || sudo groupadd powercap) && sudo usermod -aG powercap "$USER"',
+        ),
+    ]
+
+
+def apply_fixes(
+    fixes: List[FixAction],
+    *,
+    yes: bool = False,
+    dry_run: bool = False,
+    confirm: Optional[Callable[[str], bool]] = None,
+    runner: Optional[Callable[..., object]] = None,
+) -> tuple[int, int, int]:
+    """Apply actionable fixes with confirmation; return (applied, failed, skipped)."""
+    if confirm is None:
+        confirm = _prompt_confirm
+    if runner is None:
+        runner = subprocess.run
+    applied = failed = skipped = 0
+    for action in fixes:
+        if action.command is None:
+            skipped += 1
+            continue
+        print()
+        print("Fix: {}".format(action.title))
+        print("  command: {}".format(action.command))
+        if dry_run:
+            print("  dry-run: not executed")
+            skipped += 1
+            continue
+        if not yes and not confirm(action.title):
+            print("  skipped")
+            skipped += 1
+            continue
+        try:
+            completed = runner(action.command, shell=True, check=False)
+            code = getattr(completed, "returncode", 1)
+        except OSError as error:
+            print("  failed: {}".format(error), file=sys.stderr)
+            failed += 1
+            continue
+        if code == 0:
+            print("  applied: {}".format(action.title))
+            applied += 1
+        else:
+            print("  failed: {} (exit {})".format(action.title, code), file=sys.stderr)
+            failed += 1
+    return applied, failed, skipped
+
+
+def _prompt_confirm(_title: str) -> bool:
+    try:
+        answer = input("Apply this fix? [y/N] ")
+    except (EOFError, KeyboardInterrupt):
+        return False
+    return answer.strip().lower() in ("y", "yes")

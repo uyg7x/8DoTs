@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict
 import json
+import math
 import os
 import platform
 import statistics
@@ -16,7 +17,7 @@ from typing import Any, Dict, List, Optional, Sequence, cast
 from . import __version__
 from .compare import compare as compare_targets
 from .compare import scan
-from .doctor import run_doctor
+from .doctor import apply_fixes, build_fixes, run_doctor
 from .gate import GateResult, record, load_baseline, evaluate_gate, save_baseline, boot_energy, unique_keys
 from .poller import PollingThread
 from .rapl import energy_scope, RAPLReader, RaplUnavailable
@@ -64,6 +65,8 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser.add_argument("--gate-baseline")
     run_parser.add_argument("--strict-gate", action="store_true", help="exit 1 for a regression, a refusal or a clear low-confidence increase")
     run_parser.add_argument("--threshold", type=float, default=5.0)
+    run_parser.add_argument("--target-cov", type=float, help="Keep running until CoV <= this percent")
+    run_parser.add_argument("--max-runs", type=int, help="Maximum runs when --target-cov is set")
 
     compare_parser = commands.add_parser("compare", help="Compare two targets")
     compare_parser.add_argument("first")
@@ -73,6 +76,8 @@ def build_parser() -> argparse.ArgumentParser:
     compare_parser.add_argument("--price", type=float)
     compare_parser.add_argument("--grid-factor", type=float)
     compare_parser.add_argument("--json", dest="json_path", default="compare.json")
+    compare_parser.add_argument("--target-cov", type=float, help="Keep running until CoV <= this percent on both sides")
+    compare_parser.add_argument("--max-runs", type=int, help="Maximum runs per side when --target-cov is set")
 
     watch_parser = commands.add_parser("watch", help="Observe machine energy and estimate process share")
     watch_parser.add_argument("--attach", nargs="?", const="", default=None)
@@ -83,6 +88,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     doctor_parser = commands.add_parser("doctor", help="Check measurement environment readiness")
     doctor_parser.add_argument("--output-dir", default=".")
+    doctor_parser.add_argument("--fix", action="store_true", help="Apply the suggested fixes with confirmation")
+    doctor_parser.add_argument("-y", "--yes", action="store_true", help="Skip the confirmation prompt with --fix")
+    doctor_parser.add_argument("--dry-run", action="store_true", help="Show fix commands without changing the system")
 
     gate_parser = commands.add_parser("gate", help="Manage an energy baseline")
     gate_commands = gate_parser.add_subparsers(dest="gate_command", required=True)
@@ -104,7 +112,50 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print("8DoTs doctor error: {}".format(error), file=sys.stderr)
             return 1
         print(result.render())
-        return 0 if result.ready else 1
+        fixes = build_fixes(result)
+        if fixes:
+            print()
+            print("Suggested fixes:")
+            for index, action in enumerate(fixes, 1):
+                print("  {}. {}".format(index, action.title))
+                print("     {}".format(action.detail))
+        if result.ready:
+            if args.dry_run:
+                print()
+                print("Dry run: environment is already READY; nothing to apply.")
+            return 0
+        if args.dry_run:
+            print()
+            actionable = [action for action in fixes if action.command is not None]
+            if not actionable:
+                print("Dry run: no automatic fix is available on this machine; follow the manual steps above.")
+            else:
+                print("Dry run: the following commands would run with confirmation:")
+                for index, action in enumerate(actionable, 1):
+                    print("  {}. {}:".format(index, action.title))
+                    print("     {}".format(action.command))
+                print("No changes applied.")
+            return 1
+        if not args.fix:
+            if any(action.command is not None for action in fixes):
+                print()
+                print("Run `dol8 doctor --fix` to apply the suggested fixes with confirmation.")
+            return 1
+        if not any(action.command is not None for action in fixes):
+            print()
+            print("No automatic fix is available on this machine; follow the manual steps above.")
+            return 1
+        applied, failed, skipped = apply_fixes(fixes, yes=args.yes)
+        print()
+        print("Fix summary: {} applied, {} failed, {} skipped/manual".format(applied, failed, skipped))
+        try:
+            after = run_doctor(output_directory=args.output_dir)
+            print("Post-fix check: {}".format("READY" if after.ready else "STILL NOT READY"))
+            if not after.ready:
+                print("If you just added yourself to the powercap group, log out and back in (or open a new login session) and re-run `dol8 doctor`.")
+        except (OSError, ValueError, RuntimeError) as error:
+            print("Post-fix check failed: {}".format(error), file=sys.stderr)
+        return 0 if failed == 0 and applied > 0 else 1
     
     try:
         if hasattr(args,"handler"):
@@ -145,6 +196,17 @@ def _run_command(args: argparse.Namespace) -> int:
     scripts = _expand_scripts(args.scripts)
     if len(set(scripts)) != len(scripts):
         raise ValueError("REFUSED duplicate workload ID")
+    if args.target_cov is not None:
+        if not math.isfinite(args.target_cov) or args.target_cov <= 0:
+            raise ValueError("target-cov must be a positive finite percentage")
+        if args.runs < 3:
+            raise ValueError("target-cov requires --runs >= 3 (minimum sample size)")
+        if args.max_runs is not None and args.max_runs < args.runs:
+            raise ValueError("max-runs must be >= runs")
+    min_runs = args.runs
+    run_limit = args.runs if args.target_cov is None else (args.max_runs or max(args.runs, args.runs * 5))
+    if args.target_cov is not None:
+        print("[stats] sequential stopping enabled: confidence intervals and CoV verdicts are nominal and not adjusted for optional stopping")
     reader = RAPLReader()
     thermal = ThermalMonitor()
     if not reader.available():
@@ -186,7 +248,7 @@ def _run_command(args: argparse.Namespace) -> int:
             run_results: List[Dict[str, Any]] = []
             run_statuses: List[int] = [2] if warmup_failed else []
             traces = []
-            for _ in range(args.runs):
+            for run_index in range(run_limit):
                 measurement, run_result = _measure_target(script, reader, args.timeout)
                 measurement["returncode"] = run_result.returncode
                 measurement["timed_out"] = run_result.killed_by_timeout
@@ -204,6 +266,25 @@ def _run_command(args: argparse.Namespace) -> int:
                     interrupted = True
                     skip_from = index + 1
                     break
+                if args.target_cov is not None:
+                    probe = [
+                        subtract_baseline(item, baseline)["energy_joules"]
+                        for item in run_results
+                    ]
+                    running = compute_stats([float(value) for value in probe])
+                    if (
+                        len(run_results) >= min_runs
+                        and running.mean > 1e-12
+                        and running.cov <= args.target_cov / 100.0
+                    ):
+                        print("[stats] CoV target {:.2f}% met after {} runs".format(
+                            args.target_cov, len(run_results)
+                        ))
+                        break
+                    if run_index + 1 == run_limit:
+                        print("[stats] reached max-runs {} without meeting CoV target {:.2f}%".format(
+                            run_limit, args.target_cov
+                        ))
             all_run_statuses.extend(run_statuses)
             if not run_results:
                 all_results.append(dict(target=script, partial=True, valid=False,
@@ -238,6 +319,10 @@ def _run_command(args: argparse.Namespace) -> int:
             result["runs_per_day"] = args.runs_per_day
             result["grid_factor"] = args.grid_factor
             result["statistics"]["warmup_discarded"] = 0 if args.no_warmup else args.warmup
+            result["target_cov_pct"] = args.target_cov
+            result["max_runs"] = run_limit if args.target_cov is not None else None
+            result["sequential"] = args.target_cov is not None
+            result["ci_nominal"] = args.target_cov is not None
             result["returncode"] = 0 if all(status == 0 for status in run_statuses) else 2
             result["partial"] = any(run_statuses)
             result["cpu"] = _cpu_name()
@@ -501,6 +586,15 @@ def _compare_command(args: argparse.Namespace) -> int:
         raise ValueError("price must be non-negative")
     if args.grid_factor is not None and args.grid_factor < 0:
         raise ValueError("grid-factor must be non-negative")
+    cov_fraction = args.target_cov / 100.0 if args.target_cov is not None else None
+    if args.target_cov is not None:
+        if not math.isfinite(args.target_cov) or args.target_cov <= 0:
+            raise ValueError("target-cov must be a positive finite percentage")
+        if args.runs < 3:
+            raise ValueError("target-cov requires --runs >= 3 (minimum sample size)")
+        if args.max_runs is not None and args.max_runs < args.runs:
+            raise ValueError("max-runs must be >= runs")
+        print("[stats] sequential stopping enabled: confidence intervals and CoV verdicts are nominal and not adjusted for optional stopping")
     print("8DoTs high-resolution estimates")
     run_data: Dict[str, List[Dict[str, Any]]] = {args.first: [], args.second: []}
 
@@ -509,7 +603,14 @@ def _compare_command(args: argparse.Namespace) -> int:
         run_data[target].append(measurement)
         return measurement
 
-    compared = compare_targets(args.first, args.second, run_target, args.runs)
+    compared = compare_targets(
+        args.first,
+        args.second,
+        run_target,
+        args.runs,
+        target_cov=cov_fraction,
+        max_runs=args.max_runs,
+    )
     compared["measurement"] = "high-resolution estimate"
     for target in (args.first, args.second):
         values = run_data[target]
@@ -526,7 +627,15 @@ def _compare_command(args: argparse.Namespace) -> int:
     for values in run_data.values():
         for item in values:
             _print_survivor_warning(item.get("survivors", []))
-    print("Delta: {:+.2f}% | {}".format(verdict["delta_pct"], verdict["label"]))
+    ci = verdict.get("delta_ci95", {})
+    print("Delta: {:+.2f}% | {} | d={:.2f} | 95% CI [{:+.3f}, {:+.3f}] J{}".format(
+        verdict["delta_pct"],
+        verdict["label"],
+        float(verdict.get("effect_size", 0.0)),
+        float(ci.get("low", 0.0)),
+        float(ci.get("high", 0.0)),
+        " (nominal, optional stopping)" if verdict.get("ci_nominal") else "",
+    ))
     if args.price is not None:
         saved_j = -float(verdict["delta_j"])
         print("Estimated savings: {:.3f} J, {:.8f} per run".format(
