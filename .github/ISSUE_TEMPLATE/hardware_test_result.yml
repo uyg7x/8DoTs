@@ -1,0 +1,64 @@
+name: Hardware test result
+description: Share 8DoTs hardware compatibility and `dol8 doctor` test results
+title: "[Hardware test]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping verify 8DoTs on real hardware! Please remove any private or sensitive information (tokens, hostnames, usernames, file paths, etc.) from logs and screenshots before submitting.
+
+  - type: input
+    id: os
+    attributes:
+      label: OS
+      description: Operating system and version (e.g., Ubuntu 24.04, Fedora 41, macOS 15, Windows 11).
+      placeholder: Ubuntu 24.04
+    validations:
+      required: true
+
+  - type: input
+    id: cpu
+    attributes:
+      label: CPU
+      description: CPU model / architecture (e.g., Intel Core i7-13700H, AMD Ryzen 7 7840U, Apple M3).
+      placeholder: Intel Core i7-13700H
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      description: Where was the test run?
+      options:
+        - Physical hardware
+        - VM (Virtual Machine)
+        - WSL (Windows Subsystem for Linux)
+    validations:
+      required: true
+
+  - type: textarea
+    id: doctor_output
+    attributes:
+      label: Output of `dol8 doctor`
+      description: Paste the full output of `dol8 doctor` (remove any private information first).
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: commands
+    attributes:
+      label: Commands run and exit codes
+      description: List the commands you ran along with each command's exit code.
+      placeholder: |
+        - `dol8 doctor` -> exit 0
+        - `dol8 run -- python busy.py` -> exit 0
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs_screenshots
+    attributes:
+      label: Screenshots or logs
+      description: Attach or paste any relevant logs or screenshots (please remove private information first).
