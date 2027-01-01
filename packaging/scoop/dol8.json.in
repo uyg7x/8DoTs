@@ -1,0 +1,23 @@
+{
+  "version": "{{VERSION}}",
+  "description": "Hardware-level CPU energy profiler and CI regression gate",
+  "homepage": "https://github.com/uyg7x/8DoTs",
+  "license": "MIT",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/uyg7x/8DoTs/releases/download/v{{VERSION}}/dol8-windows-amd64.exe#/dol8.exe",
+      "hash": "{{SHA256_WINDOWS_AMD64}}"
+    }
+  },
+  "bin": "dol8.exe",
+  "checkver": {
+    "github": "https://github.com/uyg7x/8DoTs"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/uyg7x/8DoTs/releases/download/v$version/dol8-windows-amd64.exe#/dol8.exe"
+      }
+    }
+  }
+}
