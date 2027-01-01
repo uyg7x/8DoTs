@@ -120,11 +120,52 @@ mod tests {
                 },
             )),
         };
-        let v = crate::compare::verdict_json(&cmp, 5.0, "MEDIUM", "MEDIUM_PROXY");
+        let v = crate::compare::verdict_json(&cmp, 5.0, "MEDIUM", "MEDIUM_PROXY", false);
         assert_eq!(v["old"]["invalid"], "missing_dependency");
         assert_eq!(v["old"]["diagnostics"][0]["missing"], "pandas");
         assert_eq!(v["verdict"]["gate_action"], "refuse");
         assert_eq!(v["verdict"]["inconclusive"], false);
         assert_eq!(v["invalid"], "missing_dependency");
+    }
+
+    #[test]
+    fn sequential_cov_target_met_after_enough_stable_runs() {
+        // Two samples are too few even if they agree; the target needs min_runs.
+        assert!(!stats::cov_target_met(&[10.0, 10.0], 3, 0.05));
+        assert!(stats::cov_target_met(&[10.0, 10.02, 9.98], 3, 0.05));
+        // A noisy series does not meet a tight target.
+        assert!(!stats::cov_target_met(&[10.0, 14.0, 8.0], 3, 0.05));
+        // All-zero data is invalid, never a "perfect" CoV.
+        assert!(!stats::cov_target_met(&[0.0, 0.0, 0.0], 3, 0.05));
+    }
+
+    #[test]
+    fn verdict_reports_effect_size_and_confidence_interval() {
+        let a = stats::compute_stats(&[10.0, 10.1, 9.9, 10.0, 10.05]);
+        let b = stats::compute_stats(&[15.0, 15.1, 14.9, 15.0, 15.05]);
+        let v = stats::regression_verdict(&a, &b, 5.0, "MEDIUM", "EXACT");
+        assert_eq!(v.gate_action, "fail");
+        assert!(v.effect_size > 10.0, "large effect expected, got {}", v.effect_size);
+        assert!(v.delta_ci95_low < v.delta && v.delta < v.delta_ci95_high);
+        assert!((v.delta_ci95_high - v.delta_ci95_low) > 0.0);
+    }
+
+    #[test]
+    fn sequential_verdict_marks_ci_as_nominal() {
+        let cmp = crate::compare::FolderComparison {
+            old_samples: vec![10.0, 10.1, 9.9, 10.0],
+            new_samples: vec![10.0, 10.1, 9.9, 10.0],
+            tier: 'A',
+            invalid: None,
+        };
+        let sequential = crate::compare::verdict_json(&cmp, 5.0, "MEDIUM", "EXACT", true);
+        assert_eq!(sequential["ci_nominal"], true);
+        assert_eq!(sequential["verdict"]["ci_nominal"], true);
+        assert!(sequential["verdict"]["ci_note"]
+            .as_str()
+            .unwrap()
+            .contains("not adjusted for optional stopping"));
+        let fixed = crate::compare::verdict_json(&cmp, 5.0, "MEDIUM", "EXACT", false);
+        assert_eq!(fixed["ci_nominal"], false);
     }
 }
