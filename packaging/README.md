@@ -16,7 +16,7 @@ The release workflow renders every package-manager manifest from the same
 
 ```bash
 python packaging/render.py \
-  --version 0.10.0 \
+  --version 0.10.2 \
   --checksums dist/checksums.txt \
   --out-dir dist/packaging
 ```

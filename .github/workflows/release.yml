@@ -35,11 +35,51 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify release tag matches Cargo.toml
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo_version=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+          tag_version="${GITHUB_REF_NAME#v}"
+          echo "Cargo.toml version: $cargo_version"
+          echo "Release tag version: $tag_version"
+          if [[ "$cargo_version" != "$tag_version" ]]; then
+            echo "::error::release tag ${GITHUB_REF_NAME} does not match Cargo.toml version ${cargo_version}"
+            exit 1
+          fi
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
 
       - run: cargo build --locked --release --target ${{ matrix.target }}
+
+      - name: Verify built binary reports the expected version
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+          bin="target/${{ matrix.target }}/release/dol8"
+          if [[ "${{ matrix.name }}" == *.exe ]]; then
+            bin="$bin.exe"
+          fi
+          test -s "$bin"
+          if ! grep -aFq "$expected" "$bin"; then
+            echo "::error::embedded version string $expected not found in ${{ matrix.name }}"
+            exit 1
+          fi
+          echo "Embedded version string $expected found in ${{ matrix.name }}."
+          if [[ "${{ matrix.target }}" != "aarch64-apple-darwin" ]]; then
+            out=$("$bin" --version)
+            echo "${{ matrix.name }} --version: $out"
+            if [[ "$out" != "dol8 $expected" ]]; then
+              echo "::error::${{ matrix.name }} --version printed '$out'; expected 'dol8 $expected'"
+              exit 1
+            fi
+          else
+            echo "Cross-compiled ${{ matrix.name }} cannot run on the Intel runner; embedded version string verified."
+          fi
 
       - name: Rename binary
         shell: bash
