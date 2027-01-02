@@ -49,8 +49,13 @@ def test_action_selftest_fails_wasteful_fixture_against_saved_baseline():
     assert job.count("version: source") == 2
     assert "id: gate-new" in job
     assert "continue-on-error: true" in job
+    assert "block-on-estimate: 'true'" in job
     assert "steps.gate-new.outputs.gate-action" in job
     assert '"$GATE_ACTION" = "fail"' in job
+    assert "steps.gate-new.outcome" in job
+    assert '"$STEP_OUTCOME" = "failure"' in job
+    assert '.gate.beyond_noise == true' in job
+    assert ".gate.delta_pct > .gate.threshold_pct" in job
     assert "pass|advisory|no-baseline" in job
     assert "jq '.gate'" in job
     assert "exit 1" in job

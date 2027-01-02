@@ -46,7 +46,7 @@ jobs:
       - run: python -m pip install pytest psutil
       - run: python tests/test_stats.py
       - run: python tests/test_fail_closed.py
-      - run: python -m pytest -q tests/test_gate.py tests/test_agent.py tests/test_workflows.py tests/test_qualification.py tests/test_rapl_math.py tests/test_baseline_fixtures.py tests/test_action_and_docker_honesty.py tests/test_doctor_fix.py tests/test_packaging_render.py tests/test_sequential_parity.py
+      - run: python -m pytest -q tests/test_gate.py tests/test_agent.py tests/test_workflows.py tests/test_qualification.py tests/test_rapl_math.py tests/test_baseline_fixtures.py tests/test_action_and_docker_honesty.py tests/test_install_and_action_gate.py tests/test_doctor_fix.py tests/test_packaging_render.py tests/test_sequential_parity.py
 
   fixture-smoke:
     # This job builds its own Linux binary and needs no matrix artifacts.
@@ -79,7 +79,7 @@ jobs:
       - run: |
           python -I -m dol8.cli agent --help
           DOL8_PYTHON=$(which python) target/release/dol8 agent --help
-          DOL8_BIN="$PWD/target/release/dol8" python -m pytest -q tests/test_workflows.py
+          DOL8_BIN="$PWD/target/release/dol8" python -m pytest -q tests/test_workflows.py tests/test_action_gate_e2e.py
       - uses: actions/upload-artifact@v4
         with:
           name: dol8-linux-wheel
@@ -133,7 +133,7 @@ jobs:
           ' .dol8/baseline.json > .dol8/selftest-baseline.json
           jq -e '.targets["tests/baseline/new_project/main.py"] != null' .dol8/selftest-baseline.json >/dev/null
 
-      - name: Gate the wasteful new_project against the saved baseline
+      - name: Gate the wasteful new_project against the saved baseline (must fail)
         id: gate-new
         continue-on-error: true
         uses: ./
@@ -144,6 +144,7 @@ jobs:
           baseline-key: dol8-action-selftest
           baseline-path: .dol8/selftest-baseline.json
           result-path: dol8-action-selftest-new.json
+          block-on-estimate: 'true'
 
       - name: Verify the step-1 baseline survived the cache-restore step
         shell: bash
@@ -165,11 +166,14 @@ jobs:
         env:
           GATE_ACTION: ${{ steps.gate-new.outputs.gate-action }}
           RESULT_JSON: ${{ steps.gate-new.outputs.result-json }}
+          STEP_OUTCOME: ${{ steps.gate-new.outcome }}
         run: |
           set -euo pipefail
           result_path="${RESULT_JSON:-dol8-action-selftest-new.json}"
-          if [ "$GATE_ACTION" = "fail" ]; then
-            echo "Energy gate failed as expected for tests/baseline/new_project/main.py"
+          if [ "$STEP_OUTCOME" = "failure" ] \
+             && [ "$GATE_ACTION" = "fail" ] \
+             && jq -e '.gate.beyond_noise == true and (.gate.delta_pct > .gate.threshold_pct)' "$result_path" >/dev/null; then
+            echo "Energy gate failed non-zero as expected for tests/baseline/new_project/main.py (verdict $(jq -r '.gate.verdict' "$result_path"))"
             exit 0
           fi
           echo "::error::expected gate-action=fail for the wasteful new_project, got '${GATE_ACTION:-<empty>}'"
