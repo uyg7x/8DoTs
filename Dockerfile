@@ -18,6 +18,7 @@ WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY 99-dol8.rules ./
 COPY crates ./crates
+COPY dol8/data/fixmap.json ./dol8/data/fixmap.json
 RUN cargo build --release --locked --bin dol8
 
 FROM debian:bookworm-slim
