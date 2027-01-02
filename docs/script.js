@@ -257,5 +257,146 @@
 
       }
 
+      /* Output page: interactive old-vs-new energy gate demo */
+      const energyDemo = document.querySelector("[data-energy-demo]");
+      if (energyDemo) {
+        const OLD_JOULES = 13;
+        const NEW_JOULES = 26;
+        const MAX_JOULES = 30;
+        const OUTPUT_TEXT = [
+          "$ python main.py",
+          "count: 600000",
+          "mean: 49.812",
+          "checksum: 600552"
+        ].join("\n");
+        const thresholdInput = energyDemo.querySelector("[data-energy-threshold]");
+        const noiseInput = energyDemo.querySelector("[data-energy-noise]");
+        const thresholdOutput = energyDemo.querySelector("[data-energy-threshold-value]");
+        const noiseOutput = energyDemo.querySelector("[data-energy-noise-value]");
+        const terminal = energyDemo.querySelector("[data-energy-terminal]");
+        const result = energyDemo.querySelector("[data-energy-result]");
+        const verdictEl = energyDemo.querySelector("[data-energy-verdict]");
+        const resultText = energyDemo.querySelector("[data-energy-result-text]");
+        const resultDetail = energyDemo.querySelector("[data-energy-detail]");
+        const stage = energyDemo.querySelector("[data-energy-stage]");
+        const reduceMotionQuery = window.matchMedia
+          ? window.matchMedia("(prefers-reduced-motion: reduce)")
+          : null;
+        const prefersReducedMotion = () => Boolean(reduceMotionQuery && reduceMotionQuery.matches);
+        const animationDuration = 700;
+        const barFrames = { old: 0, new: 0 };
+        let runToken = 0;
+
+        const formatJoules = (value) => `${Math.round(value)} J`;
+
+        const setBar = (key, joules) => {
+          const bar = energyDemo.querySelector(`[data-energy-bar="${key}"]`);
+          const value = energyDemo.querySelector(`[data-energy-value="${key}"]`);
+          if (bar) bar.style.width = `${Math.min(100, (joules / MAX_JOULES) * 100).toFixed(2)}%`;
+          if (value) value.textContent = formatJoules(joules);
+        };
+
+        const snapAll = () => {
+          runToken += 1;
+          window.cancelAnimationFrame(barFrames.old);
+          window.cancelAnimationFrame(barFrames.new);
+          setBar("old", OLD_JOULES);
+          setBar("new", NEW_JOULES);
+          if (terminal) terminal.textContent = OUTPUT_TEXT;
+          if (stage) stage.classList.remove("is-replaying");
+        };
+
+        const playVersion = (key) => {
+          const target = key === "old" ? OLD_JOULES : NEW_JOULES;
+          const token = ++runToken;
+          window.cancelAnimationFrame(barFrames[key]);
+          if (prefersReducedMotion()) {
+            snapAll();
+            return;
+          }
+          if (stage) {
+            stage.classList.remove("is-replaying");
+            void stage.offsetWidth;
+            stage.classList.add("is-replaying");
+          }
+          const start = performance.now();
+          if (terminal) terminal.textContent = "";
+          const step = (now) => {
+            const progress = Math.min((now - start) / animationDuration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            setBar(key, target * eased);
+            if (terminal && token === runToken) {
+              terminal.textContent = OUTPUT_TEXT.slice(
+                0,
+                Math.round(OUTPUT_TEXT.length * eased)
+              );
+            }
+            if (progress < 1) {
+              barFrames[key] = window.requestAnimationFrame(step);
+            } else {
+              setBar(key, target);
+              if (token === runToken) {
+                if (terminal) terminal.textContent = OUTPUT_TEXT;
+                if (stage) stage.classList.remove("is-replaying");
+              }
+            }
+          };
+          barFrames[key] = window.requestAnimationFrame(step);
+        };
+
+        const updateVerdict = () => {
+          if (!thresholdInput || !noiseInput) return;
+          const threshold = Number(thresholdInput.value);
+          const noise = Number(noiseInput.value);
+          if (thresholdOutput) thresholdOutput.textContent = `${threshold}%`;
+          if (noiseOutput) noiseOutput.textContent = `${noise}%`;
+          const delta = NEW_JOULES - OLD_JOULES;
+          const deltaPct = (delta / OLD_JOULES) * 100;
+          const oldStddev = OLD_JOULES * (noise / 100);
+          const newStddev = NEW_JOULES * (noise / 100);
+          const combinedStddev = Math.hypot(oldStddev, newStddev);
+          const noiseBand = 2 * combinedStddev;
+          const noisy = Math.abs(delta) < noiseBand;
+          let verdict;
+          let sentence;
+          if (noisy) {
+            verdict = "INCONCLUSIVE";
+            sentence = "The change is inside normal run-to-run noise, so no regression decision is made.";
+          } else if (deltaPct > threshold) {
+            verdict = "REGRESSION";
+            sentence = "This run uses clearly more energy than the baseline, above the threshold and outside normal run-to-run noise, so the energy check fails.";
+          } else {
+            verdict = "PASS";
+            sentence = "This run is within the threshold and outside the noise band, so the energy check passes.";
+          }
+          if (verdictEl) verdictEl.textContent = verdict;
+          if (result) result.dataset.verdict = verdict;
+          if (resultText) resultText.textContent = sentence;
+          if (resultDetail) {
+            const bandPct = (noiseBand / OLD_JOULES) * 100;
+            resultDetail.textContent =
+              `Change: +${deltaPct.toFixed(0)}% (${OLD_JOULES} J to ${NEW_JOULES} J). ` +
+              `Threshold: ${threshold}%. Noise band: ${noiseBand.toFixed(1)} J ` +
+              `(${bandPct.toFixed(0)}% of baseline).`;
+          }
+        };
+
+        for (const button of energyDemo.querySelectorAll("[data-energy-run]")) {
+          button.addEventListener("click", () => playVersion(button.dataset.energyRun));
+        }
+        for (const input of [thresholdInput, noiseInput]) {
+          if (input) input.addEventListener("input", updateVerdict);
+        }
+        if (reduceMotionQuery) {
+          const onMotionChange = () => {
+            if (prefersReducedMotion()) snapAll();
+          };
+          if (reduceMotionQuery.addEventListener) reduceMotionQuery.addEventListener("change", onMotionChange);
+          else if (reduceMotionQuery.addListener) reduceMotionQuery.addListener(onMotionChange);
+        }
+        snapAll();
+        updateVerdict();
+      }
+
     })();
 

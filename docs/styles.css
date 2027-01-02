@@ -3520,3 +3520,233 @@
         transition: none !important;
       }
     }
+
+    /* ==========================================================================
+       Output tab - same output, different cost interactive energy demo
+       ========================================================================== */
+    .energy-demo-section .energy-demo-intro { max-width: 880px; margin-bottom: 26px; }
+    .energy-demo-section .energy-demo-intro > p:not(.eyebrow) {
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .energy-demo-illustrative {
+      display: inline-flex;
+      align-items: center;
+      margin-top: 12px !important;
+      padding: 5px 10px;
+      border: 1px solid rgba(255, 176, 71, 0.4);
+      border-radius: 999px;
+      background: rgba(255, 140, 0, 0.1);
+      color: #FFD08F !important;
+      font: 500 10.5px/1.4 var(--mono);
+      letter-spacing: 0.04em;
+    }
+    .energy-demo-stage {
+      position: relative;
+      padding: clamp(16px, 2.2vw, 26px);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 18px;
+      background: linear-gradient(150deg, rgba(255, 255, 255, 0.075) 0%, rgba(6, 13, 31, 0.5) 100%);
+      -webkit-backdrop-filter: blur(16px) saturate(140%);
+      backdrop-filter: blur(16px) saturate(140%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 44px rgba(1, 6, 18, 0.26);
+    }
+    .energy-demo-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 14px 18px;
+      margin-bottom: 18px;
+    }
+    .energy-demo-run-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .energy-demo-run {
+      min-height: 38px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font: 600 11px/1.4 var(--mono);
+      transition: transform 160ms ease, background 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+    .energy-demo-run--old {
+      border: 1px solid rgba(131, 217, 161, 0.62);
+      background: rgba(131, 217, 161, 0.12);
+      color: #B8F0CD;
+    }
+    .energy-demo-run--new {
+      border: 1px solid rgba(255, 146, 123, 0.62);
+      background: rgba(255, 146, 123, 0.12);
+      color: #FFB8A9;
+    }
+    .energy-demo-run:hover { transform: translateY(-1px); }
+    .energy-demo-run--old:hover { border-color: #9FE7B8; background: rgba(131, 217, 161, 0.22); color: #E5F8EE; }
+    .energy-demo-run--new:hover { border-color: #FF927B; background: rgba(255, 146, 123, 0.22); color: #FFE0D9; }
+    .energy-demo-run:focus-visible { outline: 2px solid #FFB35C; outline-offset: 3px; }
+    .energy-demo-slider {
+      display: grid;
+      grid-template-columns: auto minmax(110px, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 210px;
+      min-width: min(210px, 100%);
+      color: #9DB1CA;
+      font: 500 10.5px/1.4 var(--mono);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .energy-demo-slider input { width: 100%; accent-color: #FFB35C; cursor: pointer; }
+    .energy-demo-slider output {
+      min-width: 38px;
+      color: #FFD08F;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .energy-demo-panels {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px;
+    }
+    .energy-demo-output-card,
+    .energy-demo-bars {
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(6, 13, 31, 0.72) 0%, rgba(10, 20, 40, 0.46) 100%);
+    }
+    .energy-demo-card-label {
+      display: block;
+      color: #8FB4CE;
+      font: 500 9px/1.4 var(--mono);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .energy-demo-terminal {
+      min-height: 7.4em;
+      margin: 10px 0 0;
+      color: #D7E0EC;
+      font: 11.5px/1.7 var(--mono);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .energy-demo-stage.is-replaying .energy-demo-terminal { animation: energy-demo-output 700ms ease; }
+    @keyframes energy-demo-output {
+      0% { opacity: 0.55; }
+      100% { opacity: 1; }
+    }
+    .energy-demo-bars { display: grid; align-content: center; gap: 16px; }
+    .energy-demo-bar-row { display: grid; gap: 6px; }
+    .energy-demo-bar-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .energy-demo-bar-name { color: #9DB1CA; font-size: 12px; }
+    .energy-demo-bar-value {
+      color: #E8F1FC;
+      font: 600 12.5px/1.5 var(--mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .energy-demo-bar-row--old .energy-demo-bar-value { color: #B8F0CD; }
+    .energy-demo-bar-row--new .energy-demo-bar-value { color: #FFB8A9; }
+    .energy-demo-bar-track {
+      height: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+    .energy-demo-bar {
+      display: block;
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+    }
+    .energy-demo-bar--old { background: linear-gradient(90deg, #4CB77C, #9FE7B8); }
+    .energy-demo-bar--new { background: linear-gradient(90deg, #FF8C00, #FF927B); }
+    .energy-demo-scale-note { margin: 0; color: #8FA3C7; font-size: 11px; line-height: 1.5; }
+    .energy-demo-result {
+      --verdict-color: #FF927B;
+      --verdict-bg: rgba(255, 146, 123, 0.1);
+      margin-top: 16px;
+      padding: clamp(16px, 2vw, 22px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-left: 3px solid var(--verdict-color);
+      border-radius: 0 16px 16px 0;
+      background: linear-gradient(140deg, var(--verdict-bg) 0%, rgba(6, 13, 31, 0.4) 100%);
+    }
+    .energy-demo-result[data-verdict="PASS"] {
+      --verdict-color: #83D9A1;
+      --verdict-bg: rgba(131, 217, 161, 0.1);
+    }
+    .energy-demo-result[data-verdict="INCONCLUSIVE"] {
+      --verdict-color: #FFB35C;
+      --verdict-bg: rgba(255, 179, 92, 0.1);
+    }
+    .energy-demo-result-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .energy-demo-result-head .eyebrow { margin: 0; color: var(--verdict-color); }
+    .energy-demo-verdict-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 11px;
+      border: 1px solid var(--verdict-color);
+      border-radius: 999px;
+      background: var(--verdict-bg);
+      color: var(--verdict-color);
+      font: 600 11px/1.4 var(--mono);
+      letter-spacing: 0.08em;
+    }
+    .energy-demo-result-text { margin: 0 0 6px; color: #E5F0FC; font-size: 14px; line-height: 1.6; }
+    .energy-demo-result-detail { margin: 0; color: #9DB1CA; font: 11px/1.6 var(--mono); }
+    .energy-demo-legend {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .energy-demo-legend p {
+      margin: 0;
+      padding: 9px 11px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      color: #9DB1CA;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+    .energy-demo-legend strong {
+      display: block;
+      margin-bottom: 2px;
+      color: #DCE8F7;
+      font: 600 10px/1.4 var(--mono);
+      letter-spacing: 0.06em;
+    }
+    .energy-demo-legend p:nth-child(1) strong { color: #9FE7B8; }
+    .energy-demo-legend p:nth-child(2) strong { color: #FFC078; }
+    .energy-demo-legend p:nth-child(3) strong { color: #FFB8A9; }
+
+    @media (max-width: 720px) {
+      .energy-demo-controls { align-items: stretch; }
+      .energy-demo-run-group { flex-direction: column; }
+      .energy-demo-run { width: 100%; }
+      .energy-demo-panels { grid-template-columns: minmax(0, 1fr); }
+      .energy-demo-legend { grid-template-columns: minmax(0, 1fr); }
+      .energy-demo-slider { flex-basis: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .energy-demo-section .energy-demo-run,
+      .energy-demo-section .energy-demo-terminal,
+      .energy-demo-section .energy-demo-result {
+        animation: none !important;
+        transition: none !important;
+      }
+    }

@@ -892,6 +892,80 @@ dol8 gate save results.json --out baseline.json</pre></div></section>
         </div>
       </section>
 
+      <section class="section-block energy-demo-section" aria-labelledby="energy-demo-title" data-energy-demo>
+        <div class="section-intro energy-demo-intro">
+          <p class="eyebrow">Energy gate / interactive demo</p>
+          <h2 id="energy-demo-title">Same output, different cost</h2>
+          <p>Run the old and new versions of the same script. Both print the same output, but the old version uses about 13 J and the new version uses about 26 J. Adjust the threshold and noise sliders to see how the gate decides.</p>
+          <p class="energy-demo-illustrative">Illustrative example, not a measurement.</p>
+        </div>
+
+        <div class="energy-demo-stage" data-energy-stage>
+          <div class="energy-demo-controls">
+            <div class="energy-demo-run-group" role="group" aria-label="Run a version">
+              <button type="button" class="energy-demo-run energy-demo-run--old" data-energy-run="old">Run old version</button>
+              <button type="button" class="energy-demo-run energy-demo-run--new" data-energy-run="new">Run new version</button>
+            </div>
+            <label class="energy-demo-slider" for="energy-threshold">
+              <span>Threshold</span>
+              <input id="energy-threshold" type="range" min="1" max="50" step="1" value="10" data-energy-threshold>
+              <output for="energy-threshold" data-energy-threshold-value>10%</output>
+            </label>
+            <label class="energy-demo-slider" for="energy-noise">
+              <span>Noise</span>
+              <input id="energy-noise" type="range" min="1" max="30" step="1" value="5" data-energy-noise>
+              <output for="energy-noise" data-energy-noise-value>5%</output>
+            </label>
+          </div>
+
+          <div class="energy-demo-panels">
+            <div class="energy-demo-output-card">
+              <span class="energy-demo-card-label">Output / identical for both versions</span>
+              <pre class="energy-demo-terminal" data-energy-terminal aria-live="polite">$ python main.py
+count: 600000
+mean: 49.812
+checksum: 600552</pre>
+            </div>
+            <div class="energy-demo-bars">
+              <div class="energy-demo-bar-row energy-demo-bar-row--old">
+                <div class="energy-demo-bar-head">
+                  <span class="energy-demo-bar-name">Old version</span>
+                  <span class="energy-demo-bar-value" data-energy-value="old">13 J</span>
+                </div>
+                <div class="energy-demo-bar-track" role="img" aria-label="Old version energy: about 13 joules">
+                  <span class="energy-demo-bar energy-demo-bar--old" data-energy-bar="old" style="width: 43.33%"></span>
+                </div>
+              </div>
+              <div class="energy-demo-bar-row energy-demo-bar-row--new">
+                <div class="energy-demo-bar-head">
+                  <span class="energy-demo-bar-name">New version</span>
+                  <span class="energy-demo-bar-value" data-energy-value="new">26 J</span>
+                </div>
+                <div class="energy-demo-bar-track" role="img" aria-label="New version energy: about 26 joules">
+                  <span class="energy-demo-bar energy-demo-bar--new" data-energy-bar="new" style="width: 86.67%"></span>
+                </div>
+              </div>
+              <p class="energy-demo-scale-note">Bars share the same scale. Same output; about twice the energy.</p>
+            </div>
+          </div>
+
+          <div class="energy-demo-result" data-energy-result data-verdict="REGRESSION" aria-live="polite">
+            <div class="energy-demo-result-head">
+              <p class="eyebrow">Gate result</p>
+              <span class="energy-demo-verdict-chip" data-energy-verdict>REGRESSION</span>
+            </div>
+            <p class="energy-demo-result-text" data-energy-result-text>This run uses clearly more energy than the baseline, above the threshold and outside normal run-to-run noise, so the energy check fails.</p>
+            <p class="energy-demo-result-detail" data-energy-detail>Change: +100% (13 J to 26 J). Threshold: 10%. Noise band: 2.9 J.</p>
+          </div>
+
+          <div class="energy-demo-legend" aria-label="Verdict meanings">
+            <p><strong>PASS</strong> outside the noise band and within the threshold.</p>
+            <p><strong>INCONCLUSIVE</strong> change inside the noise band, so no decision.</p>
+            <p><strong>REGRESSION</strong> above the threshold and outside the noise band.</p>
+          </div>
+        </div>
+      </section>
+
       <dialog id="testing-dialog" class="testing-dialog" aria-labelledby="testing-output-title">
       <section class="testing-output" aria-labelledby="testing-output-title">
         <div class="testing-output-heading">
