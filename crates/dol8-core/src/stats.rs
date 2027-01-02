@@ -129,6 +129,40 @@ pub struct RegressionVerdict {
     pub confidence: String,
     pub gate_action: String,
     pub reason: String,
+    /// Standardized effect size (Cohen's d) of the mean shift.
+    pub effect_size: f64,
+    /// Approximate 95% confidence interval for the raw delta (new - old).
+    pub delta_ci95_low: f64,
+    pub delta_ci95_high: f64,
+}
+
+/// True once at least `min_runs` samples exist and their CoV is at or below
+/// `target_cov` (a fraction, e.g. 0.05 for 5%). All-zero samples never meet
+/// the target because they cannot produce a valid verdict.
+pub fn cov_target_met(samples: &[f64], min_runs: usize, target_cov: f64) -> bool {
+    if samples.len() < min_runs.max(2) || target_cov <= 0.0 {
+        return false;
+    }
+    let s = compute_stats(samples);
+    s.mean.abs() > 1e-12 && s.cov.is_finite() && s.cov <= target_cov
+}
+
+fn effect_and_interval(old: &SampleStats, new: &SampleStats, delta: f64) -> (f64, f64, f64) {
+    let pooled_var = if old.n + new.n > 2 {
+        (((old.n.saturating_sub(1)) as f64) * old.stddev.powi(2)
+            + ((new.n.saturating_sub(1)) as f64) * new.stddev.powi(2))
+            / (old.n + new.n - 2) as f64
+    } else {
+        0.0
+    };
+    let pooled_sd = pooled_var.sqrt();
+    let effect_size = if pooled_sd > 1e-12 { delta / pooled_sd } else { 0.0 };
+    // Standard error of the difference between two independent means. The
+    // gate's 2*sigma noise band stays unchanged for backwards compatibility;
+    // this interval is reported alongside it as effect-size context.
+    let se = (old.stddev.powi(2) / old.n as f64 + new.stddev.powi(2) / new.n as f64).sqrt();
+    let half = 1.96 * se;
+    (effect_size, delta - half, delta + half)
 }
 
 pub fn regression_verdict(
@@ -150,10 +184,12 @@ pub fn regression_verdict(
             delta: 0.0, delta_pct: 0.0, combined_stddev: 0.0,
             is_inconclusive: true, confidence: "LOW".into(), gate_action: "refuse".into(),
             reason: "invalid threshold, insufficient samples or unresolved energy".into(),
+            effect_size: 0.0, delta_ci95_low: 0.0, delta_ci95_high: 0.0,
         };
     }
     let is_inconclusive = delta.abs() < 2.0 * combined_stddev;
     let confidence = classify_confidence(old.cov.max(new.cov), tier_confidence).to_string();
+    let (effect_size, delta_ci95_low, delta_ci95_high) = effect_and_interval(old, new, delta);
 
     if confidence_rank(&confidence) < confidence_rank(min_confidence) {
         return RegressionVerdict {
@@ -166,6 +202,9 @@ pub fn regression_verdict(
             reason: format!(
                 "confidence {confidence} below --min-confidence {min_confidence}; advisory only, CI not blocked"
             ),
+            effect_size,
+            delta_ci95_low,
+            delta_ci95_high,
         };
     }
     if is_inconclusive {
@@ -179,6 +218,9 @@ pub fn regression_verdict(
             reason: format!(
                 "delta {delta:+.4} inside 2*sigma noise band (combined_stddev={combined_stddev:.4}); cannot claim regression"
             ),
+            effect_size,
+            delta_ci95_low,
+            delta_ci95_high,
         };
     }
     if delta_pct > threshold_pct {
@@ -192,6 +234,9 @@ pub fn regression_verdict(
             reason: format!(
                 "regression {delta_pct:+.2}% exceeds threshold {threshold_pct:.2}%"
             ),
+            effect_size,
+            delta_ci95_low,
+            delta_ci95_high,
         };
     }
     RegressionVerdict {
@@ -204,6 +249,9 @@ pub fn regression_verdict(
         reason: format!(
             "regression {delta_pct:+.2}% within threshold {threshold_pct:.2}%"
         ),
+        effect_size,
+        delta_ci95_low,
+        delta_ci95_high,
     }
 }
 

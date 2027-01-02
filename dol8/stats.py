@@ -156,6 +156,9 @@ class RegressionVerdict:
     confidence: str  # LOW / MEDIUM / HIGH / EXACT
     gate_action: str  # "pass" | "fail" | "advisory"
     reason: str
+    effect_size: float = 0.0  # Cohen's d, matching Rust RegressionVerdict
+    delta_ci95_low: float = 0.0
+    delta_ci95_high: float = 0.0
 
     def as_dict(self) -> dict:
         return {
@@ -166,7 +169,30 @@ class RegressionVerdict:
             "confidence": self.confidence,
             "gate_action": self.gate_action,
             "reason": self.reason,
+            "effect_size": self.effect_size,
+            "delta_ci95": {
+                "low": self.delta_ci95_low,
+                "high": self.delta_ci95_high,
+            },
         }
+
+
+def _effect_and_interval(
+    old: SampleStats, new: SampleStats, delta: float
+) -> tuple[float, float, float]:
+    """Cohen's d and the nominal 95% CI for the raw delta (mirrors Rust)."""
+    if old.n + new.n > 2:
+        pooled_var = (
+            (max(old.n - 1, 0) * old.stddev ** 2 + max(new.n - 1, 0) * new.stddev ** 2)
+            / (old.n + new.n - 2)
+        )
+    else:
+        pooled_var = 0.0
+    pooled_sd = math.sqrt(pooled_var)
+    effect_size = delta / pooled_sd if pooled_sd > 1e-12 else 0.0
+    se = math.sqrt(old.stddev ** 2 / old.n + new.stddev ** 2 / new.n)
+    half = 1.96 * se
+    return effect_size, delta - half, delta + half
 
 
 def regression_verdict(
@@ -214,6 +240,7 @@ def regression_verdict(
     is_inconclusive = abs(delta) < 2.0 * combined_stddev
 
     confidence = classify_confidence(max(old.cov, new.cov), tier_confidence)
+    effect_size, ci_low, ci_high = _effect_and_interval(old, new, delta)
 
     min_rank = _CONFIDENCE_RANK.get(min_confidence, 0)
     conf_rank = _CONFIDENCE_RANK.get(confidence, 0)
@@ -230,6 +257,9 @@ def regression_verdict(
                 f"confidence {confidence} below --min-confidence "
                 f"{min_confidence}; advisory only, CI not blocked"
             ),
+            effect_size=effect_size,
+            delta_ci95_low=ci_low,
+            delta_ci95_high=ci_high,
         )
 
     if is_inconclusive:
@@ -245,6 +275,9 @@ def regression_verdict(
                 f"(combined_stddev={combined_stddev:.4g}); cannot claim "
                 f"regression"
             ),
+            effect_size=effect_size,
+            delta_ci95_low=ci_low,
+            delta_ci95_high=ci_high,
         )
 
     if delta_pct > threshold_pct:
@@ -259,6 +292,9 @@ def regression_verdict(
                 f"regression {delta_pct:+.2f}% exceeds threshold "
                 f"{threshold_pct:.2f}%"
             ),
+            effect_size=effect_size,
+            delta_ci95_low=ci_low,
+            delta_ci95_high=ci_high,
         )
 
     return RegressionVerdict(
@@ -272,6 +308,9 @@ def regression_verdict(
             f"regression {delta_pct:+.2f}% within threshold "
             f"{threshold_pct:.2f}%"
         ),
+        effect_size=effect_size,
+        delta_ci95_low=ci_low,
+        delta_ci95_high=ci_high,
     )
 
 
@@ -299,6 +338,9 @@ class Verdict:
     delta_pct: float
     significant: bool
     label: str
+    effect_size: float = 0.0
+    delta_ci95_low: float = 0.0
+    delta_ci95_high: float = 0.0
 
 
 def aggregate(runs: Sequence[Mapping[str, Any]]) -> Stats:
@@ -334,7 +376,15 @@ def ab_compare(
         label = "REGRESSION WITHIN THRESHOLD"
     else:
         label = "IMPROVEMENT"
-    return Verdict(v.delta, v.delta_pct, not v.is_inconclusive, label)
+    return Verdict(
+        v.delta,
+        v.delta_pct,
+        not v.is_inconclusive,
+        label,
+        effect_size=v.effect_size,
+        delta_ci95_low=v.delta_ci95_low,
+        delta_ci95_high=v.delta_ci95_high,
+    )
 
 
 def measure_baseline(reader, thermal=None, seconds: float = 5.0) -> dict:

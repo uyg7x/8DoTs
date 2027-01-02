@@ -112,6 +112,20 @@ def to_json(result: Mapping[str, Any]) -> Dict[str, Any]:
     """Convert a measurement result to the documented JSON schema."""
     thermal = result.get("thermal", {})
     stats = result.get("statistics", {})
+    stats_payload = dict(stats)
+    for key in ("target_cov_pct", "max_runs", "sequential", "ci_nominal", "ci_note"):
+        if key in result:
+            stats_payload[key] = result[key]
+    stats_payload.setdefault("target_cov_pct", None)
+    stats_payload.setdefault("max_runs", None)
+    stats_payload["sequential"] = bool(stats_payload.get("sequential", False))
+    stats_payload["ci_nominal"] = bool(stats_payload.get("ci_nominal", False))
+    if not stats_payload.get("ci_note"):
+        stats_payload["ci_note"] = (
+            "95% intervals and CoV-based verdicts are nominal (normal approximation); not adjusted for optional stopping"
+            if stats_payload["ci_nominal"]
+            else None
+        )
     energy = result.get("energy_joules")
     payload: Dict[str, Any] = {
         "schema_version": 2,
@@ -142,7 +156,7 @@ def to_json(result: Mapping[str, Any]) -> Dict[str, Any]:
             "rise_c": thermal.get("rise_c"),
             "throttling": thermal.get("throttling", "unknown (no frequency sensor)"),
         },
-        "statistics": dict(stats),
+        "statistics": stats_payload,
     }
     if result.get("battery") is not None:
         payload["metadata"]["battery"] = {

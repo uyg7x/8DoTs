@@ -1,0 +1,10 @@
+target
+.venv
+.git
+.pytest_cache
+__pycache__
+*.pyc
+tests/__pycache__
+dol8/__pycache__
+.continue
+.kilo

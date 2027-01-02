@@ -103,6 +103,22 @@ On Windows PowerShell, run `.\dol8-windows-amd64.exe doctor`. The [website guide
 
 `python -m pip install dol8` installs the older [0.9.1 package](https://pypi.org/project/dol8/0.9.1/), not RC1.
 
+### Fixing measurement access
+
+`dol8 doctor` reports the best available energy source and, when Tier A hardware is present but inaccessible, prints concrete fixes. Preview them without changing the system:
+
+```sh
+dol8 doctor --dry-run
+```
+
+Apply them with confirmation (`-y` skips the prompt):
+
+```sh
+dol8 doctor --fix
+```
+
+On Linux, the udev rule is syntax-checked before installation and rolled back if reloading or triggering udev fails. On macOS, the `sudoers` candidate is validated with `visudo -cf` before installation and removed again if post-install validation fails. Virtual machines and containers are told honestly that host counters cannot be enabled from inside the guest.
+
 ## Try it in 5 minutes
 
 You need Python for the example programs.
@@ -137,7 +153,23 @@ On Linux and Windows, `compare-folders` exits 1 on a clear regression, including
 
 `run --gate-baseline --strict-gate` exits 1 on a clear increase. On tier D machines the verdict still says `ADVISORY`, because the number is an estimate. Without `--strict-gate` it exits 0.
 
+For noisy runners, add sequential stopping to `run` or `compare-folders`:
+
+```sh
+dol8 compare-folders old new --entry main.py --runs 3 --target-cov 5 --max-runs 20
+```
+
+The engine keeps running until both sides meet the CoV target (or reaches `--max-runs`). Verdicts report Cohen's `effect_size` and a 95% `delta_ci95` interval; when sequential stopping is enabled, `ci_nominal` and `ci_note` make clear that the interval is not adjusted for optional stopping.
+
 The RC1 downloads do not include this behaviour yet. Build from source to get it.
+
+## Action, containers and packages
+
+The repository also ships a composite GitHub Action (`action.yml`) and a container image definition (`Dockerfile`):
+
+- The Action caches baselines scoped by CPU, tier and age, verifies release downloads against pinned checksums or GitHub build provenance attestations, and only fails cross-tier refusals when `strict: true` is set.
+- The container reports Tier D estimates unless the host's `/sys/class/powercap` is bind-mounted read-only. udev rules are intentionally not shipped inside the image; install them on the Linux host.
+- Release builds attest each binary's provenance, publish SHA-256 checksums, and render Homebrew, Scoop and winget manifests from the same checksums. See [`packaging/README.md`](packaging/README.md).
 
 ## AI tools and agents
 
@@ -166,6 +198,8 @@ For coding assistants there is a [skill folder](dol8-skills/README.md). Its inst
 
 Binaries built from this source were run on GitHub-hosted machines on 26 December 2026 ([workflow run](https://github.com/uyg7x/8DoTs/actions/runs/51936494507), [script](tools/real_run.py)). All are **virtual machines**.
 
+Local verification on Windows: **46 Rust tests passing** (`cargo test --workspace --locked`) and **122 Python tests passing**, 7 skipped (`python -m pytest -q`).
+
 | Check | Linux | Windows | macOS Apple silicon | macOS Intel |
 | --- | --- | --- | --- | --- |
 | Energy source | estimate | estimate | time only | time only |
@@ -192,6 +226,9 @@ Not tested: physical machines, hardware energy counters, an external power meter
 | Web page energy profiler (Linux RAPL) | [CheckUrl/URL_8DoTs.py](CheckUrl/URL_8DoTs.py) |
 | AI evaluation example with scored prompts | [examples/README.md](examples/README.md) |
 | Method and paired benchmarks | [docs/measurement.md](docs/measurement.md) |
+| Calibration protocol | [CALIBRATION.md](CALIBRATION.md) |
+| Testing and verification | [TESTING.md](TESTING.md) |
+| Distribution packaging | [packaging/README.md](packaging/README.md) |
 | Release notes | [RELEASE_NOTES.md](RELEASE_NOTES.md) |
 | Good first issues | [Issues](https://github.com/uyg7x/8DoTs/labels/good%20first%20issue) |
 | Contributing | [CONTRIBUTING.md](CONTRIBUTING.md) |

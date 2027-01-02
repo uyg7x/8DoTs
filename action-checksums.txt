@@ -1,0 +1,13 @@
+# Pinned release hashes for the 8DoTs GitHub Action.
+#
+# Format: <version-without-leading-v> <asset-name> <sha256>
+# Matching lines are verified in addition to SHA-256 checksum verification.
+# When a version/asset has no pinned line, the Action requires GitHub build
+# provenance attestation verification (`gh attestation verify`) and fails
+# closed if it cannot be verified.
+#
+# Example (filled after a release is built and reviewed):
+# 0.10.0 dol8-linux-amd64 <64-hex-sha256>
+# 0.10.0 dol8-macos-arm64 <64-hex-sha256>
+# 0.10.0 dol8-macos-amd64 <64-hex-sha256>
+# 0.10.0 dol8-windows-amd64.exe <64-hex-sha256>

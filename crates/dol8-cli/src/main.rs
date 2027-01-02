@@ -63,6 +63,12 @@ enum Commands {
         /// Fail on a refused comparison or a clear energy regression.
         #[arg(long, requires = "gate_baseline")]
         strict_gate: bool,
+        /// Sequential statistics: keep running until CoV <= this percent
+        #[arg(long)]
+        target_cov: Option<f64>,
+        /// Maximum runs when --target-cov is set
+        #[arg(long)]
+        max_runs: Option<u32>,
         /// Check imports before measuring (enabled by default).
         #[arg(long, overrides_with = "no_check_deps")]
         check_deps: bool,
@@ -119,6 +125,12 @@ enum Commands {
         /// Write the comparison and verdict to a JSON file.
         #[arg(long)]
         json: Option<String>,
+        /// Sequential statistics: keep running each side until CoV <= this percent
+        #[arg(long)]
+        target_cov: Option<f64>,
+        /// Maximum runs per side when --target-cov is set
+        #[arg(long)]
+        max_runs: Option<u32>,
         /// Check imports in both directories before measuring (enabled by default).
         #[arg(long, overrides_with = "no_check_deps")]
         check_deps: bool,
@@ -145,7 +157,17 @@ enum Commands {
         json: String,
     },
     /// Check the measurement backend and system sensors.
-    Doctor,
+    Doctor {
+        /// Apply the suggested fixes with confirmation.
+        #[arg(long)]
+        fix: bool,
+        /// Skip the confirmation prompt when applying fixes.
+        #[arg(long, short = 'y')]
+        yes: bool,
+        /// Show the commands that would run without changing the system.
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// Manage energy baselines for regression checks.
     Gate {
         #[command(subcommand)]
@@ -228,6 +250,8 @@ fn cmd_run(
     gate_baseline: Option<String>,
     threshold: f64,
     strict_gate: bool,
+    target_cov: Option<f64>,
+    max_runs: Option<u32>,
     no_check_deps: bool,
 ) -> i32 {
     let info = detect::machine_info();
@@ -250,6 +274,25 @@ fn cmd_run(
         eprintln!("Require positive runs and timeout, distinct targets and one target for CSV");
         return 2;
     }
+    if let Some(tc) = target_cov {
+        if !(tc > 0.0) || !tc.is_finite() {
+            eprintln!("8DoTs error: --target-cov must be a positive percentage");
+            return 2;
+        }
+        if runs.max(1) < 3 {
+            eprintln!("8DoTs error: --target-cov requires --runs >= 3 (minimum sample size)");
+            return 2;
+        }
+        if max_runs.map(|m| m < runs.max(1)).unwrap_or(false) {
+            eprintln!("8DoTs error: --max-runs must be >= --runs");
+            return 2;
+        }
+    }
+    let min_runs = runs.max(1);
+    let run_limit = match target_cov {
+        Some(_) => max_runs.unwrap_or(min_runs.saturating_mul(5)).max(min_runs),
+        None => min_runs,
+    };
     let baselines = gate_baseline
         .as_ref()
         .map(|p| gate::load_targets(Path::new(p)));
@@ -333,10 +376,15 @@ fn cmd_run(
             });
             resolved = scope.iter().any(|key| key.starts_with("package"));
         }
+        if target_cov.is_some() {
+            println!(
+                "[stats] sequential stopping enabled: confidence intervals and CoV verdicts are nominal and not adjusted for optional stopping"
+            );
+        }
         let mut energies = vec![];
         let mut diagnostics: Vec<deps::Diagnostic> = vec![];
         let mut last_meas = None;
-        for _ in 0..runs.max(1) {
+        for run_index in 0..run_limit {
             let cmd = command_for(script);
             let factory = || rebuild(&info);
             let (outcome, meas, stderr_lines) = match meter::measure_target_captured_interval(
@@ -386,6 +434,25 @@ fn cmd_run(
                     diagnostics.extend(diags);
                 }
             }
+            if let Some(tc) = target_cov {
+                let count = run_index + 1;
+                if count >= min_runs
+                    && stats::cov_target_met(&energies, min_runs as usize, tc / 100.0)
+                {
+                    println!(
+                        "[stats] CoV target {:.2}% met after {} runs",
+                        tc,
+                        energies.len()
+                    );
+                    break;
+                }
+                if count == run_limit {
+                    println!(
+                        "[stats] reached max-runs {} without meeting CoV target {:.2}%",
+                        run_limit, tc
+                    );
+                }
+            }
         }
 
         if failed {
@@ -425,7 +492,18 @@ fn cmd_run(
             "source_confidence":if tier.tier=='A' {"MEDIUM"} else {"LOW"},
             "partial":failed,"returncode":if failed {2} else {0},
             "valid":!failed && resolved && !scope.is_empty() && s.n>0,
-            "statistics":{"mean_j":s.mean,"stdev_j":s.stddev,"runs":s.n},
+            "statistics":{
+                "mean_j":s.mean,"stdev_j":s.stddev,"runs":s.n,
+                "target_cov_pct":target_cov,
+                "max_runs":if target_cov.is_some() { Some(run_limit) } else { None },
+                "sequential":target_cov.is_some(),
+                "ci_nominal":target_cov.is_some(),
+                "ci_note":if target_cov.is_some() {
+                    Some("95% intervals and CoV-based verdicts are nominal (normal approximation); not adjusted for optional stopping")
+                } else {
+                    None
+                },
+            },
             "traces":traces,
             "target": script,
             "samples": s.samples,
@@ -435,6 +513,15 @@ fn cmd_run(
             "runs": s.n,
             "dropped_outliers": s.dropped,
             "idle_watts": idle_watts,
+            "target_cov_pct": target_cov,
+            "max_runs": if target_cov.is_some() { Some(run_limit) } else { None },
+            "sequential": target_cov.is_some(),
+            "ci_nominal": target_cov.is_some(),
+            "ci_note": if target_cov.is_some() {
+                Some("95% intervals and CoV-based verdicts are nominal (normal approximation); not adjusted for optional stopping")
+            } else {
+                None
+            },
             "measurement": tier,
             "diagnostics": diagnostics
                 .iter()
@@ -442,7 +529,18 @@ fn cmd_run(
                 .collect::<Vec<_>>(),
         });
         if energies.is_empty() {
-            payload["statistics"] = serde_json::json!({"runs":0});
+            payload["statistics"] = serde_json::json!({
+                "runs":0,
+                "target_cov_pct":target_cov,
+                "max_runs":if target_cov.is_some() { Some(run_limit) } else { None },
+                "sequential":target_cov.is_some(),
+                "ci_nominal":target_cov.is_some(),
+                "ci_note":if target_cov.is_some() {
+                    Some("95% intervals and CoV-based verdicts are nominal (normal approximation); not adjusted for optional stopping")
+                } else {
+                    None
+                },
+            });
             for key in ["mean_joules", "stddev_joules", "cov_pct"] {
                 payload[key] = serde_json::Value::Null;
             }
@@ -592,10 +690,31 @@ fn cmd_compare_folders(
     min_confidence: String,
     baseline_tier_check: Option<String>,
     json: Option<String>,
+    target_cov: Option<f64>,
+    max_runs: Option<u32>,
     no_check_deps: bool,
 ) -> i32 {
     let info = detect::machine_info();
     let (_backend, tier) = detect::best_backend(&info);
+    if let Some(tc) = target_cov {
+        if !(tc > 0.0) || !tc.is_finite() {
+            eprintln!("8DoTs error: --target-cov must be a positive percentage");
+            return 2;
+        }
+        if runs.max(1) < 3 {
+            eprintln!("8DoTs error: --target-cov requires --runs >= 3 (minimum sample size)");
+            return 2;
+        }
+        if max_runs.map(|m| m < runs.max(1)).unwrap_or(false) {
+            eprintln!("8DoTs error: --max-runs must be >= --runs");
+            return 2;
+        }
+    }
+    let cov_limit = match target_cov {
+        Some(_) => max_runs.unwrap_or(runs.max(1).saturating_mul(5)).max(runs.max(1)),
+        None => runs.max(1),
+    };
+    let cov_fraction = target_cov.map(|pct| pct / 100.0);
 
     if !no_check_deps {
         let mut invalid: Option<(&'static str, deps::Diagnostic)> = None;
@@ -622,7 +741,13 @@ fn cmd_compare_folders(
                     tier: tier.tier,
                     invalid: Some((side, d)),
                 };
-                let v = compare::verdict_json(&cmp, threshold, &min_confidence, tier.confidence);
+                let v = compare::verdict_json(
+                    &cmp,
+                    threshold,
+                    &min_confidence,
+                    tier.confidence,
+                    target_cov.is_some(),
+                );
                 if let Err(e) = std::fs::write(jp, serde_json::to_string_pretty(&v).unwrap()) {
                     eprintln!("8DoTs error: write {jp}: {e}");
                     return 2;
@@ -664,9 +789,17 @@ fn cmd_compare_folders(
         &info,
         tier.tier,
         Duration::from_secs(timeout),
+        cov_fraction,
+        cov_limit,
     ) {
         Ok(cmp) => {
-            let v = compare::verdict_json(&cmp, threshold, &min_confidence, tier.confidence);
+            let v = compare::verdict_json(
+                &cmp,
+                threshold,
+                &min_confidence,
+                tier.confidence,
+                target_cov.is_some(),
+            );
             println!(
                 "=== VERDICT ===\n{}",
                 serde_json::to_string_pretty(&v["verdict"]).unwrap()
@@ -847,6 +980,8 @@ fn main() {
             gate_baseline,
             threshold,
             strict_gate,
+            target_cov,
+            max_runs,
             check_deps: _,
             no_check_deps,
         } => cmd_run(
@@ -862,6 +997,8 @@ fn main() {
             gate_baseline,
             threshold,
             strict_gate,
+            target_cov,
+            max_runs,
             no_check_deps,
         ),
         Commands::Compare {
@@ -883,6 +1020,8 @@ fn main() {
             min_confidence,
             baseline_tier_check,
             json,
+            target_cov,
+            max_runs,
             check_deps: _,
             no_check_deps,
         } => cmd_compare_folders(
@@ -895,6 +1034,8 @@ fn main() {
             min_confidence,
             baseline_tier_check,
             json,
+            target_cov,
+            max_runs,
             no_check_deps,
         ),
         Commands::Watch {
@@ -903,7 +1044,7 @@ fn main() {
             duration,
         } => cmd_watch(attach, out, duration),
         Commands::BootEnergy { json } => cmd_boot_energy(json),
-        Commands::Doctor => doctor::run(),
+        Commands::Doctor { fix, yes, dry_run } => doctor::run(fix, yes, dry_run),
         Commands::Gate { gate } => match gate {
             GateCommands::Save { result_json, out } => cmd_gate_save(result_json, out),
         },

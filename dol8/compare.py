@@ -67,27 +67,62 @@ def compare(
     second: str,
     run_target: Callable[[str], Mapping[str, Any]],
     runs: int = 5,
+    target_cov: Optional[float] = None,
+    max_runs: Optional[int] = None,
 ) -> Dict[str, Any]:
-    """Run paired targets in alternating order and compare energy distributions."""
+    """Run paired targets in alternating order and compare energy distributions.
+
+    With target_cov (a fraction, e.g. 0.05 for 5%), keep alternating until both
+    sides meet the CoV target, bounded by max_runs. Confidence intervals are
+    marked nominal because optional stopping is not adjusted for.
+    """
     if runs < 1:
         raise ValueError("runs must be at least one")
+    if target_cov is not None:
+        if target_cov <= 0:
+            raise ValueError("target_cov must be positive")
+        if runs < 3:
+            raise ValueError("target_cov requires runs >= 3 (minimum sample size)")
+        if max_runs is not None and max_runs < runs:
+            raise ValueError("max_runs must be >= runs")
+    limit = runs if target_cov is None else max(max_runs or runs * 5, runs)
     collected: Dict[str, List[Dict[str, Any]]] = {first: [], second: []}
     order_log: List[List[str]] = []
-    for index in range(runs):
+    met = False
+    for index in range(limit):
         order = [first, second] if index % 2 == 0 else [second, first]
         order_log.append(order)
         for target in order:
             collected[target].append(dict(run_target(target)))
+        if target_cov is not None and index + 1 >= runs:
+            covs = []
+            valid = True
+            for target in (first, second):
+                probe = aggregate(
+                    [{"energy_joules": float(run["energy_joules"])} for run in collected[target]]
+                )
+                if probe.mean_j <= 1e-12:
+                    valid = False
+                    break
+                covs.append(probe.coefficient_of_variation)
+            if valid and all(cov <= target_cov for cov in covs):
+                met = True
+                break
     stats = {
         target: aggregate([{"energy_joules": float(run["energy_joules"])} for run in values])
         for target, values in collected.items()
     }
     verdict = ab_compare(stats[first], stats[second])
+    sequential = target_cov is not None
     return {
         "targets": {target: collected[target] for target in (first, second)},
         "order": order_log,
         "statistics": {target: _stats_dict(value) for target, value in stats.items()},
-        "verdict": _verdict_dict(verdict),
+        "verdict": _verdict_dict(verdict, sequential=sequential),
+        "sequential": sequential,
+        "target_cov_pct": target_cov * 100.0 if target_cov is not None else None,
+        "max_runs": limit if sequential else None,
+        "cov_target_met": met if sequential else None,
     }
 
 
@@ -102,11 +137,22 @@ def _stats_dict(value: Stats) -> Dict[str, Any]:
     }
 
 
-def _verdict_dict(value: Verdict) -> Dict[str, Any]:
-    """Convert a Verdict object to JSON-friendly values."""
+def _verdict_dict(value: Verdict, sequential: bool = False) -> Dict[str, Any]:
+    """Convert a Verdict object to JSON-friendly values (mirrors Rust keys)."""
     return {
         "delta_j": value.delta_j,
         "delta_pct": value.delta_pct,
         "significant": value.significant,
         "label": value.label,
+        "effect_size": value.effect_size,
+        "delta_ci95": {
+            "low": value.delta_ci95_low,
+            "high": value.delta_ci95_high,
+        },
+        "ci_nominal": sequential,
+        "ci_note": (
+            "nominal 95% CI (normal approximation); not adjusted for optional stopping/sequential testing"
+            if sequential
+            else "nominal 95% CI (normal approximation)"
+        ),
     }
