@@ -16,7 +16,7 @@
 
 <p align="center">
   <a href="https://github.com/uyg7x/8DoTs/actions/workflows/dol8-gate.yml"><img alt="Build and test status on main" src="https://github.com/uyg7x/8DoTs/actions/workflows/dol8-gate.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/uyg7x/8DoTs/releases/tag/v0.10.0"><img alt="v0.10.0 release" src="https://img.shields.io/badge/release-v0.10.0-14786b"></a>
+  <a href="https://github.com/uyg7x/8DoTs/releases/tag/v0.10.1"><img alt="v0.10.1 release" src="https://img.shields.io/badge/release-v0.10.1-14786b"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2563ad"></a>
 </p>
 
@@ -83,14 +83,14 @@ flowchart LR
 
 ## Install
 
-Download the v0.10.0 binary for your machine from the [v0.10.0 release](https://github.com/uyg7x/8DoTs/releases/tag/v0.10.0). The [checksums](https://github.com/uyg7x/8DoTs/releases/tag/v0.10.0) let you confirm the file is intact.
+Download the v0.10.1 binary for your machine from the [v0.10.1 release](https://github.com/uyg7x/8DoTs/releases/tag/v0.10.1). The [checksums](https://github.com/uyg7x/8DoTs/releases/tag/v0.10.1) let you confirm the file is intact.
 
 | System | File |
 | --- | --- |
-| Linux x86-64 | [dol8-linux-amd64](https://github.com/uyg7x/8DoTs/releases/download/v0.10.0/dol8-linux-amd64) |
-| Windows x64 | [dol8-windows-amd64.exe](https://github.com/uyg7x/8DoTs/releases/download/v0.10.0/dol8-windows-amd64.exe) |
-| macOS Apple silicon | [dol8-macos-arm64](https://github.com/uyg7x/8DoTs/releases/download/v0.10.0/dol8-macos-arm64) |
-| macOS Intel | [dol8-macos-amd64](https://github.com/uyg7x/8DoTs/releases/download/v0.10.0/dol8-macos-amd64) |
+| Linux x86-64 | [dol8-linux-amd64](https://github.com/uyg7x/8DoTs/releases/download/v0.10.1/dol8-linux-amd64) |
+| Windows x64 | [dol8-windows-amd64.exe](https://github.com/uyg7x/8DoTs/releases/download/v0.10.1/dol8-windows-amd64.exe) |
+| macOS Apple silicon | [dol8-macos-arm64](https://github.com/uyg7x/8DoTs/releases/download/v0.10.1/dol8-macos-arm64) |
+| macOS Intel | [dol8-macos-amd64](https://github.com/uyg7x/8DoTs/releases/download/v0.10.1/dol8-macos-amd64) |
 
 On Linux, rename it and check your machine:
 
@@ -101,10 +101,7 @@ chmod +x dol8-linux-amd64 && mv dol8-linux-amd64 dol8
 
 On Windows PowerShell, run `.\dol8-windows-amd64.exe doctor`. The [website guide](https://uyg7x.github.io/8DoTs/#install) covers PATH setup. Read the [known limits](#known-limits) first.
 
-`python -m pip install dol8` installs the older [0.9.1 package](https://pypi.org/project/dol8/0.9.1/), not v0.10.0.
-
-> [!NOTE]
-> Release pins are waiting for the next tag. After `v0.10.1` is tagged, move these README download links and the `action-checksums.txt` pins to `v0.10.1` in the same PR that prepares the tag.
+`python -m pip install dol8` installs the older [0.9.1 package](https://pypi.org/project/dol8/0.9.1/), not v0.10.1.
 
 ### Fixing measurement access
 
@@ -164,7 +161,7 @@ dol8 compare-folders old new --entry main.py --runs 3 --target-cov 5 --max-runs 
 
 The engine keeps running until both sides meet the CoV target (or reaches `--max-runs`). Verdicts report Cohen's `effect_size` and a 95% `delta_ci95` interval; when sequential stopping is enabled, `ci_nominal` and `ci_note` make clear that the interval is not adjusted for optional stopping.
 
-The v0.10.0 downloads include this behaviour.
+The v0.10.1 downloads include this behaviour.
 
 ## Action, containers and packages
 
