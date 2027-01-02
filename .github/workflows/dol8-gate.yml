@@ -97,7 +97,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Exercise the one-line GitHub Action from source
+      - name: Exercise the one-line GitHub Action from source (save baseline)
+        id: baseline-old
         uses: ./
         with:
           target: tests/baseline/old_project/main.py
@@ -106,3 +107,84 @@ jobs:
           save-baseline: 'true'
           baseline-key: dol8-action-selftest
           result-path: dol8-action-selftest.json
+
+      - name: Verify the saved baseline is on disk for the next step
+        id: check-baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s .dol8/baseline.json
+          jq -e '.schema_version == 2 and (.targets["tests/baseline/old_project/main.py"] != null)' .dol8/baseline.json >/dev/null
+          sha=$(sha256sum .dol8/baseline.json | awk '{print $1}')
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+          echo "Step-1 baseline is present at .dol8/baseline.json (sha256 $sha)."
+
+      - name: Prepare a baseline entry for the wasteful new_project workload
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Gate baselines are keyed by workload path. Point the new_project
+          # path at the reference measurements saved from old_project without
+          # modifying the original step-1 baseline on disk.
+          jq '
+            .targets["tests/baseline/old_project/main.py"] as $old
+            | if $old == null then error("old_project baseline missing") else . end
+            | .targets["tests/baseline/new_project/main.py"] = ($old | .target = "tests/baseline/new_project/main.py")
+          ' .dol8/baseline.json > .dol8/selftest-baseline.json
+          jq -e '.targets["tests/baseline/new_project/main.py"] != null' .dol8/selftest-baseline.json >/dev/null
+
+      - name: Gate the wasteful new_project against the saved baseline
+        id: gate-new
+        continue-on-error: true
+        uses: ./
+        with:
+          target: tests/baseline/new_project/main.py
+          runs: '2'
+          version: source
+          baseline-key: dol8-action-selftest
+          baseline-path: .dol8/selftest-baseline.json
+          result-path: dol8-action-selftest-new.json
+
+      - name: Verify the step-1 baseline survived the cache-restore step
+        shell: bash
+        env:
+          EXPECTED_SHA256: ${{ steps.check-baseline.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          test -s .dol8/baseline.json
+          actual=$(sha256sum .dol8/baseline.json | awk '{print $1}')
+          if [ "$actual" != "$EXPECTED_SHA256" ]; then
+            echo "::error::step-1 baseline was removed or modified by the cache-restore step"
+            exit 1
+          fi
+          echo "Step-1 baseline is still present and unchanged after the second action's cache restore."
+
+      - name: Require the wasteful new_project to fail the energy gate
+        if: ${{ always() }}
+        shell: bash
+        env:
+          GATE_ACTION: ${{ steps.gate-new.outputs.gate-action }}
+          RESULT_JSON: ${{ steps.gate-new.outputs.result-json }}
+        run: |
+          set -euo pipefail
+          result_path="${RESULT_JSON:-dol8-action-selftest-new.json}"
+          if [ "$GATE_ACTION" = "fail" ]; then
+            echo "Energy gate failed as expected for tests/baseline/new_project/main.py"
+            exit 0
+          fi
+          echo "::error::expected gate-action=fail for the wasteful new_project, got '${GATE_ACTION:-<empty>}'"
+          case "$GATE_ACTION" in
+            pass|advisory|no-baseline)
+              if [ -f "$result_path" ]; then
+                jq '.gate' "$result_path"
+              else
+                echo "Result JSON not found at $result_path"
+              fi
+              ;;
+            *)
+              if [ -f "$result_path" ]; then
+                jq '.gate' "$result_path" || true
+              fi
+              ;;
+          esac
+          exit 1
