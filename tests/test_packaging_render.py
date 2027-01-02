@@ -41,11 +41,11 @@ def test_parse_checksums_rejects_garbage():
 
 
 def test_render_replaces_placeholders_and_emits_valid_json():
-    files = render.render("0.10.0", render.parse_checksums(CHECKSUMS), ROOT / "packaging")
+    files = render.render("0.10.2", render.parse_checksums(CHECKSUMS), ROOT / "packaging")
     assert set(files) == {"dol8.rb", "dol8-scoop.json", "uyg7x.8DoTs.yaml"}
     assert "{{" not in "".join(files.values())
     scoop = json.loads(files["dol8-scoop.json"])
-    assert scoop["version"] == "0.10.0"
+    assert scoop["version"] == "0.10.2"
     assert scoop["architecture"]["64bit"]["hash"] == "d" * 64
     assert 'sha256 "' + "a" * 64 + '"' in files["dol8.rb"]
     assert "InstallerSha256: " + "d" * 64 in files["uyg7x.8DoTs.yaml"]
@@ -54,9 +54,9 @@ def test_render_replaces_placeholders_and_emits_valid_json():
 def test_render_requires_all_assets():
     partial = "{}  dol8-linux-amd64\n".format("a" * 64)
     with pytest.raises(ValueError, match="missing required assets"):
-        render.render("0.10.0", render.parse_checksums(partial), ROOT / "packaging")
+        render.render("0.10.2", render.parse_checksums(partial), ROOT / "packaging")
 
 
 def test_render_strips_leading_v_from_version():
-    files = render.render("v0.10.0", render.parse_checksums(CHECKSUMS), ROOT / "packaging")
-    assert 'version "0.10.0"' in files["dol8.rb"]
+    files = render.render("v0.10.2", render.parse_checksums(CHECKSUMS), ROOT / "packaging")
+    assert 'version "0.10.2"' in files["dol8.rb"]

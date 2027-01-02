@@ -2,7 +2,7 @@
 """Render Homebrew, Scoop, and winget manifests from a release checksums.txt.
 
 Usage:
-    python packaging/render.py --version 0.10.0 --checksums dist/checksums.txt --out-dir dist/packaging
+    python packaging/render.py --version 0.10.2 --checksums dist/checksums.txt --out-dir dist/packaging
 """
 
 from __future__ import annotations
