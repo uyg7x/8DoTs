@@ -167,7 +167,7 @@ The v0.10.0 downloads include this behaviour.
 
 The repository also ships a composite GitHub Action (`action.yml`) and a container image definition (`Dockerfile`):
 
-- The Action caches baselines scoped by CPU, tier and age, verifies release downloads against pinned checksums or GitHub build provenance attestations, and only fails cross-tier refusals when `strict: true` is set.
+- The Action caches baselines scoped by CPU, tier and age, verifies release downloads against pinned checksums or GitHub build provenance attestations, and only fails cross-tier refusals when `strict: true` is set. Its job summary includes a Markdown verdict table and collapsed raw output; set `pr-comment: true` (with workflow permission `pull-requests: write`) to post the same table on the pull request.
 - The container reports Tier D estimates unless the host's `/sys/class/powercap` is bind-mounted read-only. udev rules are intentionally not shipped inside the image; install them on the Linux host.
 - Release builds attest each binary's provenance, publish SHA-256 checksums, and render Homebrew, Scoop and winget manifests from the same checksums. See [`packaging/README.md`](packaging/README.md).
 
