@@ -16,7 +16,7 @@
 
 <p align="center">
   <a href="https://github.com/uyg7x/8DoTs/actions/workflows/dol8-gate.yml"><img alt="Build and test status on main" src="https://github.com/uyg7x/8DoTs/actions/workflows/dol8-gate.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/uyg7x/8DoTs/releases/tag/0.10.0-rc.1"><img alt="0.10.0 release candidate 1" src="https://img.shields.io/badge/release-0.10.0%20RC1-14786b"></a>
+  <a href="https://github.com/uyg7x/8DoTs/releases/tag/v0.10.0"><img alt="v0.10.0 release" src="https://img.shields.io/badge/release-v0.10.0-14786b"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2563ad"></a>
 </p>
 
@@ -83,14 +83,14 @@ flowchart LR
 
 ## Install
 
-Download the RC1 binary for your machine. The [checksums](https://github.com/uyg7x/8DoTs/releases/download/0.10.0-rc.1/checksums.txt) let you confirm the file is intact.
+Download the v0.10.0 binary for your machine from the [v0.10.0 release](https://github.com/uyg7x/8DoTs/releases/tag/v0.10.0). The [checksums](https://github.com/uyg7x/8DoTs/releases/download/v0.10.0/checksums.txt) let you confirm the file is intact.
 
 | System | File |
 | --- | --- |
-| Linux x86-64 | [dol8-linux-amd64](https://github.com/uyg7x/8DoTs/releases/download/0.10.0-rc.1/dol8-linux-amd64) |
-| Windows x64 | [dol8-windows-amd64.exe](https://github.com/uyg7x/8DoTs/releases/download/0.10.0-rc.1/dol8-windows-amd64.exe) |
-| macOS Apple silicon | [dol8-macos-arm64](https://github.com/uyg7x/8DoTs/releases/download/0.10.0-rc.1/dol8-macos-arm64) |
-| macOS Intel | [dol8-macos-amd64](https://github.com/uyg7x/8DoTs/releases/download/0.10.0-rc.1/dol8-macos-amd64) |
+| Linux x86-64 | [dol8-linux-amd64](https://github.com/uyg7x/8DoTs/releases/download/v0.10.0/dol8-linux-amd64) |
+| Windows x64 | [dol8-windows-amd64.exe](https://github.com/uyg7x/8DoTs/releases/download/v0.10.0/dol8-windows-amd64.exe) |
+| macOS Apple silicon | [dol8-macos-arm64](https://github.com/uyg7x/8DoTs/releases/download/v0.10.0/dol8-macos-arm64) |
+| macOS Intel | [dol8-macos-amd64](https://github.com/uyg7x/8DoTs/releases/download/v0.10.0/dol8-macos-amd64) |
 
 On Linux, rename it and check your machine:
 
@@ -99,9 +99,9 @@ chmod +x dol8-linux-amd64 && mv dol8-linux-amd64 dol8
 ./dol8 doctor
 ```
 
-On Windows PowerShell, run `.\dol8-windows-amd64.exe doctor`. The [website guide](https://uyg7x.github.io/8DoTs/#install) covers PATH setup. Read the [known limits](#known-limits) first: the RC1 downloads lack recent fixes.
+On Windows PowerShell, run `.\dol8-windows-amd64.exe doctor`. The [website guide](https://uyg7x.github.io/8DoTs/#install) covers PATH setup. Read the [known limits](#known-limits) first.
 
-`python -m pip install dol8` installs the older [0.9.1 package](https://pypi.org/project/dol8/0.9.1/), not RC1.
+`python -m pip install dol8` installs the older [0.9.1 package](https://pypi.org/project/dol8/0.9.1/), not v0.10.0.
 
 ### Fixing measurement access
 
@@ -161,7 +161,7 @@ dol8 compare-folders old new --entry main.py --runs 3 --target-cov 5 --max-runs 
 
 The engine keeps running until both sides meet the CoV target (or reaches `--max-runs`). Verdicts report Cohen's `effect_size` and a 95% `delta_ci95` interval; when sequential stopping is enabled, `ci_nominal` and `ci_note` make clear that the interval is not adjusted for optional stopping.
 
-The RC1 downloads do not include this behaviour yet. Build from source to get it.
+The v0.10.0 downloads include this behaviour.
 
 ## Action, containers and packages
 
@@ -200,6 +200,8 @@ Binaries built from this source were run on GitHub-hosted machines on 26 Decembe
 
 Local verification on Windows: **46 Rust tests passing** (`cargo test --workspace --locked`) and **122 Python tests passing**, 7 skipped (`python -m pytest -q`).
 
+*Historical run — 26 Dec 2026.*
+
 | Check | Linux | Windows | macOS Apple silicon | macOS Intel |
 | --- | --- | --- | --- | --- |
 | Energy source | estimate | estimate | time only | time only |
@@ -213,7 +215,6 @@ Not tested: physical machines, hardware energy counters, an external power meter
 
 ## Known limits
 
-- **Downloads:** RC1 binaries do not include the latest fixes. Until the next release, build with `cargo build --release`.
 - **Accuracy:** no platform has been checked against a calibrated meter. See the [meter protocol](docs/measurement.md).
 - **Estimates:** tier D numbers follow CPU use. They are not meter readings.
 - **macOS:** physical Macs have not been verified. A virtual Mac reports time only, so energy gates refuse.
