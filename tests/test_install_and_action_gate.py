@@ -13,3 +13,9 @@ def test_install_script_keeps_release_asset_name_for_checksum():
     script = (ROOT / "install.sh").read_text(encoding="utf-8")
     assert 'fetch "$base/$asset" "$tmp/$asset"' in script
     assert '"$tmp/dol8"' not in script
+
+
+def test_url_profiler_counts_package_energy_once():
+    script = (ROOT / "CheckUrl" / "URL_8DoTs.py").read_text(encoding="utf-8")
+    assert "total_energy_joules(delta)" in script
+    assert "sum(delta.values())" not in script
