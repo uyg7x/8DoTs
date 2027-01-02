@@ -23,3 +23,17 @@ def test_output_page_has_interactive_energy_demo():
     assert "inside normal run-to-run noise" in script
     assert "energy-demo" in styles
     assert "prefers-reduced-motion: reduce" in styles
+
+
+def test_demo_repository_guide_describes_template_and_pr_failure():
+    guide = (ROOT / "docs" / "demo-repository.md").read_text(encoding="utf-8")
+    assert "tests/baseline/old_project" in guide
+    assert "tests/baseline/new_project" in guide
+    assert "Template repository" in guide
+    assert "wasteful" in guide
+    assert "Fork" in guide
+    assert "pull request" in guide.lower()
+    assert "dol8 compare-folders" in guide
+    assert "energy check" in guide.lower() or "energy gate" in guide.lower()
+    assert "fail" in guide.lower()
+    assert "fork" in guide.lower()
