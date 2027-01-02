@@ -11,6 +11,8 @@ on:
 permissions:
   contents: read
   actions: read
+  # Required only when pr-comment: 'true' is enabled.
+  pull-requests: write
 
 jobs:
   energy:
@@ -26,3 +28,6 @@ jobs:
           # capped at 30 runs.
           target-cov: '5'
           max-runs: '30'
+          # Optional: post the same gate summary table as a PR comment.
+          # Requires permissions: pull-requests: write above.
+          pr-comment: 'true'

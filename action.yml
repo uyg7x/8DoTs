@@ -37,6 +37,10 @@ inputs:
     description: 'Treat cross-tier refusal (exit 3) as a hard failure instead of a warning'
     required: false
     default: 'false'
+  block-on-estimate:
+    description: 'Treat an estimate-tier ADVISORY regression as a failure instead of a warning. Default false keeps estimate-tier regressions advisory with gate-action=advisory.'
+    required: false
+    default: 'false'
   target-cov:
     description: 'Optional sequential-statistics target: keep running until CoV <= this percent (requires runs >= 3)'
     required: false
@@ -53,6 +57,10 @@ inputs:
     description: 'Where to write the measurement JSON'
     required: false
     default: 'dol8-results.json'
+  pr-comment:
+    description: 'Post the gate summary table as a pull-request comment. Requires workflow permissions: pull-requests: write.'
+    required: false
+    default: 'false'
 
 outputs:
   result-json:
@@ -223,6 +231,7 @@ runs:
         RESULT_PATH: ${{ inputs.result-path }}
         SAVE_INPUT: ${{ inputs.save-baseline }}
         STRICT: ${{ inputs.strict }}
+        BLOCK_ON_ESTIMATE: ${{ inputs.block-on-estimate }}
         TARGET_COV: ${{ inputs.target-cov }}
         MAX_RUNS: ${{ inputs.max-runs }}
         EVENT_NAME: ${{ github.event_name }}
@@ -250,6 +259,67 @@ runs:
               echo "${detail}"
             } >> "$GITHUB_STEP_SUMMARY"
           fi
+        }
+
+        write_gate_summary() {
+          local action="$1"
+          local summary_path="${RUNNER_TEMP:-/tmp}/dol8-summary.md"
+          local markdown
+          markdown=$(jq -r --arg action "$action" '
+            def num3($v): if ($v | type) == "number" then (($v * 1000 | round) / 1000 | tostring) else "n/a" end;
+            def num2($v): if ($v | type) == "number" then (($v * 100 | round) / 100 | tostring) else "n/a" end;
+            def pct2($v): if ($v | type) == "number" then (num2($v) + "%") else "n/a" end;
+            def tier_label($r):
+              (($r.measurement.tier // "n/a") | tostring) as $t
+              | (($r.source_confidence // $r.measurement.confidence // "n/a") | tostring) as $c
+              | if $t == "n/a" and $c == "n/a" then "n/a"
+                elif $t == "n/a" then $c
+                elif $c == "n/a" then $t
+                else "\($t) / \($c)" end;
+            (.files[0] // .) as $r
+            | ($r.gate.verdict // ($action | ascii_upcase)) as $verdict
+            | "| Baseline energy (J) | This run (J) | Change (%) | Threshold (%) | Energy source tier | Verdict |",
+              "| --- | --- | --- | --- | --- | --- |",
+              "| \(num3($r.gate.baseline_j)) | \(num3($r.gate.current_j)) | \(num2($r.gate.delta_pct)) | \(num2($r.gate.threshold_pct)) | \(tier_label($r)) | \($verdict) |",
+              "",
+              (if $verdict == "REGRESSION" then
+                 "This run used \(pct2($r.gate.delta_pct)) more energy than the baseline, above the \(pct2($r.gate.threshold_pct)) threshold and outside normal run-to-run noise, so the energy check failed."
+               elif $verdict == "INCONCLUSIVE" then
+                 "The \(pct2($r.gate.delta_pct)) change is inside normal run-to-run noise, so no regression decision was made."
+               elif $verdict == "PASS" then
+                 "The \(pct2($r.gate.delta_pct)) change is within the \(pct2($r.gate.threshold_pct)) threshold and outside normal run-to-run noise, so the energy check passed."
+               elif $verdict == "ADVISORY" then
+                 "The \(pct2($r.gate.delta_pct)) change is low-confidence or within the threshold/noise band, so the energy check issued an advisory instead of failing."
+               elif $verdict == "REFUSED" then
+                 "No comparison was made because the gate refused this run, so no energy decision was issued."
+               else
+                 "The gate did not produce a usable decision, so the energy check could not complete."
+               end)
+          ' "$RESULT_PATH" 2>/dev/null || true)
+          if [ -z "$markdown" ]; then
+            markdown=$(printf '%s\n' \
+              '| Baseline energy (J) | This run (J) | Change (%) | Threshold (%) | Energy source tier | Verdict |' \
+              '| --- | --- | --- | --- | --- | --- |' \
+              "| n/a | n/a | n/a | n/a | n/a | ${action} |" \
+              "" \
+              "The gate did not produce a usable result, so check the raw output below.")
+          fi
+          {
+            echo "### 8DoTs energy gate: ${action}"
+            echo ""
+            printf '%s\n' "$markdown"
+            echo ""
+            echo "<details>"
+            echo "<summary>Raw dol8 output</summary>"
+            echo ""
+            echo '```text'
+            cat dol8-output.txt
+            echo '```'
+            echo ""
+            echo "</details>"
+          } > "$summary_path"
+          cat "$summary_path" >> "${GITHUB_STEP_SUMMARY:-/dev/null}" 2>/dev/null || true
+          echo "summary-path=$summary_path" >> "$GITHUB_OUTPUT"
         }
 
         should_save=false
@@ -295,31 +365,81 @@ runs:
         "$DOL8" run "${run_args[@]}" --gate-baseline "$BASELINE_PATH" --threshold "$THRESHOLD" | tee dol8-output.txt
         code=${PIPESTATUS[0]}
         set -e
-        case "$code" in
-          0) action=pass ;;
-          1) action=fail ;;
-          3)
-            action=refuse
-            if [ "$STRICT" = "true" ]; then
-              echo "::error::dol8 refused the comparison (cross-tier/invalid); strict mode is enabled"
-            else
-              echo "::warning::dol8 refused the comparison (cross-tier/invalid); treating as a warning (set strict: true to fail)"
-              code=0
-            fi
-            ;;
-          *) action=error ;;
-        esac
+        if [ "$code" -eq 0 ]; then
+          verdict=$(jq -r '.gate.verdict // empty' "$RESULT_PATH" 2>/dev/null || true)
+          case "$verdict" in
+            PASS|INCONCLUSIVE) action=pass ;;
+            REGRESSION) action=fail; code=1 ;;
+            ADVISORY)
+              if jq -e '.gate.beyond_noise == true and (.gate.delta_pct > .gate.threshold_pct)' "$RESULT_PATH" >/dev/null 2>&1; then
+                if [ "$BLOCK_ON_ESTIMATE" = "true" ]; then
+                  echo "::error::dol8 reported an estimate-tier regression (ADVISORY); block-on-estimate is enabled"
+                  action=fail
+                  code=1
+                else
+                  echo "::warning::dol8 reported an estimate-tier regression (ADVISORY); treating as a warning (set block-on-estimate: true to fail)"
+                  action=advisory
+                  code=0
+                fi
+              else
+                # Estimate-tier result with no clear regression above threshold/noise.
+                action=pass
+                code=0
+              fi
+              ;;
+            REFUSED)
+              action=refuse
+              if [ "$STRICT" = "true" ]; then
+                echo "::error::dol8 refused the comparison (cross-tier/invalid); strict mode is enabled"
+                code=3
+              else
+                echo "::warning::dol8 refused the comparison (cross-tier/invalid); treating as a warning (set strict: true to fail)"
+                code=0
+              fi
+              ;;
+            *) action=error; code=2 ;;
+          esac
+        elif [ "$code" -eq 3 ]; then
+          action=refuse
+          if [ "$STRICT" = "true" ]; then
+            echo "::error::dol8 refused the comparison (cross-tier/invalid); strict mode is enabled"
+          else
+            echo "::warning::dol8 refused the comparison (cross-tier/invalid); treating as a warning (set strict: true to fail)"
+            code=0
+          fi
+        else
+          action=error
+        fi
         echo "result-path=$RESULT_PATH" >> "$GITHUB_OUTPUT"
         echo "gate-action=$action" >> "$GITHUB_OUTPUT"
         echo "baseline-saved=false" >> "$GITHUB_OUTPUT"
-        {
-          echo "### 8DoTs energy gate: ${action}"
-          echo ""
-          echo '```text'
-          cat dol8-output.txt
-          echo '```'
-        } >> "${GITHUB_STEP_SUMMARY:-/dev/null}" 2>/dev/null || true
+        write_gate_summary "$action"
         exit "$code"
+
+    - id: pr-comment
+      if: ${{ always() && inputs.pr-comment == 'true' && steps.measure.outputs.summary-path != '' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+        REPOSITORY: ${{ github.repository }}
+        API_URL: ${{ github.api_url }}
+        SUMMARY_PATH: ${{ steps.measure.outputs.summary-path }}
+      run: |
+        set -euo pipefail
+        if [ -z "${PR_NUMBER:-}" ]; then
+          echo "::warning::pr-comment is enabled but this run has no pull request number; skipping comment"
+          exit 0
+        fi
+        payload=$(jq -n --rawfile body "$SUMMARY_PATH" '{body: $body}')
+        curl -fsS -X POST \
+          -H "Authorization: Bearer ${GH_TOKEN}" \
+          -H "Accept: application/vnd.github+json" \
+          -H "X-GitHub-Api-Version: 2022-11-28" \
+          -H "Content-Type: application/json" \
+          --data "$payload" \
+          "${API_URL:-https://api.github.com}/repos/${REPOSITORY}/issues/${PR_NUMBER}/comments" > /dev/null
+        echo "Posted 8DoTs gate summary to pull request #${PR_NUMBER}"
 
     - id: cache-save
       if: steps.measure.outputs.baseline-saved == 'true'

@@ -1,4 +1,4 @@
-
+#!/bin/sh
 set -eu
 
 REPO="uyg7x/8DoTs"
@@ -47,7 +47,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 base="https://github.com/$REPO/releases/download/$tag"
 say "Downloading $asset and checksums.txt ..."
-fetch "$base/$asset" "$tmp/dol8"
+fetch "$base/$asset" "$tmp/$asset"
 fetch "$base/checksums.txt" "$tmp/checksums.txt"
 
 cd "$tmp"
@@ -73,14 +73,14 @@ if [ ! -w "$install_dir" ]; then
     read -r answer
     case "$answer" in
         y|Y) have sudo || die "sudo not available; cannot write to $install_dir"
-             sudo install -m 0755 dol8 "$install_dir/dol8" ;;
+             sudo install -m 0755 "$asset" "$install_dir/dol8" ;;
         *)   install_dir="${HOME}/.local/bin"
              mkdir -p "$install_dir"
-             install -m 0755 dol8 "$install_dir/dol8"
+             install -m 0755 "$asset" "$install_dir/dol8"
              say "Installed to $install_dir (add it to PATH if needed)." ;;
     esac
 else
-    install -m 0755 dol8 "$install_dir/dol8"
+    install -m 0755 "$asset" "$install_dir/dol8"
 fi
 
 # --- 5. Doctor: show what this machine can measure ---------------------------

@@ -103,6 +103,9 @@ On Windows PowerShell, run `.\dol8-windows-amd64.exe doctor`. The [website guide
 
 `python -m pip install dol8` installs the older [0.9.1 package](https://pypi.org/project/dol8/0.9.1/), not v0.10.0.
 
+> [!NOTE]
+> Release pins are waiting for the next tag. After `v0.10.1` is tagged, move these README download links and the `action-checksums.txt` pins to `v0.10.1` in the same PR that prepares the tag.
+
 ### Fixing measurement access
 
 `dol8 doctor` reports the best available energy source and, when Tier A hardware is present but inaccessible, prints concrete fixes. Preview them without changing the system:
@@ -167,7 +170,7 @@ The v0.10.0 downloads include this behaviour.
 
 The repository also ships a composite GitHub Action (`action.yml`) and a container image definition (`Dockerfile`):
 
-- The Action caches baselines scoped by CPU, tier and age, verifies release downloads against pinned checksums or GitHub build provenance attestations, and only fails cross-tier refusals when `strict: true` is set.
+- The Action caches baselines scoped by CPU, tier and age, verifies release downloads against pinned checksums or GitHub build provenance attestations, and gates on the result's `.gate.verdict`: `PASS`/`INCONCLUSIVE` pass, `REGRESSION` fails, and `REFUSED` warns unless `strict: true` is set (then it fails with exit 3). An estimate-tier `ADVISORY` that is a clear regression (`.gate.beyond_noise == true` and `.gate.delta_pct > .gate.threshold_pct`) is a warning with `gate-action=advisory` by default; set `block-on-estimate: true` to make that clear estimate-tier regression fail instead. Non-regression advisories pass. Its job summary includes a Markdown verdict table and collapsed raw output; set `pr-comment: true` (with workflow permission `pull-requests: write`) to post the same table on the pull request.
 - The container reports Tier D estimates unless the host's `/sys/class/powercap` is bind-mounted read-only. udev rules are intentionally not shipped inside the image; install them on the Linux host.
 - Release builds attest each binary's provenance, publish SHA-256 checksums, and render Homebrew, Scoop and winget manifests from the same checksums. See [`packaging/README.md`](packaging/README.md).
 
@@ -198,9 +201,9 @@ For coding assistants there is a [skill folder](dol8-skills/README.md). Its inst
 
 Binaries built from this source were run on GitHub-hosted machines on 26 December 2026 ([workflow run](https://github.com/uyg7x/8DoTs/actions/runs/51936494507), [script](tools/real_run.py)). All are **virtual machines**.
 
-Local verification on Windows: **46 Rust tests passing** (`cargo test --workspace --locked`) and **122 Python tests passing**, 7 skipped (`python -m pytest -q`).
+Local verification on Windows (2 January 2027): **46 Rust tests passing** (`cargo test --workspace --locked`) and **133 Python tests passing**, 7 skipped (`python -m pytest -q`).
 
-*Historical verification run from 26 December 2026. Current counts: 46 Rust / 122 Python tests.*
+*Current local counts: 46 Rust / 133 Python tests (7 skipped).*
 
 | Check | Linux | Windows | macOS Apple silicon | macOS Intel |
 | --- | --- | --- | --- | --- |

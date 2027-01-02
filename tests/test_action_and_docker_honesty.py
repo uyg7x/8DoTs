@@ -36,3 +36,29 @@ def test_release_attests_binaries():
     release = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
     assert "attest-build-provenance" in release
     assert "attestations: write" in release
+
+
+def test_action_selftest_fails_wasteful_fixture_against_saved_baseline():
+    workflow = (ROOT / ".github" / "workflows" / "dol8-gate.yml").read_text(encoding="utf-8")
+    job = workflow.split("  action-selftest:", 1)[1]
+
+    assert "target: tests/baseline/old_project/main.py" in job
+    assert "save-baseline: 'true'" in job
+    assert "target: tests/baseline/new_project/main.py" in job
+    assert job.count("baseline-key: dol8-action-selftest") >= 2
+    assert job.count("version: source") == 2
+    assert "id: gate-new" in job
+    assert "continue-on-error: true" in job
+    assert "block-on-estimate: 'true'" in job
+    assert "steps.gate-new.outputs.gate-action" in job
+    assert '"$GATE_ACTION" = "fail"' in job
+    assert "steps.gate-new.outcome" in job
+    assert '"$STEP_OUTCOME" = "failure"' in job
+    assert '.gate.beyond_noise == true' in job
+    assert ".gate.delta_pct > .gate.threshold_pct" in job
+    assert "pass|advisory|no-baseline" in job
+    assert "jq '.gate'" in job
+    assert "exit 1" in job
+    assert "test -s .dol8/baseline.json" in job
+    assert "sha256sum .dol8/baseline.json" in job
+    assert "cache-restore" in job

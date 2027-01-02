@@ -14,7 +14,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 try:
     from playwright.sync_api import sync_playwright
-    from dol8.rapl import RAPLReader, RaplUnavailable
+    from dol8.rapl import RAPLReader, RaplUnavailable, total_energy_joules
 except ImportError as e:
     print(f"[ERROR] Import Error: {e}")
     print("[TIP] Please run: pip install playwright && playwright install chromium")
@@ -139,7 +139,7 @@ class AutoWebProfiler:
         current_time = time.perf_counter()
         current_readings = self._read_rapl_now()
         delta = self.reader.delta(self.last_readings, current_readings, self._ranges)
-        energy_joules = sum(delta.values())
+        energy_joules = total_energy_joules(delta)
         duration_s = current_time - self.last_time
         avg_watts = energy_joules / duration_s if duration_s > 0 else 0.0
 
@@ -429,7 +429,7 @@ def main():
     
     url = args.url
     if not url:
-        url = input("[white]Enter your localhost or live URL:[/white] ").strip()
+        url = console.input("[white]Enter your localhost or live URL:[/white] ").strip()
     
     url = url.rstrip('\\').rstrip('/').strip()
     if not url.startswith("http"):
