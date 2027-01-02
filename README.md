@@ -83,7 +83,7 @@ flowchart LR
 
 ## Install
 
-Download the v0.10.0 binary for your machine from the [v0.10.0 release](https://github.com/uyg7x/8DoTs/releases/tag/v0.10.0). The [checksums](https://github.com/uyg7x/8DoTs/releases/download/v0.10.0/checksums.txt) let you confirm the file is intact.
+Download the v0.10.0 binary for your machine from the [v0.10.0 release](https://github.com/uyg7x/8DoTs/releases/tag/v0.10.0). The [checksums](https://github.com/uyg7x/8DoTs/releases/tag/v0.10.0) let you confirm the file is intact.
 
 | System | File |
 | --- | --- |
@@ -200,7 +200,7 @@ Binaries built from this source were run on GitHub-hosted machines on 26 Decembe
 
 Local verification on Windows: **46 Rust tests passing** (`cargo test --workspace --locked`) and **122 Python tests passing**, 7 skipped (`python -m pytest -q`).
 
-*Historical run — 26 Dec 2026.*
+*Historical verification run from 26 December 2026. Current counts: 46 Rust / 122 Python tests.*
 
 | Check | Linux | Windows | macOS Apple silicon | macOS Intel |
 | --- | --- | --- | --- | --- |
