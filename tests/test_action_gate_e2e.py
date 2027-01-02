@@ -1,4 +1,4 @@
-"""End-to-end replay of the Action measure-step decision using the real dolphin binary.
+"""End-to-end replay of the Action measure-step decision using the real dol8 binary.
 
 The Action runs `dol8 run --gate-baseline ...` without `--strict-gate`, then
 decodes `.gate` from the result JSON. This test runs the real CLI and replays
