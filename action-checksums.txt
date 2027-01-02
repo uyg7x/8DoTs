@@ -6,8 +6,7 @@
 # provenance attestation verification (`gh attestation verify`) and fails
 # closed if it cannot be verified.
 #
-# Example (filled after a release is built and reviewed):
-# 0.10.0 dol8-linux-amd64 <64-hex-sha256>
-# 0.10.0 dol8-macos-arm64 <64-hex-sha256>
-# 0.10.0 dol8-macos-amd64 <64-hex-sha256>
-# 0.10.0 dol8-windows-amd64.exe <64-hex-sha256>
+0.10.0 dol8-linux-amd64 8bec189b2e8787a1fa0e0c938bbc2ef1ffb52cb8170914fc79b5d72af2229c4b
+0.10.0 dol8-macos-arm64 dc1376bf4c6a224d1b5062bbe29dbc5668192195d1d171496dc072a627ff4434
+0.10.0 dol8-macos-amd64 f0d6b828e18063ed034eb04874468216327bebe77de0663d1e987a9aa1473df3
+0.10.0 dol8-windows-amd64.exe f792f9b1a87ce93b0aac21b23be17546fb2ed5bf13a5ff3f1673d053112eeb19
