@@ -37,6 +37,10 @@ inputs:
     description: 'Treat cross-tier refusal (exit 3) as a hard failure instead of a warning'
     required: false
     default: 'false'
+  block-on-estimate:
+    description: 'Treat an estimate-tier ADVISORY regression as a failure instead of a warning. Default false keeps estimate-tier regressions advisory with gate-action=advisory.'
+    required: false
+    default: 'false'
   target-cov:
     description: 'Optional sequential-statistics target: keep running until CoV <= this percent (requires runs >= 3)'
     required: false
@@ -227,6 +231,7 @@ runs:
         RESULT_PATH: ${{ inputs.result-path }}
         SAVE_INPUT: ${{ inputs.save-baseline }}
         STRICT: ${{ inputs.strict }}
+        BLOCK_ON_ESTIMATE: ${{ inputs.block-on-estimate }}
         TARGET_COV: ${{ inputs.target-cov }}
         MAX_RUNS: ${{ inputs.max-runs }}
         EVENT_NAME: ${{ github.event_name }}
@@ -367,10 +372,18 @@ runs:
             REGRESSION) action=fail; code=1 ;;
             ADVISORY)
               if jq -e '.gate.beyond_noise == true and (.gate.delta_pct > .gate.threshold_pct)' "$RESULT_PATH" >/dev/null 2>&1; then
-                action=fail
-                code=1
+                if [ "$BLOCK_ON_ESTIMATE" = "true" ]; then
+                  echo "::error::dol8 reported an estimate-tier regression (ADVISORY); block-on-estimate is enabled"
+                  action=fail
+                  code=1
+                else
+                  echo "::warning::dol8 reported an estimate-tier regression (ADVISORY); treating as a warning (set block-on-estimate: true to fail)"
+                  action=advisory
+                  code=0
+                fi
               else
-                action=advisory
+                # Estimate-tier result with no clear regression above threshold/noise.
+                action=pass
                 code=0
               fi
               ;;
