@@ -295,20 +295,43 @@ runs:
         "$DOL8" run "${run_args[@]}" --gate-baseline "$BASELINE_PATH" --threshold "$THRESHOLD" | tee dol8-output.txt
         code=${PIPESTATUS[0]}
         set -e
-        case "$code" in
-          0) action=pass ;;
-          1) action=fail ;;
-          3)
-            action=refuse
-            if [ "$STRICT" = "true" ]; then
-              echo "::error::dol8 refused the comparison (cross-tier/invalid); strict mode is enabled"
-            else
-              echo "::warning::dol8 refused the comparison (cross-tier/invalid); treating as a warning (set strict: true to fail)"
-              code=0
-            fi
-            ;;
-          *) action=error ;;
-        esac
+        if [ "$code" -eq 0 ]; then
+          verdict=$(jq -r '.gate.verdict // empty' "$RESULT_PATH" 2>/dev/null || true)
+          case "$verdict" in
+            PASS|INCONCLUSIVE) action=pass ;;
+            REGRESSION) action=fail; code=1 ;;
+            ADVISORY)
+              if jq -e '.gate.beyond_noise == true and (.gate.delta_pct > .gate.threshold_pct)' "$RESULT_PATH" >/dev/null 2>&1; then
+                action=fail
+                code=1
+              else
+                action=advisory
+                code=0
+              fi
+              ;;
+            REFUSED)
+              action=refuse
+              if [ "$STRICT" = "true" ]; then
+                echo "::error::dol8 refused the comparison (cross-tier/invalid); strict mode is enabled"
+                code=3
+              else
+                echo "::warning::dol8 refused the comparison (cross-tier/invalid); treating as a warning (set strict: true to fail)"
+                code=0
+              fi
+              ;;
+            *) action=error; code=2 ;;
+          esac
+        elif [ "$code" -eq 3 ]; then
+          action=refuse
+          if [ "$STRICT" = "true" ]; then
+            echo "::error::dol8 refused the comparison (cross-tier/invalid); strict mode is enabled"
+          else
+            echo "::warning::dol8 refused the comparison (cross-tier/invalid); treating as a warning (set strict: true to fail)"
+            code=0
+          fi
+        else
+          action=error
+        fi
         echo "result-path=$RESULT_PATH" >> "$GITHUB_OUTPUT"
         echo "gate-action=$action" >> "$GITHUB_OUTPUT"
         echo "baseline-saved=false" >> "$GITHUB_OUTPUT"
